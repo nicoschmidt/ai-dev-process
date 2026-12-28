@@ -103,10 +103,21 @@ The pull request is open and the maintainer asks for a change
 than a refinement, say so once, and do as the maintainer decides.
 
 1. Commit the correction on the same branch. Its reasoning starts with
-   "At the maintainer's request in review:" and says what changed and why.
-2. Write the amended criterion to `comment-<issue>-review.md` in the project
-   folder.
-3. Hand over, to run in the project folder:
+   "At the maintainer's request in review:" and says what changed and why. The
+   same commit adds the amended criterion to the issue's feature spec, as a
+   dated line under *Changes after approval* (`feature-specs.md`).
+2. Hand over, to run in the project folder:
+
+   ```bash
+   cd <repository>
+   git push
+   cd ..
+   ```
+
+   A plain `git push`: the commit is added on top, nothing is rewritten.
+3. **An issue without a feature spec** (a chore, documentation, a spike) gets the
+   amended criterion as a comment instead. Write it to
+   `comment-<issue>-review.md` in the project folder, and hand over:
 
    ```bash
    cd <repository>
@@ -114,8 +125,6 @@ than a refinement, say so once, and do as the maintainer decides.
    gh issue comment 44 --body-file ../comment-44-review.md && rm ../comment-44-review.md
    cd ..
    ```
-
-   A plain `git push`: the commit is added on top, nothing is rewritten.
 
 ## After the merge
 

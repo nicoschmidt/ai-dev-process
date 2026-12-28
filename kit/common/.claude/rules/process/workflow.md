@@ -67,6 +67,10 @@ whose needs are all closed, unless the maintainer names another. Before
 implementing it, the session checks that it is ready. If it is not, the
 session stops and says which item is missing.
 
+A feature or bug is then planned, and nothing is built before the maintainer
+has approved the plan. The approved plan is the first commit on the branch, as
+the issue's feature spec; `feature-specs.md` says what it contains.
+
 ## Branches, commits, pull requests
 
 - **Never commit to `main`.** Not for documentation, not for a one-line fix,
@@ -106,12 +110,13 @@ What the maintainer notices in review or while testing a pull request is
 either a refinement of its issue or an extension of it.
 
 - **A refinement** changes how the issue's goal is met: a criterion was
-  imprecise, or the assistant assumed something the maintainer did not. It
-  goes into the same branch and pull request, as a commit of its own whose
-  reasoning starts with "At the maintainer's request in review:". The amended
-  criterion is commented on the issue, so the issue shows what was built.
-  Merging code that misses the goal, only to change it again under another
-  issue, is the worse path.
+  imprecise, or the assistant assumed something the maintainer did not. It goes
+  into the same branch and pull request, as a commit of its own whose reasoning
+  starts with "At the maintainer's request in review:". The amended criterion
+  is a line under *Changes after approval* in the feature spec, in the same
+  commit. An issue without a feature spec gets it as a comment. So what was
+  built can be read beside what was asked. Merging code that misses the goal,
+  only to change it again under another issue, is the worse path.
 - **An extension** adds something the issue's goal did not contain. It is an
   issue of its own (`iterations.md`, adding scope).
 - The maintainer decides which it is. When a request looks like an

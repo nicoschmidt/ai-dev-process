@@ -68,7 +68,7 @@ same thing in the same place in every project.
 | --- | --- |
 | what holds now | a topic document |
 | why a choice was made | an ADR (`decisions.md`) |
-| the plan of one change | its feature spec |
+| the plan of one change | its feature spec (`feature-specs.md`) |
 | not decided yet | an issue |
 
 Where the code declares something itself, such as a schema or a contract, the
@@ -77,7 +77,8 @@ document says that this is authoritative, and does not repeat it.
 ## Read before, update with
 
 1. **Before planning or implementing**, a session reads the index, then every
-   document whose row matches what it will touch, and names the ones it read.
+   document whose row matches what it will touch, and names the ones it read;
+   a feature spec has a section for that.
 2. **A document that disagrees with the code is raised**, not worked around:
    one of the two is wrong, and the maintainer says which.
 3. **The documents change in the same pull request as the code**, while the

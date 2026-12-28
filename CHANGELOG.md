@@ -106,7 +106,24 @@ Before 1.0.0 a MINOR may also break; the entry says so.
   project of several repositories nothing showed the order of the whole. *From
   compliance-traceability and dnd-ai-dungeon-master* (#55).
 
+- **The approved plan of a feature or bug is its feature spec**, kept in
+  `docs/feature-specs/<iteration>-<issue>-<yyyy-mm-dd>-<short-name>.md`. The new
+  rule `feature-specs.md` says that the plan has the sections of
+  `docs/feature-specs/TEMPLATE.md`, is copied word for word after the approval
+  as the first commit on the branch, and is a record from then on: what turns
+  out differently is a dated line under *Changes after approval*.
+  `check-docs.sh` checks the name and the sections, and the pull request template
+  links the file. **On upgrade**, copy the line `Feature spec:` into the
+  project's pull request template; nothing is written for earlier features. Why:
+  what was decided between the issue and the pull request stayed on one machine,
+  and what a plan contained differed from session to session. (#56)
+
 ### Changed
+
+- **A refinement in review is noted in the feature spec**, under *Changes after
+  approval*, in the commit that makes it, instead of in a comment on the issue
+  (`workflow.md`, `handover`). An issue without a feature spec still gets the
+  comment. Why: one step and one file less to hand over. (#56)
 
 - **The MVP moves from `docs/vision.md` to `docs/roadmap.md`** (breaking), as a
   mark between two iterations. **On upgrade**, `adopt-process` moves it there,

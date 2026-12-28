@@ -155,6 +155,7 @@ check "lock names the role" "role member" "$(grep '^role ' "$m/.ai-dev-process.l
 check "gets the rules" "yes" "$([ -f "$m/.claude/rules/process/repositories.md" ] && echo yes || echo no)"
 check "no ADR or iteration templates" "no" "$([ -e "$m/docs/adr" ] || [ -e "$m/docs/iterations" ] && echo yes || echo no)"
 check "no vision, no roadmap" "no" "$([ -e "$m/docs/vision.md" ] || [ -e "$m/docs/roadmap.md" ] && echo yes || echo no)"
+check "but the feature spec template" "yes" "$([ -f "$m/docs/feature-specs/TEMPLATE.md" ] && echo yes || echo no)"
 check "but tech stack and changelog" "yes" "$([ -f "$m/docs/tech-stack.md" ] && [ -f "$m/docs/changelog.md" ] && echo yes || echo no)"
 check "the member CLAUDE.md" "1" "$(grep -c '^@\.\./' "$m/CLAUDE.md")"
 check "the conf" "yes" "$([ -f "$m/.ai-dev-process.conf" ] && echo yes || echo no)"

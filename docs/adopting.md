@@ -209,6 +209,9 @@ the past. The home repository also gets `docs/roadmap.md`: plans kept in
 `docs/iterations/` or inside another document move there, and so does the MVP
 section of the vision. Any other document that exists is kept. Splitting or
 moving one, or giving a vision the new headings, is an issue of its own.
+Features and bugs started after the upgrade have a feature spec in
+`docs/feature-specs/`; earlier ones get none. The pull request template is the
+project's own, so the line for the feature spec is copied into it.
 
 The last step, once, in the home repository (or the single one), on the
 upgrade's branch: `bash scripts/process/check-protection.sh`, as in

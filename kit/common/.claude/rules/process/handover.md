@@ -62,6 +62,9 @@ reusable.
   the one-off `create-*.sh` that carries one live beside the repository, in
   the project folder (`../pr-<n>-body.md` seen from inside the repository).
   Inside, they would be a second task list next to GitHub issues.
+- **A feature spec is committed** (`feature-specs.md`). It documents one change
+  and is a record once approved; it lists no work that is still to be chosen,
+  so it is no second task list.
 - **Every handover removes its files when it succeeded**: a script with
   `handover_done` as its last line, a block with `&& rm` behind the command
   that used the file. One that has to stay for a later step is named, with the

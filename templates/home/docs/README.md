@@ -15,6 +15,7 @@ checks this table.
 | [changelog.md](changelog.md) | what is different for the users, by iteration | every feature and bug |
 | [adr/](adr/) | why each decision was made | a decision that is expensive to reverse |
 | [iterations/](iterations/) | what each finished iteration shipped and taught | the end of an iteration |
+| [feature-specs/](feature-specs/) | what was planned and approved for each feature and bug, and what came out differently | a feature or bug: earlier plans for the same part |
 | [process.md](process.md) | how work moves through this project | nothing: managed by ai-dev-process |
 
 <!-- Add a row with each topic document, for example:

@@ -107,6 +107,58 @@ for line in '- 28.12.2026 · #44 · feature · A.' '- 2026-12-28 · 44 · featur
 done
 check "a wrong date, issue, type, separator, no sentence, a second line and a subheading fail" "7" "$bad"
 
+echo "the feature specs"
+setup d
+specs="$REPO/docs/feature-specs"
+TEMPLATE="$HERE/../../docs/feature-specs/TEMPLATE.md"
+mkdir "$specs"
+cp "$TEMPLATE" "$specs/"
+sed 's/^| `data.md`/| [feature-specs\/](feature-specs\/) | what was planned | a feature or bug |\
+&/' "$REPO/docs/README.md" > "$REPO/tmp" && mv "$REPO/tmp" "$REPO/docs/README.md"
+out="$(run)"; check "the template alone passes" "0" "$?"
+GOOD=003-44-2026-12-28-export-csv.md
+spec() {               # spec <name> [sed script]: a spec made from the template, and the check
+  rm -rf "${specs:?}"
+  mkdir -p "$(dirname "$specs/$1")"
+  cp "$TEMPLATE" "$specs/"
+  sed -e "${2:-}" "$TEMPLATE" > "$specs/$1"
+  out="$(run)"; code=$?
+}
+spec "$GOOD"
+check "one with every section passes" "0" "$code"
+passed=0
+for name in 002b-7-2026-12-28-x.md 0.5.0-47-2026-12-28-start-issue.md 003-44-2026-12-28-csv-2.md; do
+  spec "$name"; [ "$code" -eq 0 ] && passed=$((passed + 1))
+done
+check "an iteration with a letter, a version and a number in the name pass" "3" "$passed"
+bad=0
+for name in 44-2026-12-28-export-csv.md 003-2026-12-28-export-csv.md 003-44-export-csv.md 003-44-2026-12-28.md \
+  003-44-28.12.2026-export.md 003-44-2026-12-28-Export.md 003-44-2026-12-28-export_csv.md 003/44-2026-12-28-export.md export-csv.md; do
+  spec "$name"; [ "$code" -eq 1 ] && bad=$((bad + 1))
+done
+check "no iteration, issue, date or name, another date, capitals, an underscore and a subfolder fail" "9" "$bad"
+spec export-csv.md
+check "the name is named" "name     docs/feature-specs/export-csv.md is not <iteration>-<issue>-<yyyy-mm-dd>-<short-name>.md" "$out"
+missed=0
+for section in Requirements Constraints 'Task groups' Validation Documentation 'Changes after approval'; do
+  spec "$GOOD" "/^## $section\$/d"
+  [ "$code" -eq 1 ] && [ "$out" = "section  docs/feature-specs/$GOOD has no \"## $section\"" ] && missed=$((missed + 1))
+done
+check "each missing section fails and is named" "6" "$missed"
+spec "$GOOD" 's/^## Validation$/### Validation/'
+check "a heading of another level is not the section" "1" "$code"
+spec "$GOOD"
+{ sed '/^## Validation$/d' "$specs/TEMPLATE.md"; printf '%s\n' '````md' '```' '## Validation' '```' '````'; } > "$specs/$GOOD"
+out="$(run)"; check "nor is one inside a code block" "1" "$?"
+{ printf '%s\n' '~~~' '```' '~~~' '```bash' 'echo' '```'; cat "$specs/TEMPLATE.md"; } > "$specs/$GOOD"
+out="$(run)"; check "code blocks before the sections do not hide them" "0" "$?"
+sed 's/$/\r/' "$specs/TEMPLATE.md" > "$specs/$GOOD"
+out="$(run)"; check "Windows line ends pass" "0" "$?"
+rm "$specs/TEMPLATE.md"
+out="$(run)"; code=$?
+check "specs without the template: fails" "1" "$code"
+check "and says so" "yes" "$(has 'reading docs/feature-specs/TEMPLATE.md failed')"
+
 echo "--changed"
 setup b
 out="$(run --changed)"; code=$?

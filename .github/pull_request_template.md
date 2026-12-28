@@ -4,6 +4,10 @@
 
 Closes #
 
+Feature spec: <!-- For a feature or bug: its path under docs/feature-specs/, as a
+     full link at the branch's last commit, which works when the branch is gone.
+     Otherwise delete this line. -->
+
 ## How it was verified
 
 <!-- Which tests cover this? What did you check by hand?
