@@ -295,6 +295,28 @@ done
 out="$(link3)"
 check "run again after a failed write: every issue is linked" "3" "$(grep -l "$MARK" "$BODIES"/* | wc -l | tr -d ' ')"
 
+echo "handover_done"
+handover() {           # handover <helper that comes before it>: a script beside a repository, run from elsewhere
+  rm -rf "$WORK/project"; mkdir -p "$WORK/project"
+  git init -q "$WORK/project/app"
+  echo "body" > "$WORK/project/issue-x-body.md"
+  echo "other" > "$WORK/project/issue-y-body.md"
+  cat > "$WORK/project/create-x.sh" <<SCRIPT
+set -euo pipefail
+cd "\$(dirname "\$0")/app"
+source "$HERE/gh-issues.sh"
+$1 < ../issue-x-body.md || exit 1
+handover_done ../issue-x-body.md
+SCRIPT
+  ( cd "$WORK" && bash project/create-x.sh ) 2>&1
+}
+out="$(handover true)"; code=$?
+check "succeeds" "0" "$code"
+check "removes the body and the script, and nothing else" "app issue-y-body.md" "$(ls "$WORK/project" | tr '\n' ' ' | sed 's/ $//')"
+out="$(handover false)"; code=$?
+check "a script that fails before it: fails" "1" "$code"
+check "a script that fails before it: leaves every file" "app create-x.sh issue-x-body.md issue-y-body.md" "$(ls "$WORK/project" | tr '\n' ' ' | sed 's/ $//')"
+
 rm -rf "$WORK"
 echo
 if [ "$FAILURES" -eq 0 ]; then

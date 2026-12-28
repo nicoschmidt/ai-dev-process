@@ -109,6 +109,19 @@ a branch that started early instead of a parameter for the merge method: the
 rule holds for every method. *Origin: dnd-ai-dungeon-master, iteration 001a;
 ai-dev-process, #17 and #18 (#10).*
 
+**Cleaning up is one command for the whole project.** It took one call per
+merged branch, by name and repository by repository, so branches piled up.
+The condition for deleting one stays in a single place that both scripts use.
+The command is typed by the maintainer, never started by a session: it
+deletes branches on GitHub. *Origin: the maintainer, 2026-12-13 (#50).*
+
+**A handover removes what it brought.** Files stayed because neither the
+script nor the message said to delete them: one script and its seven texts were
+still there fifteen days after it had run. What is left beside the repository
+should be exactly what has not run yet; otherwise nobody can tell, and it is
+the second task list again. A script removes its files last, so one that
+fails can be run again. *Origin: the handover that created #50.*
+
 **Every project has a folder, and nothing names an absolute path.** A
 checkout moved a day after setup, and the claude.ai instructions and the
 handover files still named the old path. The documented `~/coding/<repository>`

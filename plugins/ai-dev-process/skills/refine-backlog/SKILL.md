@@ -89,6 +89,8 @@ gh issue transfer 43 nicoschmidt/ai-dev-process
 gh issue edit 44 --title "Export the report as CSV" \
   --body-file "../issue-44-body.md" --remove-label idea --add-label type:feature
 set_milestone 44 "003 Export" || exit 1
+
+handover_done ../issue-44-body.md
 ```
 
 Before handing it over, run it once against a stand-in: a `gh` shell function
@@ -106,5 +108,6 @@ into a milestone at once is that decision for each of them, under the
 definition of ready as it reads now: list every one with its milestone, and
 check each before it goes in. An order known from elsewhere becomes `Needs:`
 lines.
-After the script has run, the body files and the script are deleted — they
-were content, and the issues now hold it.
+The last line removes the body files and the script: they were content, and
+the issues now hold it. Name every body file there. If the script stops
+before it, everything is still in place.

@@ -23,8 +23,8 @@ cd ..
 It only reads, over REST, so a cloud session runs it too; a session without
 `gh` hands it over and asks for the file. If a call fails, it names the call
 and the file stays empty: run it again rather than fill the gap from memory.
-The file can quote private repositories. It is never committed, and is deleted
-once the retro is merged. What to look for in it:
+The file can quote private repositories. It is never committed, and goes once
+the retro is merged (step 4). What to look for in it:
 
 - **What reviews corrected**: the review comments, and the commits on each
   merged pull request with their authors and messages. A correction made in
@@ -72,6 +72,17 @@ does the rest in this order:
    `gh api -X PATCH "repos/<owner>/<repo>/milestones/<number>" -f state=closed`
 4. the `[project]` issues, and the upstream transfers or drafts
 5. push the branch and open the pull request, `Closes #<retro issue>`
+6. `handover_done` with every body file it read, which removes them and the
+   script
+
+`evidence-NNN.md` stays until the retro is reviewed. The block for after the
+merge removes it, and it is named there:
+
+```bash
+cd <home>
+bash scripts/process/after-merge.sh docs/<number>-retro-NNN && rm ../evidence-NNN.md
+cd ..
+```
 
 Exercise it against a stand-in first. Captured `process` issues that became
 learnings are closed with a link to the retro, or transferred; none stays open

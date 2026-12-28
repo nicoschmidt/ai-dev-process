@@ -12,6 +12,7 @@
 #   set_milestone 44 "003 Export" || exit 1
 #   ensure_milestone "003 Export" "Users can take the report into a spreadsheet." || exit 1
 #   link_issues owner/app#44 owner/data#12 || exit 1
+#   handover_done ../issue-export-body.md
 #
 # Needs gh and jq, and no `project` scope: nothing here touches a board.
 # The repository comes from the git remote of the checkout the script runs in,
@@ -248,4 +249,28 @@ link_issues() {
       || { echo "gh api edit issue failed: the links in $ref were not written."; return 1; }
     echo "linked   $ref"
   done
+}
+
+# handover_done <file> ...: the last line of a handover script. Removes the
+# files it read and the script itself from the project folder, so only what
+# has not run yet is left there. Whatever fails before this line leaves
+# everything in place, and the script can be run again.
+handover_done() {
+  local file root
+  for file in "$@"; do
+    if [ -f "$file" ]; then
+      rm "$file" || { echo "rm failed: $file was not removed."; return 1; }
+      echo "removed  ${file##*/}"
+    else
+      echo "gone     ${file##*/}"
+    fi
+  done
+  # $0 may be relative to where the script was started, and it has changed
+  # directory since; it lives beside the repository.
+  root="$(git rev-parse --show-toplevel 2>/dev/null)" || return 0
+  file="$(dirname "$root")/${0##*/}"
+  if [ -f "$file" ]; then
+    rm "$file" || { echo "rm failed: $file was not removed."; return 1; }
+    echo "removed  ${file##*/}"
+  fi
 }

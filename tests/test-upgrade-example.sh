@@ -23,6 +23,7 @@ S="$GH_STATE"
 argval() { local k="$1"; shift; while [ $# -gt 0 ]; do [ "$1" = "$k" ] && { echo "$2"; return; }; shift; done; }
 echo "$1 $2|${GH_REPO:-}|$*" >> "$S/calls"
 f="$S/$(tr / _ <<<"${GH_REPO:-none}")"
+if [ -n "${GH_FAIL:-}" ] && [ "$1 $2 ${GH_REPO:-}" = "$GH_FAIL" ]; then echo "stand-in refused: $*" >&2; exit 1; fi
 if [ "$1" = "api" ]; then
   for path in "$@"; do case "$path" in repos/*) break ;; esac; done
   rest="${path#repos/}"; f="$S/$(cut -d/ -f1,2 <<<"$rest" | tr / _)"
@@ -92,6 +93,7 @@ setup() {
   echo "Upgrade." > "$PROJECT/issue-upgrade-$VERSION-body.md"
   echo "Closes #ISSUE_NUMBER" > "$PROJECT/pr-upgrade-$VERSION-body.md"
 }
+files() { find "$PROJECT" -maxdepth 1 -type f | wc -l | tr -d ' '; }
 run() { ( cd / && bash "$PROJECT/upgrade.sh" ) 2>&1; }
 
 echo "the example in the skill"
@@ -104,6 +106,9 @@ VERSION="$(sed -n 's/^VERSION=//p' "$WORK/example.sh")"
 
 echo "three repositories"
 setup three 17:home 5:code 30:data
+out="$(GH_FAIL="pr create o/code" run)"; code=$?
+check "a failure in the middle: fails" "1" "$code"
+check "a failure in the middle: leaves the script and its files" "3" "$(files)"
 out="$(run)"; code=$?
 check "succeeds" "0" "$code"
 [ "$code" -eq 0 ] || echo "$out"
@@ -118,11 +123,11 @@ for pair in 17:home 5:code 30:data; do
   check "$repo: it is pushed" "1" "$(git -C "$GH_STATE/$repo.git" branch --list "$branch" | wc -l | tr -d ' ')"
   check "$repo: its pull request closes that issue" "$branch Closes #$n " "$(tr '\n' ' ' < "$GH_STATE/o_$repo.pr" 2>/dev/null)"
 done
-out="$(run)"; code=$?
-check "again: succeeds" "0" "$code"
-check "again: creates no second issue" "3" "$(calls 'issue create')"
-check "again: writes no links" "3" "$(wc -l < "$GH_STATE/linked" | tr -d ' ')"
-check "again: opens no second pull request" "3" "$(calls 'pr create')"
+check "the second run created no second issue" "3" "$(calls 'issue create')"
+check "the second run wrote no links" "3" "$(wc -l < "$GH_STATE/linked" | tr -d ' ')"
+check "the second run opened only the missing pull requests" "1 2 1" \
+  "$(for r in home code data; do grep -c "^pr create|o/$r|" "$GH_STATE/calls"; done | tr '\n' ' ' | sed 's/ $//')"
+check "removes the script and its files" "0" "$(files)"
 
 echo "one repository"
 setup one 8:app
@@ -131,9 +136,7 @@ check "succeeds" "0" "$code"
 [ "$code" -eq 0 ] || echo "$out"
 check "links nothing" "Upgrade." "$(cat "$GH_STATE/o_app.body")"
 check "its pull request closes its issue" "chore/8-ai-dev-process-$VERSION Closes #8 " "$(tr '\n' ' ' < "$GH_STATE/o_app.pr" 2>/dev/null)"
-out="$(run)"; code=$?
-check "again: succeeds" "0" "$code"
-check "again: one issue, one pull request" "1 1" "$(calls 'issue create') $(calls 'pr create')"
+check "removes the script and its files" "0" "$(files)"
 
 rm -rf "$WORK"
 echo

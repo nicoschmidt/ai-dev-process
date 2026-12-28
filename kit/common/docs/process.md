@@ -19,7 +19,7 @@ fix, not a choice to make.
 | Something matters more right now | Write it as an issue in the current milestone, or in a new milestone before it. It is never built without an issue. |
 | Work was prepared in a chat session | Read the local branch diff, push it, open the pull request. |
 | A pull request is open | Review it, tick the definition of done, merge. |
-| A pull request was merged | Run the cleanup block in step 8 below. |
+| A pull request was merged | `/ai-dev-process:clean-up` in Claude Code, or the block in step 8 below. |
 | A decision that is hard to reverse | Write the ADR **before** the code: `/ai-dev-process:write-adr` |
 | An iteration goal is reached, or its milestone is empty | Move what is open, close the milestone, retro: `/ai-dev-process:close-iteration` |
 | Something feels too big | Cut it into issues that each fit one pull request, before it enters a milestone. |
@@ -91,7 +91,8 @@ a command, is a defect — say so.
    The session first reads the index `docs/README.md` and the documents that
    match the work, and changes them together with the code.
 5. **Pull request.** → *Handed over:* `../pr-<n>-body.md`, plus `git push` and
-   `gh pr create --body-file …` with the values filled in. Read the body first.
+   `gh pr create --body-file …` with the values filled in. Read the body first;
+   the block removes it once the pull request exists.
 6. **Review.** Tick the checklist for real. Line-level changes as review
    suggestions; questions about the goal on the issue; "is this even right" in
    a chat session. Something that should be different before the merge goes
@@ -99,7 +100,9 @@ a command, is a defect — say so.
    whether it looks like an extension instead, and hands over the push and the
    amended criterion for the issue. → *The maintainer's alone.*
 7. **Merge.** → *The maintainer's alone.* The assistant never merges.
-8. **After.** → *Handed over,* with the branch name filled in:
+8. **After.** In Claude Code, `/ai-dev-process:clean-up` cleans up the whole
+   project: every merged branch in every repository, and the handed-over files
+   that are left. For one branch → *handed over,* with its name filled in:
 
    ```bash
    cd <repository>
@@ -107,8 +110,8 @@ a command, is a defect — say so.
    cd ..
    ```
 
-   It deletes the branch only where it is at the merged pull request's last
-   commit, under any merge method, and keeps it with the reason otherwise.
+   Both delete a branch only where it is at the merged pull request's last
+   commit, under any merge method, and keep it with the reason otherwise.
    `gh repo edit --delete-branch-on-merge` saves it the remote half.
 
 ## Several repositories

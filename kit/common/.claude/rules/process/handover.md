@@ -5,7 +5,8 @@
 The maintainer performs every step that reaches GitHub: creating issues,
 pushing, opening pull requests, reviewing, merging, cleaning up. Those steps
 are gates, and they stay manual deliberately. The single exception is a
-dictated `idea` issue (`workflow.md`).
+dictated `idea` issue (`workflow.md`). Typing `/ai-dev-process:clean-up` is the
+maintainer's own act, like pasting a command.
 
 ## Manual does not mean unassisted
 
@@ -60,8 +61,12 @@ reusable.
 - **Content is not committed.** A drafted issue body, a pull request body, and
   the one-off `create-*.sh` that carries one live beside the repository, in
   the project folder (`../pr-<n>-body.md` seen from inside the repository).
-  Inside, they would be a second task list next to GitHub issues. Delete them
-  once they have run.
+  Inside, they would be a second task list next to GitHub issues.
+- **Every handover removes its files when it succeeded**: a script with
+  `handover_done` as its last line, a block with `&& rm` behind the command
+  that used the file. One that has to stay for a later step is named, with the
+  step that removes it. So what lies in the project folder has not run yet. A
+  handover that leaves a file behind without saying so is a defect.
 - **Tooling is committed**, under `scripts/`. It carries no work items — it
   creates an issue, sets its milestone, tests itself — and it changes in the same
   reviewed commit as the rules it implements.

@@ -85,8 +85,9 @@ session stops and says which item is missing.
   pushed with `--force-with-lease` if it was pushed already. That holds under
   every merge method, so the process does not need to know which one the
   maintainer uses.
-- After the merge, `scripts/process/after-merge.sh <branch>` cleans up. It
-  deletes a branch only where it is at the merged pull request's last commit.
+- After the merge, `scripts/process/after-merge.sh <branch>` cleans up, or
+  `scripts/process/clean-up.sh` for every branch of the project. They delete a
+  branch only where it is at the merged pull request's last commit.
 - **Never merge your own pull request.** The maintainer reviews and merges.
 - Commits use Conventional Commits: `feat:`, `fix:`, `docs:`, `test:`,
   `refactor:`, `chore:`. The message carries the reasoning — a chat window
