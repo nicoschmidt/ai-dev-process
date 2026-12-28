@@ -204,6 +204,31 @@ because a list that everybody writes a little differently cannot be read by a
 script or skimmed by a person. *Origin: compliance-traceability, which kept it
 inside its specification, and dnd-ai-dungeon-master, which had none (#54).*
 
+**The approved plan is the feature spec.** The plan is the one thing the
+maintainer reads and approves before code exists, and it was gone afterwards:
+Claude Code keeps it in a folder on that machine. The issue shows what was
+asked and the pull request what came out; what was decided in between, and
+why, was in neither, so the next session at the same code could not read it.
+Keeping the same text costs nothing. A second document written afterwards would
+be skipped, or would say something else than what was approved, which is also
+why it is copied and not written again. *Origin: the maintainer, 2026-12-28
+(#56); the sections follow the skill
+[feature-spec](https://github.com/https-deeplearning-ai/sc-spec-driven-development-files/blob/main/skills/feature-spec/SKILL.md),
+as one file instead of three.*
+
+**A plan has fixed sections, and none is left out.** What a plan contained
+differed from session to session, so a question nobody had asked could not be
+seen. With "none" as an allowed answer and a missing heading as an error, it
+can. A script checks that the headings are there; whether an answer is good is
+what the approval is for.
+
+**A feature spec is not kept up to date.** It says what was planned for one
+change. Kept true afterwards, it would become a second description of the
+product beside the topic documents, and the two would drift apart. What came out
+differently is a dated line, so the plan as approved stays readable. That line
+also replaces the comment on the issue for a refinement in review: one step and
+one file less to hand over.
+
 **A ready issue names the documents it changes.** Whoever refines it looks
 into the index then, and finds a document that contradicts the issue before
 the code is written instead of after.

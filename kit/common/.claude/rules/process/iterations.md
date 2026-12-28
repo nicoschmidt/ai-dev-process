@@ -63,8 +63,7 @@ The retro is a file in `docs/iterations/` of the home repository,
 `NNN-<short-goal>.md` from `docs/iterations/TEMPLATE.md`, written when the
 milestone closes: what shipped against the goal, what moved on, and the process
 learnings. The folder holds retros only, no plans. A retro's input is not
-memory;
-`scripts/process/iteration-evidence.sh "<milestone>"` gathers it:
+memory; `scripts/process/iteration-evidence.sh "<milestone>"` gathers it:
 
 - the open and closed issues labelled `process` since the iteration started,
   in every repository of the project

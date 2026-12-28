@@ -17,8 +17,8 @@ Two kinds of session work in this repository, with different capabilities.
   It has no Git credentials. That missing credential is the review gate, not
   an inconvenience to work around.
 - **Claude Code** — implementation planning (plan mode) and execution against
-  existing code, "how exactly, here". Output is a branch, commits and a pull
-  request body.
+  existing code, "how exactly, here". Output is a feature spec
+  (`feature-specs.md`), a branch, commits and a pull request body.
 - Rule of thumb: if answering the question requires reading the codebase, it
   belongs in Claude Code.
 - Work prepared in a chat session is handed over as a local branch. A local

@@ -86,8 +86,11 @@ a command, is a defect — say so.
 2. **Ready.** It is in a milestone, with a `type:` label and no `idea`. → *The
    maintainer's decision, made by the milestone.* The assistant checks it
    before it starts, and stops if it does not hold.
-3. **Branch.** `<type>/<issue>-<slug>`, created by the assistant so it can
-   commit. → *Nothing to do;* the branch stays local until step 5.
+3. **Plan and branch.** Claude Code plans a feature or bug in plan mode, in the
+   form of `docs/feature-specs/TEMPLATE.md`. → *The maintainer's decision:* read
+   the plan, change it if needed, approve it. The assistant then creates the
+   branch `<type>/<issue>-<slug>` and commits the approved text first, word for
+   word, in `docs/feature-specs/`. The branch stays local until step 5.
 4. **Work.** Chat for product and architecture; Claude Code against the code.
    The session first reads the index `docs/README.md` and the documents that
    match the work, and changes them together with the code.
@@ -99,9 +102,9 @@ a command, is a defect — say so.
    merge. Line-level changes as review
    suggestions; questions about the goal on the issue; "is this even right" in
    a chat session. Something that should be different before the merge goes
-   back to the session: it commits the correction to the same branch, says
-   whether it looks like an extension instead, and hands over the push and the
-   amended criterion for the issue. → *The maintainer's alone.*
+   back to the session: it commits the correction to the same branch, with
+   the amended criterion in the feature spec, says whether it looks like an
+   extension instead, and hands over the push. → *The maintainer's alone.*
 7. **Merge.** → *The maintainer's alone.* The assistant never merges.
 8. **After.** In Claude Code, `/ai-dev-process:clean-up` cleans up the whole
    project: every merged branch in every repository, and the handed-over files

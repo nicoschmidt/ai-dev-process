@@ -8,10 +8,16 @@
 #   bash scripts/process/check-docs.sh --changed   # before a handover
 #
 # Without an option it fails when a Markdown file under docs/ has no row in
-# the index, when a row names a file that does not exist, or when a line under
+# the index, when a row names a file that does not exist, when a line under
 # a heading of docs/changelog.md does not have the format:
 #
 #   - 2026-12-28 · #44 · feature · The report can be exported as CSV.
+#
+# or when a feature spec (feature-specs.md) has another name than
+#
+#   docs/feature-specs/<iteration>-<issue>-<yyyy-mm-dd>-<short-name>.md
+#
+# or lacks a section of docs/feature-specs/TEMPLATE.md.
 #
 # --changed lists the documents whose paths this branch touched and that the
 # branch did not change. That is a report, not a failure: not every change of
@@ -27,6 +33,8 @@ set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 cd "$(git -C "$HERE" rev-parse --show-toplevel)"
 INDEX="docs/README.md"
+# Beside this script in the kit and in a project, so both read the same one.
+SPEC_TEMPLATE="$HERE/../../docs/feature-specs/TEMPLATE.md"
 
 usage() { echo "usage: bash scripts/process/$(basename "$0") [--changed]" >&2; exit 1; }
 fail() { echo "$1 failed${2:+: $2}" >&2; exit 1; }
@@ -133,6 +141,37 @@ if [ -f docs/changelog.md ]; then
     wrong=$((wrong + 1))
   done <<<"$lines"
 fi
+
+# --- the feature specs
+
+sections() {           # sections <file>: its headings, not those in code or comments
+  awk '
+    { sub(/\r$/, ""); sub(/[ \t]+$/, ""); text = $0; sub(/^[ \t]+/, "", text) }
+    fence != "" { if (index(text, fence) == 1 && text ~ /^(`+|~+)$/) fence = ""; next }
+    text ~ /^<!--/ { comment = 1 }
+    comment { if (/-->/) comment = 0; next }
+    text ~ /^(```|~~~)/ { match(text, /^(`+|~+)/); fence = substr(text, 1, RLENGTH); next }
+    /^## / { print }' "$1"
+}
+required=""
+while IFS= read -r file; do
+  case "$file" in docs/feature-specs/TEMPLATE.md) continue ;; docs/feature-specs/*.md) ;; *) continue ;; esac
+  [ -f "$file" ] || continue
+  if [ -z "$required" ]; then
+    required="$(sections "$SPEC_TEMPLATE")" || fail "reading docs/feature-specs/TEMPLATE.md"
+    [ -n "$required" ] || fail "reading docs/feature-specs/TEMPLATE.md" "it has no sections"
+  fi
+  LC_ALL=C grep -qE '^[0-9][0-9a-z.]*-[0-9]+-[0-9]{4}-[0-9]{2}-[0-9]{2}(-[a-z0-9]+)+\.md$' <<<"${file#docs/feature-specs/}" || {
+    echo "name     $file is not <iteration>-<issue>-<yyyy-mm-dd>-<short-name>.md"
+    wrong=$((wrong + 1))
+  }
+  found="$(sections "$file")" || fail "reading $file"
+  while IFS= read -r section; do
+    grep -qxF -- "$section" <<<"$found" && continue
+    echo "section  $file has no \"$section\""
+    wrong=$((wrong + 1))
+  done <<<"$required"
+done <<<"$files"
 
 [ "$wrong" -eq 0 ] || exit 1
 echo "$INDEX: all $count documents have a row"

@@ -175,6 +175,12 @@ a project to the same version.
      chapter that others cite by number keeps its heading with a pointer. An
      iteration that is running has its milestone and gets a section too. Show
      the maintainer the roadmap before committing it.
+   - **From before 0.5.0, feature specs** (`feature-specs.md`): the installer
+     brings `docs/feature-specs/TEMPLATE.md`, and the index has a row for the
+     folder; a `docs/README.md` that was kept gets it. Copy the line
+     `Feature spec:` into the project's pull request template. Features and bugs
+     started after the upgrade have one. Nothing is written for earlier ones,
+     because a plan written afterwards is not the one that was approved.
    - Issues refined before the upgrade have no `Docs:` line. It is added when
      the issue is started.
 5. **Hand over one script** in the project folder that works in two passes

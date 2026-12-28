@@ -9,6 +9,9 @@ Stop and raise it when:
 - work is about to start without an issue, or on `main`
 - implementation is about to start on an issue that is not ready: it still
   carries `idea`, has no `type:` label, or is in no milestone (`workflow.md`)
+- a feature or bug is about to be built without an approved plan, or its plan
+  differs from what is being built and *Changes after approval* does not say so
+  (`feature-specs.md`)
 - something is being built that no issue in a milestone shows, such as scope
   added in passing (`iterations.md`)
 - the current milestone has no open issues left, or its goal has been met
