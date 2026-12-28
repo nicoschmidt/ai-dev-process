@@ -31,6 +31,9 @@ Two kinds of session work in this repository, with different capabilities.
 | A cloud session (Claude with a workspace, Claude Code in the cloud) with the repository attached | yes, private repositories too | no |
 | A plain chat without tools | public repositories only | no |
 
+In a cloud session, REST means `gh api`: `gh issue list`, `gh pr list` and
+other `gh` commands use GraphQL and are refused there.
+
 So whatever a session needs in order to work — whether an issue is ready,
 which iteration it belongs to, what comes next — lives in issues and
 milestones. Nothing a session needs lives only on a board. A board may stay

@@ -31,6 +31,23 @@ Before 1.0.0 a MINOR may also break; the entry says so.
   left out or switched off went unnoticed, so sessions assumed a protection
   that was not there. *From compliance-traceability* (#43).
 
+- **`scripts/process/iteration-evidence.sh "<milestone>"`** gathers the
+  evidence for a retro in every repository of the project, as one Markdown
+  text: the milestone's issues and which were added after the start (put into
+  it more than an hour after it was created), the `process` issues, and the
+  merged pull requests with their commits, reviews and comments. It uses
+  `gh api` only, with paging, and prints nothing when a call fails.
+  *From compliance-traceability* (#44).
+
+### Fixed
+
+- **`close-iteration` gathers its evidence with that script** instead of
+  `gh issue list` and `gh pr list`, and `environments.md` says that in a cloud
+  session REST means `gh api`. Why: the command for the pull requests asked
+  GraphQL for more nodes than it allows and failed in every repository, and a
+  cloud session is refused GraphQL altogether. *From compliance-traceability*
+  (#44).
+
 ## 0.4.0 — 2026-11-14
 
 Setting up a repository, upgrading a project and cleaning up after a merge
