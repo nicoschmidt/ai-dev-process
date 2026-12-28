@@ -23,15 +23,43 @@ A session reads the ones its work touches, and no others.
 
 ## Which documents
 
-- `architecture.md` is always there. The others are the project's choice, such
-  as `runtime.md`, `data.md`, `events.md` or a document of the domain, and are
-  added when there is something to say.
+- The documents in the next section are always there. The others are the
+  project's choice, such as `runtime.md`, `data.md`, `events.md` or a document
+  of the domain, and are added when there is something to say.
 - One document answers one question. One that answers two, or grows past about
   5,000 words, is split. A large one may stay whole where its section numbers
-  are cited from elsewhere.
+  are cited from elsewhere, and the changelog always does.
 - **Every repository has its own index** for its own topics. The vision, the
   roadmap, the ADRs and the retros are in the home repository only; a member's
   index says where they are and copies nothing.
+
+## The documents every project has
+
+Their headings are fixed by the templates, so a session and a person find the
+same thing in the same place in every project.
+
+| Document | Where | What it is for | It changes |
+| --- | --- | --- | --- |
+| `vision.md` | home repository | what we do, for whom, what success is, what is out | when the purpose or the scope does, which the maintainer decides |
+| `architecture.md` | every repository | the parts and their boundaries | with an accepted ADR, or a boundary |
+| `tech-stack.md` | every repository with code | what it is built with, and what was rejected and why | with a dependency, or an ADR about technology |
+| `changelog.md` | every repository with code | what is different for the users, by iteration | with every feature and bug |
+
+- **Nothing outside `tech-stack.md` is introduced without the maintainer's
+  agreement.** A new dependency is named in the plan and added there in the same
+  pull request. A choice that is expensive to reverse needs an ADR first
+  (`decisions.md`).
+- **The changelog** has a heading per iteration, the milestone's title, and one
+  line per issue under it, both newest first:
+
+  `- 2026-12-28 · #44 · feature · The report can be exported as CSV.`
+
+  Date, issue, type, and in one sentence what is different for the user. The
+  line is part of the issue's pull request. Features and bugs always get one,
+  other issues only when somebody using the product notices.
+  `scripts/process/check-docs.sh` checks the format.
+- A repository without code keeps the last two files and says so there in one
+  sentence, because the next upgrade would create them again.
 
 ## What belongs where
 

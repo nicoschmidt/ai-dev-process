@@ -8,7 +8,10 @@
 #   bash scripts/process/check-docs.sh --changed   # before a handover
 #
 # Without an option it fails when a Markdown file under docs/ has no row in
-# the index, or when a row names a file that does not exist.
+# the index, when a row names a file that does not exist, or when a line under
+# a heading of docs/changelog.md does not have the format:
+#
+#   - 2026-12-28 · #44 · feature · The report can be exported as CSV.
 #
 # --changed lists the documents whose paths this branch touched and that the
 # branch did not change. That is a report, not a failure: not every change of
@@ -113,6 +116,23 @@ while IFS= read -r file; do
   echo "missing  $file has no row in $INDEX"
   wrong=$((wrong + 1))
 done <<<"$files"
+
+# --- the lines of the changelog
+
+if [ -f docs/changelog.md ]; then
+  lines="$(awk '
+    { sub(/\r$/, ""); sub(/[ \t]+$/, "") }
+    /^[ \t]*<!--/ { comment = 1 }
+    comment { if (/-->/) comment = 0; next }
+    /^## / { heading = 1; next }
+    heading && $0 != "" { print NR ": " $0 }' docs/changelog.md)" || fail "reading docs/changelog.md"
+  while IFS= read -r line; do
+    [ -n "$line" ] || continue
+    grep -qE '^[0-9]+: - [0-9]{4}-[0-9]{2}-[0-9]{2} · #[0-9]+ · (feature|bug|chore|spike) · [^ ]' <<<"$line" && continue
+    echo "format   docs/changelog.md:$line"
+    wrong=$((wrong + 1))
+  done <<<"$lines"
+fi
 
 [ "$wrong" -eq 0 ] || exit 1
 echo "$INDEX: all $count documents have a row"

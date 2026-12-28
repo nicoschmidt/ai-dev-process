@@ -10,6 +10,8 @@ checks this table.
 | --- | --- | --- |
 | [vision.md](vision.md) | what we build, for whom, and what not | the purpose or the scope |
 | [architecture.md](architecture.md) | the parts, their boundaries, the ADRs behind them | a component boundary, or accept an ADR |
+| [tech-stack.md](tech-stack.md) | what we build with, and what we decided against | a dependency, or a choice of technology |
+| [changelog.md](changelog.md) | what is different for the users, by iteration | every feature and bug |
 | [adr/](adr/) | why each decision was made | a decision that is expensive to reverse |
 | [iterations/](iterations/) | what each finished iteration shipped and taught | the end of an iteration |
 | [process.md](process.md) | how work moves through this project | nothing: managed by ai-dev-process |

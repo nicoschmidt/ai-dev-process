@@ -12,6 +12,8 @@ which `.ai-dev-process.conf` names. They are not copied here.
 | Document | Answers | Read and update it when you touch |
 | --- | --- | --- |
 | [architecture.md](architecture.md) | the parts, their boundaries, the contracts with the other repositories | a component boundary or a shared contract |
+| [tech-stack.md](tech-stack.md) | what we build with, and what we decided against | a dependency, or a choice of technology |
+| [changelog.md](changelog.md) | what is different for the users, by iteration | every feature and bug |
 | [process.md](process.md) | how work moves through this project | nothing: managed by ai-dev-process |
 
 <!-- Add a row with each topic document, for example:

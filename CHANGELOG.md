@@ -85,7 +85,25 @@ Before 1.0.0 a MINOR may also break; the entry says so.
   with the place for the maintainer's result empty. *From
   dnd-ai-dungeon-master* (#53).
 
+- **`docs/tech-stack.md` and `docs/changelog.md`**, templates for every role,
+  with fixed headings. The tech stack names what a repository is built with and
+  what was rejected and why; nothing outside it is introduced without the
+  maintainer's agreement (`documentation.md`), and an accepted ADR about
+  technology updates it in the same commit (`decisions.md`). The changelog has
+  one line per feature and bug, written in its pull request, which is a new item
+  of the definition of done (`quality.md`); `check-docs.sh` checks its format.
+  **On upgrade**, fill in the tech stack; the changelog starts with the upgrade;
+  add the item to the project's pull request template. Why: a session could not
+  look up what it may use, and what was built when was only in closed issues.
+  (#54)
+
 ### Changed
+
+- **The template of `docs/vision.md` has new headings**: What We Do, Who We
+  Serve, Target Audience, What Success Looks Like, Non-Goals, Constraints, MVP.
+  An existing vision is kept; giving it these headings is an issue in that
+  project. Why: the sections differed from project to project, and who it is
+  for was missing. (#54)
 
 - **An item of the definition of done that does not apply is written
   `- n/a: <item>`, without a box** (`workflow.md`, `handover`, the pull request

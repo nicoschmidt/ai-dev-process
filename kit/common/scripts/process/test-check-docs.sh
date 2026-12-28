@@ -86,6 +86,27 @@ rm -r "$REPO/docs/adr"
 out="$(run)"
 check "names a folder too" "yes" "$(has 'a row for adr/, which does not exist')"
 
+echo "the changelog"
+setup c
+log() { printf '%b' "$1" > "$REPO/docs/changelog.md"; out="$(run)"; code=$?; }
+sed 's/^| `data.md`/| `changelog.md` | what changed | every feature |\
+&/' "$REPO/docs/README.md" > "$REPO/tmp" && mv "$REPO/tmp" "$REPO/docs/README.md"
+GOOD='- 2026-12-28 · #44 · feature · The report can be exported as CSV.\n- 2026-12-27 · #41 · bug · No empty rows.\n'
+log "# Changelog\n\nWhat changed.\n\n<!-- For example:\n\n## 002\n- a line\n-->\n\n## 003 Export\n\n$GOOD\n## 002 Import\n\n- 2026-11-02 · #9 · chore · Starts faster.\n"
+check "lines in the format pass" "0" "$code"
+log "# Changelog\n\nNothing yet.\n"
+check "one without a heading passes" "0" "$code"
+log "# Changelog\n\n## 003 Export\n\n$GOOD- CSV export\n"
+check "a line without the format fails" "1" "$code"
+check "and is named with its number" "format   docs/changelog.md:7: - CSV export" "$out"
+bad=0
+for line in '- 28.12.2026 · #44 · feature · A.' '- 2026-12-28 · 44 · feature · A.' '- 2026-12-28 · #44 · improvement · A.' \
+  '- 2026-12-28 · #44 · feature ·' '- 2026-12-28 - #44 - feature - A.' '  wrapped onto a second line' '### Added'; do
+  log "# Changelog\n\n## 003 Export\n\n$GOOD$line\n"
+  [ "$code" -eq 1 ] && bad=$((bad + 1))
+done
+check "a wrong date, issue, type, separator, no sentence, a second line and a subheading fail" "7" "$bad"
+
 echo "--changed"
 setup b
 out="$(run --changed)"; code=$?

@@ -20,6 +20,7 @@ Closes #
 - [ ] Affected documentation is updated in this pull request
 - [ ] An ADR exists and is accepted, if an architectural decision was made
 - [ ] `docs/architecture.md` reflects any newly accepted ADR
+- [ ] `docs/changelog.md` has the line of this feature or bug
 <!-- Definition of done additions from CLAUDE.md go here, one checkbox each. -->
 
 ## Notes for review

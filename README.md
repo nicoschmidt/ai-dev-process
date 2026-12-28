@@ -31,7 +31,7 @@ kit/                      copied on every install; managed, never edited in a pr
     docs/process.md         the walkthrough
   home/                   the home repository (or the single one): ADR and iteration templates
 templates/                copied once, where the repository has no such file; project-owned afterwards
-  all/                    .ai-dev-process.conf, pull request template, CI with the `CI passed` gate
+  all/                    .ai-dev-process.conf, tech stack, changelog, pull request template, CI with the `CI passed` gate
   home/                   the project CLAUDE.md, the index of the documents, vision, architecture, ADR index and ADR-0001, iterations
   member/                 a CLAUDE.md that imports the home one, the index of the documents, a standalone architecture.md
 plugins/ai-dev-process/   the plugin: one skill per procedure
@@ -39,7 +39,7 @@ plugins/ai-dev-process/   the plugin: one skill per procedure
 install.sh                install or upgrade a project
 setup-repository.sh       set up a new repository up to the install: labels, milestone, issue, branch
 finish-setup.sh           check, commit, push and open the adoption pull request
-docs/                     adopting, maintaining, rationale, claude.ai project instructions
+docs/                     the index, adopting, maintaining, rationale, tech stack, claude.ai project instructions
 tests/                    installer and plugin structure tests
 ```
 

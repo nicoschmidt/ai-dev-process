@@ -12,6 +12,7 @@ under **Definition of done additions**:
 3. Documentation affected by the change is updated in the same pull request
    (`documentation.md`).
 4. If an architectural decision was made, an ADR exists and is accepted.
+5. A feature or bug has its line in `docs/changelog.md` (`documentation.md`).
 
 The pull request template carries the same list. Ticking it is a statement,
 not a formality.

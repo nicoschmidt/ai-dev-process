@@ -1,31 +1,31 @@
 # Vision
 
-## The problem
+## What We Do
 
-<Who has it, and what it costs them today.>
+<The product in one paragraph: what it is, and what somebody can do with it.>
 
-## What we build
+## Who We Serve
 
-<The product in one paragraph.>
+<The people, and the problem they have today: what it costs them.>
 
-## Measure of success
+## Target Audience
 
-<How we will know it works — observable, not a feeling.>
+<Whom exactly we build for first, and who is not meant.>
+
+## What Success Looks Like
+
+<How we will know it works. Observable, not a feeling.>
+
+## Non-Goals
+
+- <deliberately out, and why>
+
+## Constraints
+
+- <budget, time, legal, technical: the ones that are not negotiable>
 
 ## MVP
 
 <The first state after which the users would choose to use the result: what
 they can do then that they cannot do today. It is not an iteration; several
 iterations, each a milestone, reach it.>
-
-## Scope
-
-- <in>
-
-## Non-goals
-
-- <deliberately out, and why>
-
-## Constraints
-
-- <budget, time, legal, technical — the ones that are not negotiable>

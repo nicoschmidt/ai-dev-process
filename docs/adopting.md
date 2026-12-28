@@ -78,7 +78,7 @@ lives where is in `.claude/rules/process/repositories.md`.
    It stops before anything is committed and lists the placeholders left.
 
 2. **Fill in** `.ai-dev-process.conf` (this repository as `home_repo`),
-   `CLAUDE.md` and `docs/vision.md` — best in a session, which asks for each
+   `CLAUDE.md`, `docs/vision.md` and `docs/tech-stack.md` — best in a session, which asks for each
    process parameter instead of guessing.
 
 3. **Finish**: check, commit, push and open the pull request that closes the
@@ -203,8 +203,10 @@ opens the pull request, in each repository.
 `docs/README.md`, in each repository. The installer creates it with a row for
 each document it ships; the same pull request adds a row for every document
 the project already has, and the step that runs `scripts/process/check-docs.sh`
-to `.github/workflows/ci.yml`. Splitting or moving a document is an issue of
-its own.
+to `.github/workflows/ci.yml`. It also brings `docs/tech-stack.md`, to fill in,
+and `docs/changelog.md`, which starts with the upgrade and does not reconstruct
+the past. A document that exists is kept. Splitting or moving one, or giving a
+vision the new headings, is an issue of its own.
 
 The last step, once, in the home repository (or the single one), on the
 upgrade's branch: `bash scripts/process/check-protection.sh`, as in

@@ -133,7 +133,7 @@ if [ -n "$left" ]; then
 else
   echo "  nothing: CLAUDE.md and .ai-dev-process.conf hold no placeholder"
 fi
-echo "and docs/ (vision, architecture), best in a session that asks instead of guessing."
+echo "and docs/ (vision, tech stack, architecture), best in a session that asks instead of guessing."
 echo
 echo "Then, in the project folder:"
 echo "  bash \"\$AIDP/finish-setup.sh\" $NAME"

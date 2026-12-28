@@ -71,6 +71,10 @@ With the maintainer — ask, do not guess:
 - **Each member's `CLAUDE.md`**: the import line pointing at the home
   repository's directory beside it, what this repository is, its own hard
   rules and definition-of-done additions.
+- **`docs/tech-stack.md`** in every repository with code: what it is built with,
+  and what the maintainer has decided against and why. In an existing project
+  read it from the manifests and the ADRs, and ask about the rest. A repository
+  without code says so there and in `docs/changelog.md`, in one sentence.
 - **`docs/vision.md`** in the home repository from what the maintainer says;
   honest placeholders rather than invented text. Date ADR-0001. ADR-0002
   records the repository layout when there are several.
@@ -152,6 +156,13 @@ a project to the same version.
      `check-docs.sh` to `.github/workflows/ci.yml`, as in the release's
      template. The check then passes. Splitting or moving a document is not
      part of the upgrade: draft an issue for it in that project.
+   - **From before 0.5.0, `docs/tech-stack.md` and `docs/changelog.md`**: the
+     installer creates both. Fill in the tech stack from the manifests and the
+     ADRs, and ask what was rejected. The changelog starts with this upgrade;
+     the past is not reconstructed. Files that existed are kept: a vision with
+     other headings, or a change log or technology chapter inside another
+     document, is moved by an issue in that project. Add the changelog item to
+     the project's pull request template.
    - Issues refined before the upgrade have no `Docs:` line. It is added when
      the issue is started.
 5. **Hand over one script** in the project folder that works in two passes
