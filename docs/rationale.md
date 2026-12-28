@@ -50,9 +50,19 @@ leaves two items to the session, which no script can judge, and says so.
 **Starting an issue is one command that ends with the handover.** The sequence
 was typed out every time, and the steps left out were the ones at the ends: the
 check before, the documents and tests after. One command without a gap leaves
-no moment in which they are "still to do". Its one stop is the approval of the
-plan, the point at which the maintainer's judgement changes the most for the
-least reading. *Origin: the maintainer (#47).*
+no moment in which they are "still to do". Its one planned stop is the approval
+of the plan, the point at which the maintainer's judgement changes the most for
+the least reading. *Origin: the maintainer (#47).*
+
+**An assistant decides unless a wrong guess is expensive.** "When uncertain, ask
+rather than guess" made every uncertainty a question, and each one interrupts
+the maintainer and stops the work. Never asking is no better: a wrong
+assumption about scope is found after it was built. A decision written into the
+plan costs a sentence of reading and is corrected at the approval, before any
+code exists. So a question is left for what the approval would come too late
+for, or what would make it the wrong plan. The three conditions are there so
+that the session can tell, instead of asking whenever it feels unsure. *Origin:
+the maintainer, reviewing #47.*
 
 **The next issue is one nobody has started.** Between the handover and the
 merge the issue just finished is still open and has the lowest number, so the
