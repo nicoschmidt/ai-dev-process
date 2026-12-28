@@ -43,7 +43,9 @@ folder (`handover.md`).
 - Issue numbers count per repository. A branch carries the number of an issue
   in its own repository. Across repositories, refer to `owner/repo#n`.
 - Work that changes several repositories is one issue per repository, each
-  naming the others, in the same milestone. Each repository gets its own
+  naming the others, in the same milestone. `link_issues` in
+  `scripts/process/gh-issues.sh` writes that into them, by number only, once
+  all of them exist. Each repository gets its own
   pull request; they are merged in dependency order, and the
   order is stated in each pull request.
 - A session works in the repository its task is about, and names that

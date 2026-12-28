@@ -11,6 +11,7 @@
 #   create_issue "type:feature" "003 Export" "Export the report as CSV" < ../issue-export-body.md || exit 1
 #   set_milestone 44 "003 Export" || exit 1
 #   ensure_milestone "003 Export" "Users can take the report into a spreadsheet." || exit 1
+#   link_issues owner/app#44 owner/data#12 || exit 1
 #
 # Needs gh and jq, and no `project` scope: nothing here touches a board.
 # The repository comes from the git remote of the checkout the script runs in,
@@ -200,5 +201,51 @@ ensure_milestone() {
         echo "created  milestone '$title' in $repo"
         ;;
     esac
+  done
+}
+
+# link_issues <owner/repo#n> <owner/repo#n> ...: writes into each of these
+# issues a section that lists the others, for work that spans repositories
+# (repositories.md). Run again, it replaces its own section and leaves the rest
+# of the body as it is, also what was written below the section.
+#
+# It writes numbers only, never a title: a title from a private repository
+# would reach a public one. Everything is read before anything is written.
+link_issues() {
+  local ref other issue current new i
+  local -a refs bodies
+  for ref in "$@"; do
+    [[ "$ref" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+#[0-9]+$ ]] \
+      || { echo "'$ref' is not owner/repo#number; no issue was linked."; return 1; }
+    case " ${refs[*]:-} " in *" $ref "*) ;; *) refs+=("$ref") ;; esac
+  done
+  [ "${#refs[@]}" -ge 2 ] || { echo "link_issues needs at least two issues; none was linked."; return 1; }
+
+  for ref in "${refs[@]}"; do
+    issue="$(gh api "repos/${ref%#*}/issues/${ref##*#}")" \
+      || { echo "gh api issue failed: $ref could not be read; no issue was linked."; return 1; }
+    current="$(jq '.body // ""' <<<"$issue")" \
+      || { echo "gh api issue answered something that is not an issue, for $ref; no issue was linked."; return 1; }
+    bodies+=("$current")               # as a JSON string, so nothing is trimmed
+  done
+
+  i=0
+  for ref in "${refs[@]}"; do
+    current="${bodies[$i]}"
+    i=$((i + 1))
+    new="$(for other in "${refs[@]}"; do [ "$other" = "$ref" ] || echo "- $other"; done \
+      | jq -Rs --argjson body "$current" '
+        ("<!-- linked issues -->\n## In the other repositories\n\n" + rtrimstr("\n")) as $section
+        | "<!-- linked issues -->\r?\n## In the other repositories\r?\n(?:\r?\n- [^\\s/]+/[^\\s#]+#[0-9]+(?=\r?\n|\\z))*" as $old
+        | if ($body | test($old)) then $body | sub($old; $section)
+          else ($body | sub("\\s+\\z"; "") | if . == "" then "" else . + "\n\n" end) + $section end')" \
+      || { echo "jq failed: the links for $ref were not written."; return 1; }
+    if [ "$new" = "$current" ]; then
+      echo "exists   the links in $ref"
+      continue
+    fi
+    jq '{body: .}' <<<"$new" | gh api -X PATCH "repos/${ref%#*}/issues/${ref##*#}" --input - >/dev/null \
+      || { echo "gh api edit issue failed: the links in $ref were not written."; return 1; }
+    echo "linked   $ref"
   done
 }

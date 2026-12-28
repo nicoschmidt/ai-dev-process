@@ -67,7 +67,22 @@ closes (`close-iteration`).
    `ensure_milestone` creates the milestone in the home repository and every
    member from `.ai-dev-process.conf`; name the repositories after the
    description to limit it to those with issues in it. Issues of a member
-   repository follow `GH_REPO=<owner>/<member>` in the script. Hand over:
+   repository follow `GH_REPO=<owner>/<member>` in the script.
+
+   **Work that spans repositories** is one issue in each, naming the others
+   (`repositories.md`). Create all of them first, then link them; the numbers
+   exist only then:
+
+   ```bash
+   create_issue "type:feature" "003 Export" "Export the report as CSV" \
+     < ../issue-export-csv-body.md || exit 1
+   first="<owner>/<home>#$LAST_ISSUE_NUMBER"
+   GH_REPO=<owner>/<member> create_issue "type:feature" "003 Export" "Totals in the report data" \
+     < ../issue-totals-body.md || exit 1
+   link_issues "$first" "<owner>/<member>#$LAST_ISSUE_NUMBER" || exit 1
+   ```
+
+   Hand over:
 
    ```bash
    bash plan-003.sh
