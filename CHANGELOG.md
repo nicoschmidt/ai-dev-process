@@ -79,7 +79,20 @@ Before 1.0.0 a MINOR may also break; the entry says so.
   it. They close nothing. Why: an empty milestone stayed open for nine days,
   through five merges. *From dnd-ai-dungeon-master* (#52).
 
+- **`after-merge.sh` and `clean-up` name what a merged pull request left
+  open**, with its link: unticked boxes, and lines that still say
+  `_to be filled in by the maintainer_`. Why: three pull requests were merged
+  with the place for the maintainer's result empty. *From
+  dnd-ai-dungeon-master* (#53).
+
 ### Changed
+
+- **An item of the definition of done that does not apply is written
+  `- n/a: <item>`, without a box** (`workflow.md`, `handover`, the pull request
+  template), so an empty box means something is open. A criterion only the
+  maintainer can check gets a line with the placeholder above. **On upgrade**,
+  the pull request template is the project's own: copy the two comments into
+  it. *From dnd-ai-dungeon-master* (#53).
 
 - **Every handover removes its files when it succeeded** (`handover.md`), and
   every example in the skills does. Why: what had run and what had not looked

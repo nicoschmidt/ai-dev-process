@@ -6,9 +6,14 @@ Closes #
 
 ## How it was verified
 
-<!-- Which tests cover this? What did you check by hand? -->
+<!-- Which tests cover this? What did you check by hand?
+     What only the maintainer can check gets a line of its own:
+     <criterion>: _to be filled in by the maintainer_ -->
 
 ## Definition of done
+
+<!-- A box that stays empty means something is open. An item that does not
+     apply loses its box: "- n/a: <item>". -->
 
 - [ ] `bash tests/run.sh` passes
 - [ ] Every changed rule carries its reason (in the rule or `docs/rationale.md`)

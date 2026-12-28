@@ -93,7 +93,9 @@ a command, is a defect — say so.
 5. **Pull request.** → *Handed over:* `../pr-<n>-body.md`, plus `git push` and
    `gh pr create --body-file …` with the values filled in. Read the body first;
    the block removes it once the pull request exists.
-6. **Review.** Tick the checklist for real. Line-level changes as review
+6. **Review.** Tick the checklist for real, and fill in the lines that say
+   `_to be filled in by the maintainer_`; both can still be done after the
+   merge. Line-level changes as review
    suggestions; questions about the goal on the issue; "is this even right" in
    a chat session. Something that should be different before the merge goes
    back to the session: it commits the correction to the same branch, says
@@ -114,6 +116,7 @@ a command, is a defect — say so.
    commit, under any merge method, and keep it with the reason otherwise. When
    the milestone of the merged issue has no open issue left, they say so:
    either the retro is due, or which repositories still have open issues in it.
+   They also name what the pull request left open.
    `gh repo edit --delete-branch-on-merge` saves it the remote half.
 
 ## Several repositories

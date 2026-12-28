@@ -12,7 +12,8 @@
 # every other local branch, and its remote one, only where it is at the last
 # commit of its merged pull request (merged-branch.sh). What stays is named
 # with the reason. A repository with uncommitted changes is named and left
-# alone. A milestone that has no open issue left after that is named.
+# alone. What a merged pull request left open is named, and a milestone that
+# has no open issue left after that.
 #
 # In the project folder: only files with the names handovers use. One that
 # carries the number of an issue or pull request is removed when that is
@@ -68,7 +69,9 @@ for repo in "${repos[@]}"; do
   for branch in $(git for-each-ref --format='%(refname:short)' refs/heads/); do
     case "$branch" in main|master) continue ;; esac
     clean_branch "$repo" "$branch" || exit 1
-    [ -z "$MERGED_PR" ] || note_milestone "$repo" "$branch"
+    [ -n "$MERGED_PR" ] || continue
+    report_left_open
+    note_milestone "$repo" "$branch"
   done
   echo "on main  $(git log -1 --format='%h %s')"
 done

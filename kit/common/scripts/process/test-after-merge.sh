@@ -201,6 +201,29 @@ setup m10
 out="$(FIXTURE_PRS="$(merged)" run feat/44-export)"
 check "an issue without a milestone: says nothing" "" "$(report)"
 
+echo "what the pull request left open"
+# body <case> <text>: merged with this text; sets out, and left to the report
+body() {
+  setup "$1"
+  out="$(FIXTURE_PRS="$(merged | jq --arg b "$2" '.[0] += {body: $b, html_url: "https://github.com/o/app/pull/45"}')" run feat/44-export)"; code=$?
+  left="$(sed -n '/^open     /,/^[a-z]/p' <<<"$out" | grep '^           ' | sed 's/^ *//')"
+  check "$1: the branch is cleaned up" "0 no" "$code $(has_local feat/44-export)"
+}
+body nothing-open $'Closes #44\n\n- [x] Tests pass\n- n/a: An ADR exists\n- [link](x)\n\nIt was [ ] and filled in by the maintainer.'
+check "says nothing, also about an n/a line" "0" "$(grep -c 'left open' <<<"$out")"
+body open-box $'- [x] Tests pass\n- [ ] `docs/x.md` is updated\r\n  * [ ] nested'
+check "names each box with its text" $'[ ] `docs/x.md` is updated\n[ ] nested' "$left"
+check "gives the link" "1" "$(grep -c '^         https://github.com/o/app/pull/45$' <<<"$out")"
+body placeholder $'**One fight, what went wrong:** _to be filled in by the maintainer_\n\nThe wording is `_to be filled in by the maintainer_`.'
+check "names the line it stands in, and no text about it" "**One fight, what went wrong:** _to be filled in by the maintainer_" "$left"
+body both $'- [ ] Played once\n- Result: _To be filled in by the maintainer_'
+check "names both" $'[ ] Played once\nResult: _To be filled in by the maintainer_' "$left"
+body comment-or-code $'<!-- one line - [ ] a -->\n<!--\n- [ ] b\n-->\n```\n- [ ] c\n<!--\n```\n~~~md\n- [ ] d\n```\n- [ ] e\n~~~\n- [ ] f <!-- why -->'
+check "names nothing in a comment or a code block" "[ ] f" "$left"
+setup no-body
+out="$(FIXTURE_PRS="$(merged | jq '.[0].body = null')" run feat/44-export)"; code=$?
+check "without a text: cleans up and says nothing" "0 no 0" "$code $(has_local feat/44-export) $(grep -c 'left open' <<<"$out")"
+
 echo "gh fails"
 setup f
 out="$(GH_FAIL=1 run feat/44-export)"; code=$?
