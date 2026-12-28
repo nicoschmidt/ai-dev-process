@@ -21,11 +21,16 @@ cat > "$WORK/bin/gh" <<'STANDIN'
 if [ -n "${GH_FAIL:-}" ]; then echo "stand-in refused: $*" >&2; exit 1; fi
 case "$1 $2" in
   "api repos/o/app/pulls?state=all&head=o%3Afeat%2F44-export&per_page=100") echo "${FIXTURE_PRS:-[]}" ;;
+  "api repos/o/app/issues/44") cat "$FIXTURES/issue" 2>/dev/null || echo '{"milestone": null}' ;;
+  "api repos/o/"*"/milestones?"* | "api repos/o/"*"/issues?milestone=3&state=open&"*)
+    rest="${2#repos/o/}"; kind="${rest#*/}"
+    cat "$FIXTURES/${rest%%/*}.${kind%%\?*}" 2>/dev/null || { echo "gh: Server Error (HTTP 502)" >&2; exit 1; } ;;
   *) echo "unexpected gh call: $*" >&2; exit 2 ;;
 esac
 STANDIN
 chmod +x "$WORK/bin/gh"
 export PATH="$WORK/bin:$PATH"
+export FIXTURES="$WORK/none"
 
 check() {              # check <description> <expected> <actual>
   if [ "$2" = "$3" ]; then
@@ -137,6 +142,64 @@ out="$(FIXTURE_PRS="$(merged)" run feat/44-export)"; code=$?
 check "succeeds" "0" "$code"
 check "keeps the local branch" "yes" "$(has_local feat/44-export)"
 check "says where it is checked out" "1" "$(grep -c '^kept .*checked out in .*/elsewhere$' <<<"$out")"
+
+echo "the milestone of the merged issue"
+# milestones <case> <repository>=<open issues, + for one open pull request more, or closed> ...
+milestones() {
+  local pair repo n state=open list
+  setup "$1"; shift
+  export FIXTURES="$REPO/../fixtures"
+  mkdir -p "$FIXTURES"
+  echo '{"milestone": {"title": "003 Export"}}' > "$FIXTURES/issue"
+  printf 'home_repo=o/app\nmember_repos=%s\n' "$(for pair in "$@"; do repo="${pair%%=*}"; [ "$repo" = app ] || printf 'o/%s ' "$repo"; done)" \
+    > "$REPO/.ai-dev-process.conf"
+  for pair in "$@"; do
+    repo="${pair%%=*}"; n="${pair#*=}"; state=open; list=""
+    case "$n" in unread) continue ;; none) echo '[]' > "$FIXTURES/$repo.milestones"; continue ;; closed) state=closed; n=0 ;; esac
+    case "$n" in *+) n="${n%+}"; list='{"number": 99, "pull_request": {}}' ;; esac
+    echo "[{\"number\": 1, \"title\": \"002 Import\", \"state\": \"closed\", \"open_issues\": 0},
+      {\"number\": 3, \"title\": \"003 Export\", \"state\": \"$state\", \"open_issues\": $((n + $([ -z "$list" ] && echo 0 || echo 1)))}]" > "$FIXTURES/$repo.milestones"
+    { [ -z "$list" ] || echo "$list"; while [ "$n" -gt 0 ]; do echo "{\"number\": $n}"; n=$((n - 1)); done; } | jq -s . > "$FIXTURES/$repo.issues"
+  done
+  out="$(FIXTURE_PRS="$(merged)" run feat/44-export)"; code=$?
+}
+report() { grep -E '^(empty|finished|unknown) ' <<<"$out"; }
+DUE="finished milestone '003 Export' has no open issue left in any repository; its retro is due: /ai-dev-process:close-iteration"
+milestones m1 app=2
+check "open issues left: says nothing" "" "$(report)"
+check "open issues left: deletes the branch" "no" "$(has_local feat/44-export)"
+milestones m2 app=0
+check "empty in the only repository: the retro is due" "$DUE" "$(report)"
+milestones m3 app=0+
+check "an open pull request is not an open issue" "$DUE" "$(report)"
+milestones m4 app=0 data=2 code=0 docs=none
+check "empty here, open elsewhere: says where, and how many" \
+  "empty    milestone '003 Export' has no open issue left in o/app; still open in o/data (2)" "$(report)"
+milestones m5 app=0 data=0 docs=none
+check "empty in all of several: the retro is due" "$DUE" "$(report)"
+milestones m6 app=1 data=0
+check "empty only elsewhere: says nothing" "" "$(report)"
+milestones m7 app=closed data=0
+check "already closed here: says nothing" "" "$(report)"
+milestones m11 app=0 data=closed
+check "closed already elsewhere: the retro is not due, this one was forgotten" \
+  "empty    milestone '003 Export' has no open issue left in o/app, and is closed already in o/data: it was forgotten when the iteration was closed" "$(report)"
+milestones m8 app=0 data=unread
+check "a repository that cannot be read: succeeds" "0" "$code"
+check "a repository that cannot be read: does not call it finished" \
+  "unknown  milestone '003 Export' has no open issue left in o/app; not known for o/data" "$(report)"
+check "a repository that cannot be read: the branch is deleted all the same" "no" "$(has_local feat/44-export)"
+milestones m9 app=0
+echo 'not json' > "$FIXTURES/issue"
+git -C "$REPO" branch feat/44-export "$HEAD_SHA"
+out="$(FIXTURE_PRS="$(merged)" run feat/44-export)"; code=$?
+check "an issue that cannot be read: succeeds" "0" "$code"
+check "an issue that cannot be read: says so" "1" "$(report | grep -c '^unknown  gh api issue failed: the milestone of #44 in o/app')"
+check "an issue that cannot be read: the branch is deleted all the same" "no" "$(has_local feat/44-export)"
+export FIXTURES="$WORK/none"
+setup m10
+out="$(FIXTURE_PRS="$(merged)" run feat/44-export)"
+check "an issue without a milestone: says nothing" "" "$(report)"
 
 echo "gh fails"
 setup f

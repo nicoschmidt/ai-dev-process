@@ -73,6 +73,12 @@ Before 1.0.0 a MINOR may also break; the entry says so.
 - **`handover_done <file> …`** in `gh-issues.sh` is the last line of a handover
   script: it removes the bodies it read and the script itself. (#50)
 
+- **`after-merge.sh` and `clean-up` say when the milestone of a merged issue
+  has no open issue left**: that the retro is due, when that holds in every
+  repository of the project, or which repositories still have open issues in
+  it. They close nothing. Why: an empty milestone stayed open for nine days,
+  through five merges. *From dnd-ai-dungeon-master* (#52).
+
 ### Changed
 
 - **Every handover removes its files when it succeeded** (`handover.md`), and

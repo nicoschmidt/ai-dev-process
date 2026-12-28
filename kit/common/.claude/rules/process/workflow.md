@@ -87,7 +87,8 @@ session stops and says which item is missing.
   maintainer uses.
 - After the merge, `scripts/process/after-merge.sh <branch>` cleans up, or
   `scripts/process/clean-up.sh` for every branch of the project. They delete a
-  branch only where it is at the merged pull request's last commit.
+  branch only where it is at the merged pull request's last commit, and say
+  when the milestone of the merged issue has no open issue left.
 - **Never merge your own pull request.** The maintainer reviews and merges.
 - Commits use Conventional Commits: `feat:`, `fix:`, `docs:`, `test:`,
   `refactor:`, `chore:`. The message carries the reasoning — a chat window

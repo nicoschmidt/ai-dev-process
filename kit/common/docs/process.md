@@ -111,7 +111,9 @@ a command, is a defect — say so.
    ```
 
    Both delete a branch only where it is at the merged pull request's last
-   commit, under any merge method, and keep it with the reason otherwise.
+   commit, under any merge method, and keep it with the reason otherwise. When
+   the milestone of the merged issue has no open issue left, they say so:
+   either the retro is due, or which repositories still have open issues in it.
    `gh repo edit --delete-branch-on-merge` saves it the remote half.
 
 ## Several repositories
