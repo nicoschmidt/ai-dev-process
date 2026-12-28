@@ -16,6 +16,13 @@ the issue number, the milestone titles
 (`gh api "repos/<owner>/<repo>/milestones" --jq '.[].title'`), the
 repositories in `.ai-dev-process.conf`.
 
+**Every handover removes what it brought**, once it succeeded. A script ends
+with `handover_done <file> …`, which removes the bodies it read and the script
+itself; a block removes a file behind the command that used it (`… && rm …`).
+A file that has to stay for a later step is named, with the step that removes
+it. A project on a release before 0.5.0 has no `handover_done`: end the script
+with `rm` of the same files there.
+
 Every block runs in the project folder and names no absolute path: it starts
 with `cd <repository>` (the repository's directory in the project folder) and
 ends with `cd ..`, so the next block starts there again; a `gh` call aimed at
@@ -39,6 +46,7 @@ with `GH_REPO=<owner>/<repo>` in front of the script.
    create_issue "type:feature" "003 Export" "Export the report as CSV" \
      < ../issue-export-csv-body.md || exit 1
    echo "issue: #$LAST_ISSUE_NUMBER"
+   handover_done ../issue-export-csv-body.md
    ```
 
    Several issues go in one script, in dependency order. `create_issue`
@@ -75,7 +83,7 @@ unknown until it exists, so the body file is named after the issue.
    git push -u origin feat/44-export-csv
    gh pr create --base main --head feat/44-export-csv \
      --title "feat: export the report as CSV" \
-     --body-file "../pr-44-body.md"
+     --body-file "../pr-44-body.md" && rm "../pr-44-body.md"
    cd ..
    ```
 
@@ -97,14 +105,17 @@ than a refinement, say so once, and do as the maintainer decides.
    ```bash
    cd <repository>
    git push
-   gh issue comment 44 --body-file ../comment-44-review.md
+   gh issue comment 44 --body-file ../comment-44-review.md && rm ../comment-44-review.md
    cd ..
-   rm comment-44-review.md
    ```
 
    A plain `git push`: the commit is added on top, nothing is rewritten.
 
 ## After the merge
+
+The maintainer types `/ai-dev-process:clean-up` in Claude Code, which cleans
+up every merged branch of the project (`clean-up`). For one branch, or without
+Claude Code, hand over:
 
 ```bash
 cd <repository>
@@ -112,10 +123,9 @@ bash scripts/process/after-merge.sh feat/44-export-csv
 cd ..
 ```
 
-It switches to `main` and fast-forwards it, deletes the branch locally and
-on the remote only where it is at the merged pull request's last commit, and
-removes `pr-44-body.md` from the project folder. Whatever it keeps, it says
-why. It works under every merge method; `git branch -d` does not after a
+It switches to `main` and fast-forwards it, and deletes the branch locally
+and on the remote only where it is at the merged pull request's last commit.
+Whatever it keeps, it says why. It works under every merge method; `git branch -d` does not after a
 rebase or squash merge.
 
 ## Where a command is impossible

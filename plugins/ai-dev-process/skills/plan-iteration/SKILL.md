@@ -62,6 +62,8 @@ closes (`close-iteration`).
    create_issue "type:feature" "003 Export" "Export the report as CSV" \
      < ../issue-export-csv-body.md || exit 1
    set_milestone 41 "003 Export" || exit 1      # refined earlier, now planned
+
+   handover_done ../issue-export-csv-body.md    # the last line, with every body file
    ```
 
    `ensure_milestone` creates the milestone in the home repository and every
@@ -80,6 +82,8 @@ closes (`close-iteration`).
    GH_REPO=<owner>/<member> create_issue "type:feature" "003 Export" "Totals in the report data" \
      < ../issue-totals-body.md || exit 1
    link_issues "$first" "<owner>/<member>#$LAST_ISSUE_NUMBER" || exit 1
+
+   handover_done ../issue-export-csv-body.md ../issue-totals-body.md
    ```
 
    Hand over:

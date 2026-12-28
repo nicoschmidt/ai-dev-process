@@ -200,6 +200,7 @@ a project to the same version.
              --title "chore: upgrade ai-dev-process to $VERSION" --body-file -
      fi
    done
+   handover_done "$PROJECT/issue-upgrade-$VERSION-body.md" "$PROJECT/pr-upgrade-$VERSION-body.md"
    ```
 
    The pull request body says `Closes #ISSUE_NUMBER`; the script fills in the
@@ -239,7 +240,9 @@ on a board. Before installing, carry what the board holds over:
    - a draft item becomes an `idea` issue, or is dropped
 3. **Hand over one script** in the project folder that applies it with the
    new release's helpers (`source "$AIDP/kit/common/scripts/process/gh-issues.sh"`):
-   `ensure_milestone`, `set_milestone`, `gh issue close <epic> --comment …`.
+   `ensure_milestone`, `set_milestone`, `gh issue close <epic> --comment …`,
+   and `handover_done board-open-items.tsv`, with every other file it read, as
+   its last line, run in one of the repositories.
    Exercise it against a stand-in first; it must be safe to run twice.
 4. **In the upgrade's pull request**, in every repository: remove
    `board_owner` and `board_number` from `.ai-dev-process.conf`, the board

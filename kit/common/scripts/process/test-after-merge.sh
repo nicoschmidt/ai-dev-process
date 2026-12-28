@@ -12,13 +12,15 @@ WORK="$(mktemp -d)"
 FAILURES=0
 export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t
 
-# A stand-in gh: `gh pr list` answers $FIXTURE_PRS, or fails when GH_FAIL is set.
+# A stand-in gh: the pull requests of the branch are $FIXTURE_PRS, as REST
+# answers them; every call fails when GH_FAIL is set.
+export GH_REPO="o/app"
 mkdir -p "$WORK/bin"
 cat > "$WORK/bin/gh" <<'STANDIN'
 #!/usr/bin/env bash
 if [ -n "${GH_FAIL:-}" ]; then echo "stand-in refused: $*" >&2; exit 1; fi
 case "$1 $2" in
-  "pr list") echo "${FIXTURE_PRS:-[]}" ;;
+  "api repos/o/app/pulls?state=all&head=o%3Afeat%2F44-export&per_page=100") echo "${FIXTURE_PRS:-[]}" ;;
   *) echo "unexpected gh call: $*" >&2; exit 2 ;;
 esac
 STANDIN
@@ -48,7 +50,7 @@ setup() {
   git init -q -b main "$REPO"
   git -C "$REPO" remote add origin "$ORIGIN"
   mkdir -p "$REPO/scripts/process"
-  cp "$HERE/after-merge.sh" "$REPO/scripts/process/"
+  cp "$HERE/after-merge.sh" "$HERE/merged-branch.sh" "$HERE/gh-issues.sh" "$REPO/scripts/process/"
   git -C "$REPO" add -A && git -C "$REPO" commit -q -m init && git -C "$REPO" push -q origin main
   git -C "$REPO" switch -q -c feat/44-export
   echo "export" > "$REPO/export.txt"
@@ -61,7 +63,10 @@ setup() {
   git -C "$case_dir/merger" push -q origin main
   echo "body" > "$case_dir/project/pr-44-body.md"
 }
-merged() { echo "[{\"number\": 45, \"headRefOid\": \"$HEAD_SHA\", \"mergedAt\": \"2026-11-14T20:00:00Z\"}]"; }
+pull() {               # pull <number> <state> <merged_at, as JSON>
+  echo "{\"number\": $1, \"state\": \"$2\", \"merged_at\": $3, \"head\": {\"ref\": \"feat/44-export\", \"sha\": \"$HEAD_SHA\"}}"
+}
+merged() { echo "[$(pull 45 closed '"2026-11-14T20:00:00Z"')]"; }
 run() { ( cd "$REPO" && bash scripts/process/after-merge.sh "$@" ) 2>&1; }
 has_local() { git -C "$REPO" rev-parse -q --verify "refs/heads/$1" >/dev/null && echo yes || echo no; }
 has_remote() { [ -n "$(git -C "$REPO" ls-remote --heads origin "refs/heads/$1")" ] && echo yes || echo no; }
@@ -112,11 +117,32 @@ check "keeps the remote branch" "yes" "$(has_remote feat/44-export)"
 check "keeps the pull request body" "yes" "$([ -f "$WORK/e/project/pr-44-body.md" ] && echo yes || echo no)"
 check "says why" "1" "$(grep -c 'no merged pull request' <<<"$out")"
 
+echo "not merged, with a pull request"
+setup e2
+out="$(FIXTURE_PRS="[$(pull 45 open null)]" run feat/44-export)"
+check "open: is kept, and says so" "1" "$(grep -c '^kept     feat/44-export: pull request #45 is open$' <<<"$out")"
+check "open: keeps the pull request body" "yes" "$([ -f "$WORK/e2/project/pr-44-body.md" ] && echo yes || echo no)"
+out="$(FIXTURE_PRS="[$(pull 45 closed null)]" run feat/44-export)"
+check "closed: is kept, and says so" "1" "$(grep -c '^kept     feat/44-export: pull request #45 was closed without merge$' <<<"$out")"
+git -C "$REPO" switch -q feat/44-export
+git -C "$REPO" commit -q --allow-empty -m "feat: not pushed"
+out="$(FIXTURE_PRS="[$(pull 45 open null)]" run feat/44-export)"
+check "names commits that are not pushed" "1" "$(grep -c 'is open; commits not pushed: 1$' <<<"$out")"
+
+echo "merged, but checked out in another worktree"
+setup e3
+git -C "$REPO" switch -q main
+git -C "$REPO" worktree add -q "$WORK/e3/elsewhere" feat/44-export 2>/dev/null
+out="$(FIXTURE_PRS="$(merged)" run feat/44-export)"; code=$?
+check "succeeds" "0" "$code"
+check "keeps the local branch" "yes" "$(has_local feat/44-export)"
+check "says where it is checked out" "1" "$(grep -c '^kept .*checked out in .*/elsewhere$' <<<"$out")"
+
 echo "gh fails"
 setup f
 out="$(GH_FAIL=1 run feat/44-export)"; code=$?
 check "fails" "1" "$code"
-check "names the step" "1" "$(grep -c '^gh pr list failed' <<<"$out")"
+check "names the step" "1" "$(grep -c '^gh api pulls failed' <<<"$out")"
 check "keeps the local branch" "yes" "$(has_local feat/44-export)"
 
 echo "without a branch, or with main"

@@ -61,7 +61,28 @@ Before 1.0.0 a MINOR may also break; the entry says so.
   index leaves a session to know which document matters. *From
   compliance-traceability and dnd-ai-dungeon-master* (#46).
 
+- **`/ai-dev-process:clean-up`** and `scripts/process/clean-up.sh` clean up the
+  whole project after merges: in every repository of the project folder,
+  `main` is brought up to date and every merged branch is deleted, locally and
+  on the remote, on the same condition as in `after-merge.sh`. What stays is
+  named with the reason, and a repository with uncommitted changes is left
+  alone. Handed-over files whose issue is closed are removed; the others are
+  listed, and removed only after a yes (`--content`). Why: it took one call per
+  branch, by name, in every repository. (#50)
+
+- **`handover_done <file> …`** in `gh-issues.sh` is the last line of a handover
+  script: it removes the bodies it read and the script itself. (#50)
+
 ### Changed
+
+- **Every handover removes its files when it succeeded** (`handover.md`), and
+  every example in the skills does. Why: what had run and what had not looked
+  the same in the project folder. (#50)
+
+- **`after-merge.sh` asks GitHub over REST** instead of `gh pr list`, so it
+  runs in a cloud session too. For a branch that is not merged it says whether
+  its pull request is open or was closed, and how many commits are not pushed;
+  a branch checked out in another worktree is kept. (#50)
 
 - **A ready issue names the documents it changes**, `Docs: …` or `Docs: none`
   (`workflow.md`); the feature and bug forms ask for it. Issues refined before
