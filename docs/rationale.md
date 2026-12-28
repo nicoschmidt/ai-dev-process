@@ -56,6 +56,17 @@ cannot push, so nothing reached GitHub without the maintainer acting. Where a
 gate can be a mechanism — a credential, a hook, a ruleset — it should be.
 *Origin: dnd-ai-dungeon-master, setup.*
 
+**Whether `main` is protected is asked, not assumed.** The ruleset is made by
+hand in the browser, after everything else. On some plans GitHub refuses it
+for a private repository, and nothing in the setup said so: a project with two
+private repositories recorded no deviation, and only its retro found the gap.
+In two public repositories the ruleset was missing or disabled, also
+unnoticed. A session that reads the rules then assumes a protection that is
+not there. So a script asks GitHub at the end of every setup and upgrade, and
+where a ruleset is impossible the deviation says what holds instead. It is
+recorded in the home repository's `CLAUDE.md`, because every session of the
+project loads that file. *Origin: compliance-traceability, setup (#43).*
+
 **Never merge your own pull request.** The review is the only point at which
 a second judgement enters a one-person project.
 

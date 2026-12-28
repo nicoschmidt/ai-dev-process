@@ -87,6 +87,22 @@ request that closes the adoption issue. If the terminal was closed since
 step 1, fetch the release again first. The repository settings (ruleset,
 delete branch on merge) follow `docs/adopting.md`.
 
+**The last step of a setup** is the check that `main` is protected, handed
+over once, for the home repository, when every repository has its settings:
+
+```bash
+cd <home>
+bash scripts/process/check-protection.sh
+cd ..
+```
+
+GitHub does not offer rulesets for a private repository on every plan. The
+check says so and prints a deviation; commit it, first sentence unchanged,
+under **Process deviations** in the home repository's `CLAUDE.md`, on the
+adoption's branch while its pull request is open. A ruleset that is missing or
+disabled is set in the browser (*Settings → Rules → Rulesets*), and the check
+run again. The setup is done when it passes.
+
 ## existing
 
 Before `setup-repository.sh`, take inventory — its install overwrites any
@@ -161,6 +177,10 @@ a project to the same version.
 
    The pull request body says `Closes #ISSUE_NUMBER`; the script fills in the
    number. Merge order: the home repository first.
+6. **The last step** is the check that `main` is protected, as at the end of
+   a setup (*Fill in*, above): hand it over with the script, to run after it
+   in the home repository, whose checkout is then on the upgrade's branch. A
+   deviation it prints is committed on that branch, before the merge.
 
 ### From a board (a lock before 0.3.0, `board_number` in the conf)
 

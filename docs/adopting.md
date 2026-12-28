@@ -98,6 +98,10 @@ lives where is in `.claude/rules/process/repositories.md`.
      pull request before merging*, *Require status checks to pass* with
      `CI passed`, and *Block force pushes*.
 
+   **A private repository may not be able to have a ruleset**: GitHub does not
+   offer them there on every plan. Skip the ruleset then; the last step says
+   what to record instead.
+
 5. **The claude.ai project.** Paste
    [claude-project-instructions.template.md](claude-project-instructions.template.md)
    into its instructions with the values filled in (the project folder's name
@@ -106,6 +110,22 @@ lives where is in `.claude/rules/process/repositories.md`.
 
 6. **Every further clone** runs `git -C <repo> config core.hooksPath .githooks`
    once.
+
+7. **Check the protection of `main`**, the last step:
+
+   ```bash
+   cd <repo>
+   bash scripts/process/check-protection.sh
+   cd ..
+   ```
+
+   It asks GitHub which rules apply to `main` and names what is missing, or
+   that the ruleset is disabled. Where a ruleset is not possible on the plan,
+   it prints a process deviation: copy it to *Process deviations* in
+   `CLAUDE.md`, its first sentence unchanged, because the check recognises it
+   by that. It goes into the adoption's pull request while that is open, and
+   into an issue and pull request of its own afterwards. The check passes when
+   `main` is protected or the deviation is recorded.
 
 ## A project of several repositories
 
@@ -122,6 +142,9 @@ The same steps, with these differences:
   bash "$AIDP/setup-repository.sh" --role member <owner>/<member>
   ```
 
+- **The check of the protection** runs once, in the home repository, when
+  every repository has its settings. It covers all of them, and a deviation
+  for any of them is recorded in the home repository's `CLAUDE.md`.
 - **`.ai-dev-process.conf` is identical** in every repository: `home_repo`,
   `member_repos`.
 - **The home repository** gets the project's `CLAUDE.md`, vision, ADRs and
@@ -175,6 +198,11 @@ When a session prepares the upgrade, it commits on a provisional branch
 `chore/ai-dev-process-<version>` and hands over one script that creates the
 issue in the milestone, renames the branch to carry its number, pushes it and
 opens the pull request, in each repository.
+
+The last step, once, in the home repository (or the single one), on the
+upgrade's branch: `bash scripts/process/check-protection.sh`, as in
+[a setup](#a-project-of-one-repository). A deviation it prints goes into the
+upgrade's pull request.
 
 The role is read from the lock; a lock from 0.1.0 is read as `single`. The
 installer refuses if a managed file was edited in the repository. That edit is

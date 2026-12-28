@@ -130,6 +130,7 @@ check "commits" "chore: adopt ai-dev-process $VERSION" "$(git -C app log -1 --fo
 check "the commit closes the issue" "1" "$(git -C app log -1 --format=%b | grep -c '^Closes #17$')"
 check "pushes the branch" "1" "$(git -C "$GH_STATE/repos/o_app.git" branch --list "$BRANCH" | wc -l | tr -d ' ')"
 check "opens the pull request for it" "1" "$(grep -c "^40|$BRANCH|.*Closes #17" "$GH_STATE/prs")"
+check "names the protection check as the last step" "1" "$(grep -c 'scripts/process/check-protection.sh' <<<"$out")"
 out="$(bash "$SRC/finish-setup.sh" app 2>&1)"; code=$?
 check "again: succeeds" "0" "$code"
 check "again: opens no second pull request" "1" "$(calls 'pr create')"
