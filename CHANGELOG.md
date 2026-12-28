@@ -47,6 +47,26 @@ Before 1.0.0 a MINOR may also break; the entry says so.
   mechanism, and was met only when a session noticed. *From
   compliance-traceability* (#45).
 
+- **The documents of a project have an index, read before work and updated
+  with it.** The new rule `documentation.md` says that what holds now is a set
+  of topic documents under `docs/`, with one row each in `docs/README.md`:
+  what it answers, and the paths it is about. A session reads the documents
+  that match its work before it plans, raises one that disagrees with the
+  code, and changes them in the same pull request. `docs/README.md` is a new
+  template for every role. `scripts/process/check-docs.sh` fails in CI when a
+  document has no row or a row no document; with `--changed` it lists the
+  documents a branch left behind. **On upgrade**, a project adds a row for each
+  document it has and the check to its `ci.yml` (`adopt-process`). Why: one
+  large specification is read whole or guessed at, and a folder without an
+  index leaves a session to know which document matters. *From
+  compliance-traceability and dnd-ai-dungeon-master* (#46).
+
+### Changed
+
+- **A ready issue names the documents it changes**, `Docs: …` or `Docs: none`
+  (`workflow.md`); the feature and bug forms ask for it. Issues refined before
+  the upgrade get the line when they are started. (#46)
+
 ### Fixed
 
 - **The upgrade script in `adopt-process` works in two passes**: the issue in
@@ -54,8 +74,8 @@ Before 1.0.0 a MINOR may also break; the entry says so.
   Why: going repository by repository, no issue could name one that did not
   exist yet. *From compliance-traceability* (#45).
 
-- **`close-iteration` gathers its evidence with that script** instead of
-  `gh issue list` and `gh pr list`, and `environments.md` says that in a cloud
+- **`close-iteration` gathers its evidence with `iteration-evidence.sh`**
+  instead of `gh issue list` and `gh pr list`, and `environments.md` says that in a cloud
   session REST means `gh api`. Why: the command for the pull requests asked
   GraphQL for more nodes than it allows and failed in every repository, and a
   cloud session is refused GraphQL altogether. *From compliance-traceability*

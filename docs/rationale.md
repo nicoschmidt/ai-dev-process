@@ -144,6 +144,28 @@ forbidden redacting a personal name from a heading. What is protected is the
 decision, its reasoning and its consequences. *Origin: dnd-ai-dungeon-master,
 setup.*
 
+## Documentation
+
+**The specification is topic documents with one index, not one file.** Two
+projects tried the two ways. One specification of 15,000 words left a session
+to read all of it or to guess which part mattered. A document per topic was
+kept true as the code changed, but nothing said which one covered what, so a
+session had to know. An agent should read everything it needs and nothing
+else, and a person should find the one page that answers a question: the
+index does both. *Origin: compliance-traceability and dnd-ai-dungeon-master
+(#46).*
+
+**The index names paths.** "Update the affected documentation" was a
+judgement made at the end, when the work felt done. A row with paths makes it
+a list that exists before the work starts, and that a script can compare with
+the branch. The comparison only reports, because not every change of the code
+alters what a document says, and a check that fails without cause is soon
+answered with an empty edit.
+
+**A ready issue names the documents it changes.** Whoever refines it looks
+into the index then, and finds a document that contradicts the issue before
+the code is written instead of after.
+
 ## Iterations
 
 **An iteration is a milestone.** It used to be an option in a board field,

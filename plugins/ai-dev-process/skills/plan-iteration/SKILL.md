@@ -45,7 +45,7 @@ closes (`close-iteration`).
    what is worth keeping goes into the milestone's description after the goal
    sentence, in a line or two.
 4. **Scope**: the issues it needs. Missing ones are written now, ready by the
-   definition of ready: `type:` label, checkable criteria, `Needs:`. ADRs and
+   definition of ready: `type:` label, checkable criteria, `Needs:`, `Docs:`. ADRs and
    spikes come first: they get the lower numbers, or the others name them in
    `Needs:`.
 5. **Hand over one script** in the project folder, exercised against a

@@ -77,6 +77,8 @@ check "hooks path is set" ".githooks" "$(git -C "$p" config core.hooksPath)"
 check "scripts stay executable" "yes" "$([ -x "$p/scripts/process/check-kit.sh" ] && echo yes || echo no)"
 out="$(bash "$p/scripts/process/check-kit.sh" 2>&1)"; code=$?
 check "check-kit passes" "0" "$code"
+out="$(bash "$p/scripts/process/check-docs.sh" 2>&1)"; code=$?
+check "every document it receives is in the index" "0" "$code"
 commit_all "$p" "chore: adopt ai-dev-process"
 
 echo "the pre-commit hook"
@@ -156,6 +158,8 @@ check "the conf" "yes" "$([ -f "$m/.ai-dev-process.conf" ] && echo yes || echo n
 check "says what to do about the import" "1" "$(grep -c 'This is a member repository' <<<"$out")"
 out="$(bash "$m/scripts/process/check-kit.sh" 2>&1)"; code=$?
 check "check-kit passes" "0" "$code"
+out="$(bash "$m/scripts/process/check-docs.sh" 2>&1)"; code=$?
+check "every document it receives is in the index" "0" "$code"
 commit_all "$m" "chore: adopt as member"
 out="$(bash "$SRC/install.sh" "$m" 2>&1)"; code=$?
 check "an upgrade keeps the role" "role member" "$(grep '^role ' "$m/.ai-dev-process.lock")"

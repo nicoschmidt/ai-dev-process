@@ -88,6 +88,8 @@ a command, is a defect — say so.
 3. **Branch.** `<type>/<issue>-<slug>`, created by the assistant so it can
    commit. → *Nothing to do;* the branch stays local until step 5.
 4. **Work.** Chat for product and architecture; Claude Code against the code.
+   The session first reads the index `docs/README.md` and the documents that
+   match the work, and changes them together with the code.
 5. **Pull request.** → *Handed over:* `../pr-<n>-body.md`, plus `git push` and
    `gh pr create --body-file …` with the values filled in. Read the body first.
 6. **Review.** Tick the checklist for real. Line-level changes as review

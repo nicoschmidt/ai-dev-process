@@ -18,6 +18,9 @@ jobs:
       - name: Managed files are unchanged
         run: bash scripts/process/check-kit.sh
 
+      - name: Every document is in the index
+        run: bash scripts/process/check-docs.sh
+
       - name: Script syntax
         run: |
           failed=0

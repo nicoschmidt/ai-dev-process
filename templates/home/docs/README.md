@@ -1,0 +1,19 @@
+# Documents
+
+What this project is, does and is built like, as agreed now. Before planning
+or implementing, read every document whose last column matches what you will
+touch, and change it in the same pull request. The rules are in
+`.claude/rules/process/documentation.md`; `scripts/process/check-docs.sh`
+checks this table.
+
+| Document | Answers | Read and update it when you touch |
+| --- | --- | --- |
+| [vision.md](vision.md) | what we build, for whom, and what not | the purpose or the scope |
+| [architecture.md](architecture.md) | the parts, their boundaries, the ADRs behind them | a component boundary, or accept an ADR |
+| [adr/](adr/) | why each decision was made | a decision that is expensive to reverse |
+| [iterations/](iterations/) | what each finished iteration shipped and taught | the end of an iteration |
+| [process.md](process.md) | how work moves through this project | nothing: managed by ai-dev-process |
+
+<!-- Add a row with each topic document, for example:
+| [runtime.md](runtime.md) | what happens when it runs, step by step | `src/session/**` |
+Paths go in backticks, relative to the top of the repository. -->

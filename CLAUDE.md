@@ -6,6 +6,7 @@ read from their source under `kit/common/` instead of from an installed copy:
 @kit/common/.claude/rules/process/workflow.md
 @kit/common/.claude/rules/process/handover.md
 @kit/common/.claude/rules/process/decisions.md
+@kit/common/.claude/rules/process/documentation.md
 @kit/common/.claude/rules/process/iterations.md
 @kit/common/.claude/rules/process/discipline.md
 @kit/common/.claude/rules/process/quality.md
@@ -65,6 +66,8 @@ projects and the sessions working in them.
   everywhere. The retro is the release's `CHANGELOG.md` section and the
   learnings issues it leaves, not a file in `docs/iterations/`, which this
   repository does not have.
+- **There is no `docs/architecture.md`.** `README.md` names the parts and what
+  each folder holds, and is a row in the index `docs/README.md`.
 - **`check-kit.sh` does not apply here.** The kit's files are the source, so
   there is no lock to check them against.
 

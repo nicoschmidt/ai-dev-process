@@ -12,7 +12,8 @@ Two kinds of session work in this repository, with different capabilities.
 | Merge | never | never | only the maintainer |
 
 - **Chat / Cowork** — product scope, architecture, "what and why". Output is
-  an ADR, a spec under `docs/`, refined issues, drafted pull request bodies.
+  an ADR, a topic document under `docs/` (`documentation.md`), refined issues,
+  drafted pull request bodies.
   It has no Git credentials. That missing credential is the review gate, not
   an inconvenience to work around.
 - **Claude Code** — implementation planning (plan mode) and execution against

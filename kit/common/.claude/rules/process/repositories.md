@@ -19,9 +19,11 @@ is in `.ai-dev-process.lock`.
 - **A member repository** holds code or data, its own issues, and a
   `CLAUDE.md` that imports the home repository's and adds what holds for this
   repository only. It has no ADRs, no iteration files and no vision of its
-  own. Its `docs/architecture.md` states what holds there in sentences that
-  stand on their own, because a reader of the member may not be able to read
-  the home repository.
+  own. Its topic documents, `docs/architecture.md` first, state what holds
+  there in sentences that stand on their own, because a reader of the member
+  may not be able to read the home repository.
+- **Every repository** has its own topic documents with their index,
+  `docs/README.md` (`documentation.md`).
 - **An iteration** is a milestone of the same title in every repository with
   issues in it (`iterations.md`). The title is what ties them together.
 

@@ -31,9 +31,11 @@ home repository first.>
 2. every file in `.claude/rules/process/` — the binding way of working
    (ai-dev-process, version and role in `.ai-dev-process.lock`)
 3. `.ai-dev-process.conf` — the repositories
-4. `docs/vision.md`, `docs/architecture.md`, `docs/adr/README.md`
+4. `docs/README.md`, the index of the documents, then `docs/vision.md` and
+   every document whose row matches the task
 
-Before working in a member repository, also its `CLAUDE.md`. For where the
+Before working in a member repository, also its `CLAUDE.md` and its
+`docs/README.md`. For where the
 project stands: `docs/adr/README.md` for decisions, the open GitHub issues for
 work in flight, `docs/iterations/` for what earlier iterations taught.
 
@@ -61,8 +63,8 @@ The files above are the full and binding version.
 
 ## Division of labour
 
-- **Chat (here):** product scope, architecture, "what and why"; ADRs, specs,
-  refined issues, pull request bodies. No Git credentials: it can commit on a
+- **Chat (here):** product scope, architecture, "what and why"; ADRs, topic
+  documents, refined issues, pull request bodies. No Git credentials: it can commit on a
   local branch but cannot push. That missing credential is the review gate.
 - **Claude Code in a repository:** implementation against existing code.
 
