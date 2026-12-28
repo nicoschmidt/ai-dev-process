@@ -51,7 +51,10 @@ Refinement turns an idea into work, or closes it. An issue is ready when:
 3. it is small enough for one pull request; anything larger is cut first
 4. it names what it needs: the issues and ADRs it depends on
    (`Needs: #12, ADR-0003`), or "none"
-5. it is in a milestone, the iteration it belongs to (`iterations.md`)
+5. it names the documents it will change, with a line each
+   (`Docs: runtime.md — the turn can be cancelled`), or `Docs: none`; see
+   `documentation.md`
+6. it is in a milestone, the iteration it belongs to (`iterations.md`)
 
 Every item can be read from the issue itself, by every session that can read
 the repository. Assigning the milestone is the maintainer's judgement that

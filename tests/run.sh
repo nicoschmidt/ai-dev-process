@@ -17,6 +17,10 @@ for script in $(git ls-files '*.sh' kit/common/.githooks); do
 done
 [ "$failed" -eq 0 ] && echo "  ok    every script parses"
 
+echo
+echo "== the index of the documents"
+bash kit/common/scripts/process/check-docs.sh || failed=1
+
 for test in tests/test-*.sh $(git ls-files 'kit/common/scripts/*.sh' | grep -E '(^|/)test-[^/]*\.sh$'); do
   echo
   echo "== $test"

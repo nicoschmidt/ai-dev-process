@@ -21,6 +21,15 @@ body:
     validations:
       required: true
   - type: textarea
+    id: docs
+    attributes:
+      label: Documents it changes
+      description: From the index, docs/README.md, with a line each on what changes there. Or "none".
+      placeholder: "Docs: runtime.md — the turn can be cancelled"
+      value: "Docs: "
+    validations:
+      required: true
+  - type: textarea
     id: context
     attributes:
       label: Context and constraints

@@ -9,7 +9,8 @@ under **Definition of done additions**:
 
 1. Tests covering the new behaviour exist and pass.
 2. The full test suite passes.
-3. Documentation affected by the change is updated in the same pull request.
+3. Documentation affected by the change is updated in the same pull request
+   (`documentation.md`).
 4. If an architectural decision was made, an ADR exists and is accepted.
 
 The pull request template carries the same list. Ticking it is a statement,

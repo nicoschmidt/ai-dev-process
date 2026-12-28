@@ -144,6 +144,16 @@ a project to the same version.
    by forcing.
 4. A change that needs a new parameter, a new key in `.ai-dev-process.conf`,
    or makes a deviation obsolete is made on the same branch.
+   - **From before 0.5.0, the index of the documents** (`documentation.md`):
+     the installer creates `docs/README.md` with a row for each document the
+     templates ship. Add a row for every document the project already has, in
+     each repository, with the paths it is about; a `docs/README.md` that
+     existed was kept and gets the table. Add the step that runs
+     `check-docs.sh` to `.github/workflows/ci.yml`, as in the release's
+     template. The check then passes. Splitting or moving a document is not
+     part of the upgrade: draft an issue for it in that project.
+   - Issues refined before the upgrade have no `Docs:` line. It is added when
+     the issue is started.
 5. **Hand over one script** in the project folder that works in two passes
    (home first in each): it creates the issue in the milestone in every
    repository and links them to each other, then renames each branch to carry

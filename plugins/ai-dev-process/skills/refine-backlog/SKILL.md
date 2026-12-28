@@ -52,6 +52,8 @@ against the definition of ready:
   issues now and refine those instead
 - what it needs is named, issues and ADRs (`Needs: #12, ADR-0003`), or
   "none"; if an ADR is missing, the first issue is the ADR
+- the documents it changes are named from the index `docs/README.md`, with a
+  line each (`Docs: runtime.md — the turn can be cancelled`), or `Docs: none`
 - the milestone is chosen: the current one, a later one, or none yet. Without
   a milestone the issue is refined but not ready, and that is fine
 

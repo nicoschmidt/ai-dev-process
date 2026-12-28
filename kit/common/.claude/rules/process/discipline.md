@@ -16,6 +16,7 @@ Stop and raise it when:
   the retro
 - a decision that is expensive to reverse has been made without an ADR
 - an ADR has been accepted and its follow-ups have not become issues
+- a document under `docs/` and the code disagree (`documentation.md`)
 - an iteration is being planned whose goal is not one sentence, or that does
   not end in something meeting the done criterion
 - an iteration has finished without a retro note

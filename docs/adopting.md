@@ -199,6 +199,13 @@ When a session prepares the upgrade, it commits on a provisional branch
 issue in the milestone, renames the branch to carry its number, pushes it and
 opens the pull request, in each repository.
 
+**From before 0.5.0**, the upgrade brings the index of the documents,
+`docs/README.md`, in each repository. The installer creates it with a row for
+each document it ships; the same pull request adds a row for every document
+the project already has, and the step that runs `scripts/process/check-docs.sh`
+to `.github/workflows/ci.yml`. Splitting or moving a document is an issue of
+its own.
+
 The last step, once, in the home repository (or the single one), on the
 upgrade's branch: `bash scripts/process/check-protection.sh`, as in
 [a setup](#a-project-of-one-repository). A deviation it prints goes into the
