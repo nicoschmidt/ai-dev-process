@@ -39,7 +39,20 @@ Before 1.0.0 a MINOR may also break; the entry says so.
   `gh api` only, with paging, and prints nothing when a call fails.
   *From compliance-traceability* (#44).
 
+- **`link_issues <owner/repo#n> <owner/repo#n> …`** in `gh-issues.sh` writes
+  into each of these issues a section that lists the others, by number only.
+  Run again, it replaces its section and leaves the rest of the body alone.
+  `repositories.md` and `plan-iteration` name it for work that spans
+  repositories. Why: the rule that such issues name each other had no
+  mechanism, and was met only when a session noticed. *From
+  compliance-traceability* (#45).
+
 ### Fixed
+
+- **The upgrade script in `adopt-process` works in two passes**: the issue in
+  every repository, linked to each other, then the branches and pull requests.
+  Why: going repository by repository, no issue could name one that did not
+  exist yet. *From compliance-traceability* (#45).
 
 - **`close-iteration` gathers its evidence with that script** instead of
   `gh issue list` and `gh pr list`, and `environments.md` says that in a cloud

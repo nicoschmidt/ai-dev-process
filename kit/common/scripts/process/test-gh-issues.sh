@@ -17,9 +17,10 @@ ISSUES="$WORK/issues"          # number|title|milestone, one per line
 MILESTONES_DB="$WORK/ms"       # repo|title|state, one per line
 CALLS="$WORK/calls"            # key|arguments, one per gh call
 EDITS="$WORK/edits"            # number|milestone, one per gh issue edit
+BODIES="$WORK/bodies"          # the body of o/code#7 in the file o_code_7
 FAILURES=0
 
-reset() { : > "$ISSUES"; : > "$MILESTONES_DB"; : > "$CALLS"; : > "$EDITS"; }
+reset() { : > "$ISSUES"; : > "$MILESTONES_DB"; : > "$CALLS"; : > "$EDITS"; rm -rf "$BODIES"; mkdir "$BODIES"; }
 
 argval() {             # argval <flag> <args…>: the value after the flag
   local flag="$1"; shift
@@ -32,12 +33,14 @@ argval() {             # argval <flag> <args…>: the value after the flag
 gh() {
   local key repo title ms n a
   if [ "$1" = "api" ]; then
-    if [[ " $* " == *" -f "* ]]; then key="api create milestone"; else key="api milestones"; fi
+    if [[ "$*" == *"-X PATCH repos/"*/issues/* ]]; then key="api edit issue"
+    elif [[ "$2" == repos/*/issues/* ]]; then key="api issue"
+    elif [[ " $* " == *" -f "* ]]; then key="api create milestone"; else key="api milestones"; fi
   else
     key="$1 $2"
   fi
   echo "$key|$*" >> "$CALLS"
-  if [ -n "${GH_FAIL:-}" ] && [ "$key" = "$GH_FAIL" ]; then
+  if [ -n "${GH_FAIL:-}" ] && [ "$key" = "$GH_FAIL" ] && [[ "$*" == *"${GH_FAIL_ON:-}"* ]]; then
     echo "stand-in refused: $*" >&2
     return 1
   fi
@@ -62,6 +65,8 @@ gh() {
       for a in "$@"; do case "$a" in title=*) title="${a#title=}" ;; esac; done
       echo "$repo|$title|open" >> "$MILESTONES_DB"
       echo '{"number": 1}' ;;
+    "api issue") jq -Rs '{body: (if . == "" then null else . end)}' "$BODIES/$(body_file "$2")" ;;
+    "api edit issue") jq -j .body > "$BODIES/$(body_file "$4")"; echo '{}' ;;
     *) echo "unexpected gh call: $*" >&2; return 2 ;;
   esac
 }
@@ -77,6 +82,8 @@ check() {              # check <description> <expected> <actual>
   fi
 }
 calls() { grep -c "^$1|" "$CALLS"; }
+body_file() { sed 's|^repos/||; s|/issues/|/|; s|/|_|g' <<<"$1"; }
+body() { cat "$BODIES/$1"; echo .; }          # the dot keeps trailing newlines
 
 export GH_REPO="example-owner/example-repo"
 # shellcheck source=gh-issues.sh
@@ -233,6 +240,60 @@ reset
 out="$(cd "$tmp" && ensure_milestone "003 Export" "D" o/code)"; code=$?
 check "named repositories only" "o/code|003 Export|open" "$(cat "$MILESTONES_DB")"
 rm -rf "$tmp"
+
+echo "link_issues"
+MARK='<!-- linked issues -->'
+three() {              # three issues in three repositories
+  reset
+  printf 'Own text.\n\n- a list' > "$BODIES/o_home_4"
+  printf '' > "$BODIES/o_code_7"
+  printf '### Goal\r\n\r\nSaid "so" & \\n $HOME `x`' > "$BODIES/o_data.set_12"
+}
+link3() { link_issues o/home#4 o/code#7 o/data.set#12; }
+three
+out="$(link3)"; code=$?
+check "succeeds" "0" "$code"
+check "the first names the two others, below its own text" \
+  "$(printf 'Own text.\n\n- a list\n\n%s\n## In the other repositories\n\n- o/code#7\n- o/data.set#12.' "$MARK")" "$(body o_home_4)"
+check "an empty body gets the section alone" \
+  "$(printf '%s\n## In the other repositories\n\n- o/home#4\n- o/data.set#12.' "$MARK")" "$(body o_code_7)"
+check "other text is kept word for word" \
+  "$(printf '### Goal\r\n\r\nSaid "so" & \\n $HOME `x`\n\n%s\n## In the other repositories\n\n- o/home#4\n- o/code#7.' "$MARK")" "$(body o_data.set_12)"
+cp -R "$BODIES" "$WORK/before"
+: > "$CALLS"
+out="$(link3)"; code=$?
+check "run again: succeeds" "0" "$code"
+check "run again: writes nothing" "0" "$(calls 'api edit issue')"
+check "run again: the bodies are unchanged" "" "$(diff -r "$WORK/before" "$BODIES")"
+printf '\n\n- o/later#9 matters too\n' >> "$BODIES/o_home_4"
+out="$(link_issues o/home#4 o/new#5 2>/dev/null)"
+check "an issue that cannot be read: nothing is written" "0" "$(calls 'api edit issue')"
+printf 'New.\n' > "$BODIES/o_new_5"
+out="$(link_issues o/home#4 o/new#5)"; code=$?
+check "a changed set: succeeds" "0" "$code"
+check "a changed set: replaces the section, and keeps what stands below it" \
+  "$(printf 'Own text.\n\n- a list\n\n%s\n## In the other repositories\n\n- o/new#5\n\n- o/later#9 matters too\n.' "$MARK")" "$(body o_home_4)"
+three
+sed 's/$/\r/' > "$BODIES/o_home_4" <<<"$(printf 'Edited in the browser.\n\n%s\n## In the other repositories\n\n- o/old#1\n- o/old#2' "$MARK")"
+out="$(link3)"
+check "a section with CRLF line ends is replaced too" "1" "$(grep -c 'linked issues' "$BODIES/o_home_4")"
+check "and holds no old number" "0" "$(grep -c 'o/old' "$BODIES/o_home_4")"
+for args in "" "o/home#4" "o/home#4 o/home#4" "o/home#4 #7" "o/home#4 code#7" "o/home#4 o/code#x" "o/home#4 https://github.com/o/code/issues/7"; do
+  three
+  # shellcheck disable=SC2086
+  out="$({ link_issues $args || exit 1; echo "CARRIED ON"; } 2>&1)"; code=$?
+  check "'$args' is refused" "1" "$code"
+  check "'$args' calls nothing" "" "$(cat "$CALLS")"
+done
+for step in "api issue" "api edit issue"; do
+  three
+  out="$(GH_FAIL="$step" GH_FAIL_ON=o/code/issues/7
+         { link3 || exit 1; echo "CARRIED ON"; } 2>&1)"; code=$?
+  check "$step fails: the caller exits non-zero" "1" "$code"
+  check "$step fails: the message names the issue" "1" "$(grep -c "^gh $step failed: .*o/code#7" <<<"$out")"
+done
+out="$(link3)"
+check "run again after a failed write: every issue is linked" "3" "$(grep -l "$MARK" "$BODIES"/* | wc -l | tr -d ' ')"
 
 rm -rf "$WORK"
 echo

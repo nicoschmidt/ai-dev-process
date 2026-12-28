@@ -144,9 +144,11 @@ a project to the same version.
    by forcing.
 4. A change that needs a new parameter, a new key in `.ai-dev-process.conf`,
    or makes a deviation obsolete is made on the same branch.
-5. **Hand over one script** in the project folder that, for each repository
-   (home first), creates the issue in the milestone, renames the branch to
-   carry its number, pushes it and opens the pull request. The helpers come
+5. **Hand over one script** in the project folder that works in two passes
+   (home first in each): it creates the issue in the milestone in every
+   repository and links them to each other, then renames each branch to carry
+   its issue's number, pushes it and opens the pull request. An issue can name
+   the others only once they all exist. The helpers come
    from the branch, which already holds the new release. Run it against a
    stand-in first; it must be safe to run twice:
 
@@ -154,21 +156,36 @@ a project to the same version.
    #!/usr/bin/env bash
    set -euo pipefail
    PROJECT="$(cd "$(dirname "$0")" && pwd)"
-   VERSION=0.4.0
+   VERSION=0.5.0
    MILESTONE="004 Session journal"
-   for repo in <home> <member>; do
+   REPOS="<home> <member>"
+
+   # 1. the issue in every repository, each naming the others
+   issues=()
+   for repo in $REPOS; do
      cd "$PROJECT/$repo"
      source scripts/process/gh-issues.sh
      GH_REPO=""; issues_connect
      create_issue "type:chore" "$MILESTONE" "chore: upgrade ai-dev-process to $VERSION" \
        < "$PROJECT/issue-upgrade-$VERSION-body.md" || exit 1
-     branch="chore/$LAST_ISSUE_NUMBER-ai-dev-process-$VERSION"
+     issues+=("$GH_REPO#$LAST_ISSUE_NUMBER")
+   done
+   if [ "${#issues[@]}" -gt 1 ]; then link_issues "${issues[@]}" || exit 1; fi
+
+   # 2. the branch and the pull request in every repository
+   i=0
+   for repo in $REPOS; do
+     cd "$PROJECT/$repo"
+     export GH_REPO="${issues[$i]%#*}"
+     number="${issues[$i]##*#}"
+     i=$((i + 1))
+     branch="chore/$number-ai-dev-process-$VERSION"
      if git rev-parse -q --verify "refs/heads/chore/ai-dev-process-$VERSION" >/dev/null; then
        git branch -m "chore/ai-dev-process-$VERSION" "$branch"
      fi
      git push -u origin "$branch"
      if [ -z "$(gh pr list --head "$branch" --state open --json number --jq '.[].number')" ]; then
-       sed "s/#ISSUE_NUMBER/#$LAST_ISSUE_NUMBER/" "$PROJECT/pr-upgrade-$VERSION-body.md" \
+       sed "s/#ISSUE_NUMBER/#$number/" "$PROJECT/pr-upgrade-$VERSION-body.md" \
          | gh pr create --base main --head "$branch" \
              --title "chore: upgrade ai-dev-process to $VERSION" --body-file -
      fi

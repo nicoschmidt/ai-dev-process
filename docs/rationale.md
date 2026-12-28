@@ -212,6 +212,14 @@ confidential material, a leak is rarely a file: it is a sentence in a commit
 message, an issue title, a pull request summary. The rule names those
 channels because they are where it happens.
 
+**Issues of one piece of work name each other, by a helper.** The rule asked
+for it, and the example script for an upgrade left it out: it finished one
+repository before the next, when the later issues had no number yet. An
+example is copied as it is, so the rule was met only when a session noticed.
+Creating every issue first and linking them afterwards is the only order that
+works. Only numbers are written, because a title from a private repository
+would reach a public one. *Origin: compliance-traceability (#45).*
+
 **A member's architecture stands on its own.** A reader of a public member
 may never see the private home repository. A summary that only links to ADRs
 there explains nothing to them.
