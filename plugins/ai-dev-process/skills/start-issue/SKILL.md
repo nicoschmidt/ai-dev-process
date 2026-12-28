@@ -1,0 +1,101 @@
+---
+name: start-issue
+description: Take one issue from ready to handed over with one command - check that it may start, read what it touches, plan it in plan mode, and after the approval build, test and hand over the pull request. Without a number it takes the next issue of the current milestone. Use for "starte issue 12", "weiter mit issue 12", "nächstes Issue", "implement issue 12", "plane die Implementierung von 12". Not for working out an idea or planning an iteration.
+argument-hint: "[issue-number]"
+---
+
+# Start an issue
+
+From a ready issue to a pull request handed over, with **one stop: the approval
+of the plan**. The rules are in `.claude/rules/process/`: `workflow.md`,
+`documentation.md`, `feature-specs.md`, `quality.md` and `handover.md`.
+
+This runs in Claude Code. In a chat session, say so; if the issue turns out not
+to be ready, offer to refine it there (`refine-backlog`).
+
+## Before the plan
+
+1. **Name the repository and the issue.** The repository is the one of the
+   checkout the session works in. In a project of several, ask when the number
+   could mean more than one.
+2. **Check**, in that repository:
+
+   ```bash
+   bash scripts/process/issue-ready.sh 44      # without a number: the next one
+   ```
+
+   Exit code 1: stop, and say which item is missing and what supplies it.
+   - *`idea` label, no type, no milestone, no `Needs:`*: it is not refined.
+     Offer `/ai-dev-process:refine-backlog` for this issue.
+   - *No `Docs:` line*, as in issues refined before 0.5.0: propose the line from
+     the index `docs/README.md`. Write the issue's body with it to
+     `issue-<n>-body.md` in the project folder, and hand over
+     `gh issue edit <n> --body-file … && rm …` (`handover`).
+   - *A need still open*: name it, and offer the next issue instead.
+   - *Already started*: say where. Go on with that work only if the maintainer
+     says so.
+   - *Uncommitted changes*: show them. Never stash or discard them.
+
+   Exit code 2 is no answer: say what could not be read. If the script is not
+   there, the project runs a release before 0.5.0: go through the definition of
+   ready by hand.
+
+   **Then judge what no script can**: every criterion can be checked, and the
+   issue fits one pull request. If not, stop and say what to change.
+3. **Bring `main` up to date**:
+
+   ```bash
+   git fetch --prune origin && git switch main && git merge --ff-only origin/main
+   ```
+
+   If it cannot be fast-forwarded, stop: something was committed on `main`.
+4. **Read before planning** (`documentation.md`): the issue with its comments,
+   the index and every document whose row matches what will be touched,
+   `docs/tech-stack.md`, the ADRs the issue names or the work affects, and
+   earlier feature specs about the same part. Then the code. Name what was read.
+   A document that disagrees with the code is raised now.
+5. **Ask what is still open**, in one round: scope, decisions, constraints. Do
+   not ask what the issue, a document or the code answers. If something looks
+   like an extension of the issue's goal, say so once.
+
+## The plan
+
+6. **Plan in plan mode**, in the repository language, with the sections of
+   `docs/feature-specs/TEMPLATE.md`. The plan shown for approval *is* the
+   feature spec.
+   - **Getting there**: switch with the session's own tool for it. Where there
+     is none, ask the maintainer to press Shift+Tab until plan mode is shown,
+     and wait. Where there is no plan mode at all, show the whole plan in the
+     conversation and build nothing before a clear yes.
+   - Plan mode may ask for sections of its own, such as *Context*. They stand
+     before the ones of the template and replace none.
+   - **A new ADR is needed**: stop, and go to `write-adr`. The plan is made once
+     it is accepted.
+   - Say in the message what in the plan goes beyond the issue.
+
+   A chore, documentation or a spike is planned and approved the same way, in
+   whatever form fits. Its plan is not committed.
+
+## After the approval
+
+7. **Branch and first commit.** Create `<type>/<n>-<slug>` from `main`. For a
+   feature or bug, copy the file plan mode saved the plan in, with today's date:
+
+   ```bash
+   cp "<plan file>" docs/feature-specs/003-44-2026-12-28-export-csv.md
+   ```
+
+   Copy it, do not write it: the maintainer may have edited it before approving.
+   Read the copy, and build what *it* says. Commit it before anything else.
+8. **Build one task group after the other**, each with its tests and the
+   documents it changes, each as a commit. Where the work departs from the plan,
+   the same commit adds a dated line under *Changes after approval*. A
+   departure that changes what the maintainer approved, in scope or in a
+   decision, is asked first.
+9. **Validate** as the plan says: every criterion with its test, the full test
+   suite, `bash scripts/process/check-docs.sh`, the same with `--changed`, the
+   line in `docs/changelog.md`, and the definition of done with the additions in
+   `CLAUDE.md`. A test that fails is fixed or reported, never left out.
+10. **Hand over** the pull request and the cleanup for after the merge
+    (`handover`). List what only the maintainer can check, and say what to try.
+    Name the issue that comes next; do not start it.
