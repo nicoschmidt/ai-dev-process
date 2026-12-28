@@ -17,6 +17,8 @@ Stop and raise it when:
 - a decision that is expensive to reverse has been made without an ADR
 - an ADR has been accepted and its follow-ups have not become issues
 - a document under `docs/` and the code disagree (`documentation.md`)
+- a dependency or technology is about to be used that `docs/tech-stack.md` does
+  not name
 - an iteration is being planned whose goal is not one sentence, or that does
   not end in something meeting the done criterion
 - an iteration has finished without a retro note

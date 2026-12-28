@@ -68,6 +68,9 @@ projects and the sessions working in them.
   repository does not have.
 - **There is no `docs/architecture.md`.** `README.md` names the parts and what
   each folder holds, and is a row in the index `docs/README.md`.
+- **The changelog is `CHANGELOG.md` at the root, in its own format**, not
+  `docs/changelog.md`. Its readers are upgrading projects, which need the
+  reason and the origin of a change, not one line per issue.
 - **`check-kit.sh` does not apply here.** The kit's files are the source, so
   there is no lock to check them against.
 

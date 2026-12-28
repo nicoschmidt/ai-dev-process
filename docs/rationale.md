@@ -190,6 +190,20 @@ the branch. The comparison only reports, because not every change of the code
 alters what a document says, and a check that fails without cause is soon
 answered with an empty edit.
 
+**Vision, tech stack and changelog have a fixed place and fixed headings.** The
+technology in use was spread over ADRs and manifests, so a session planning a
+change could not look up what it may use; and what was rejected is asked again
+in every project that does not write it down. "Respect the tech stack" can only
+be asked of a session that can read it. The visions differed from project to
+project, and none said who it is for. *Origin: the maintainer, 2026-12-28 (#54).*
+
+**The changelog line is written with the change.** Then it costs a sentence;
+written at the end it is an archaeology of commits. What was built, when, was
+otherwise only in closed issues and merged pull requests. The format is checked,
+because a list that everybody writes a little differently cannot be read by a
+script or skimmed by a person. *Origin: compliance-traceability, which kept it
+inside its specification, and dnd-ai-dungeon-master, which had none (#54).*
+
 **A ready issue names the documents it changes.** Whoever refines it looks
 into the index then, and finds a document that contradicts the issue before
 the code is written instead of after.

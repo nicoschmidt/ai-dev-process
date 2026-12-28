@@ -17,7 +17,9 @@ one; choosing a persistence format does.
   set the old one to `superseded by ADR-XXXX`. Typography, broken links and the
   redaction of personal data may be corrected in place.
 - Accepting an ADR updates, in the same commit, the index in
-  `docs/adr/README.md` and the derived `docs/architecture.md`. Where the
+  `docs/adr/README.md` and the derived `docs/architecture.md`, and for a choice
+  of technology `docs/tech-stack.md`, with the options not taken under *What We
+  Are Not Using*. Where the
   decision shapes a member repository, that repository's
   `docs/architecture.md` is updated by its own pull request, in its own words.
 - An accepted ADR's follow-ups become issues before the ADR's pull request is
