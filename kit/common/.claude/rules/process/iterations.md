@@ -15,15 +15,30 @@ and the **iteration box** are process parameters in `CLAUDE.md`.
 - The goal names something the project's users can do afterwards that they
   could not do before.
 - Iterations are cut small: one goal, a few issues. The **current iteration**
-  is the open milestone with the lowest number. Later iterations may be
-  planned as open milestones too; their goals change when an earlier one
-  teaches something.
-- A larger aim, such as an MVP — the first state after which the users would
-  choose to use the result — is not an iteration. It is a named state in
-  `docs/vision.md` of the home repository, reached by several iterations.
+  is the open milestone with the lowest number.
 - Nobody keeps status by hand. An issue's state, its pull request and its
   milestone show where the work is, to every session that can read the
   repository.
+
+## What comes after it is the roadmap
+
+- `docs/roadmap.md` in the home repository holds the **goals and the order** of
+  the coming iterations, a few sentences each. The milestone holds the scope
+  and the status. So the roadmap has no issue numbers, no checkboxes and no
+  status: a list kept in both places drifts apart.
+- **A milestone is made from the first section that has none.** The section
+  `Iteration 003 — Export` becomes the milestone `003 Export`; short goal and
+  goal are taken over word for word.
+- Sections without a milestone may be renumbered, reordered, changed or
+  dropped at any time; that is what an earlier iteration teaches.
+- **An MVP**, the first state after which the users would choose to use the
+  result, is not an iteration. It is a mark in the roadmap, between the
+  iteration that reaches it and the next.
+- The file changes at two moments: when an iteration is planned, and when one
+  closes. Then its section becomes a line under *Done*, with a link to the
+  retro.
+- In a project of several repositories it is the one place that shows the
+  order of the whole.
 
 ## Scope
 
@@ -46,8 +61,9 @@ and the **iteration box** are process parameters in `CLAUDE.md`.
 
 The retro is a file in `docs/iterations/` of the home repository,
 `NNN-<short-goal>.md` from `docs/iterations/TEMPLATE.md`, written when the
-milestone closes: what shipped against the goal, what moved on, and the
-process learnings. Its input is not memory;
+milestone closes: what shipped against the goal, what moved on, and the process
+learnings. The folder holds retros only, no plans. A retro's input is not
+memory;
 `scripts/process/iteration-evidence.sh "<milestone>"` gathers it:
 
 - the open and closed issues labelled `process` since the iteration started,

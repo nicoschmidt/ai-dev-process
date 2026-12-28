@@ -66,8 +66,11 @@ projects and the sessions working in them.
   everywhere. The retro is the release's `CHANGELOG.md` section and the
   learnings issues it leaves, not a file in `docs/iterations/`, which this
   repository does not have.
-- **There is no `docs/architecture.md`.** `README.md` names the parts and what
-  each folder holds, and is a row in the index `docs/README.md`.
+- **There is no `docs/vision.md`, `docs/architecture.md` or
+  `docs/roadmap.md`.** `README.md` says what this is and for whom, names the
+  parts and what each folder holds, and is a row in the index
+  `docs/README.md`. What a release after the open one holds is decided from
+  the learnings the projects send, so nothing is ordered further ahead.
 - **The changelog is `CHANGELOG.md` at the root, in its own format**, not
   `docs/changelog.md`. Its readers are upgrading projects, which need the
   reason and the origin of a change, not one line per issue.

@@ -76,8 +76,10 @@ With the maintainer — ask, do not guess:
   read it from the manifests and the ADRs, and ask about the rest. A repository
   without code says so there and in `docs/changelog.md`, in one sentence.
 - **`docs/vision.md`** in the home repository from what the maintainer says;
-  honest placeholders rather than invented text. Date ADR-0001. ADR-0002
-  records the repository layout when there are several.
+  honest placeholders rather than invented text. **`docs/roadmap.md`** beside
+  it: the goals of the first two or three iterations in order, and where the
+  MVP is reached. Goals in one sentence each, no issue list. Date ADR-0001.
+  ADR-0002 records the repository layout when there are several.
 
 Then hand over, per repository, in the project folder:
 
@@ -163,6 +165,16 @@ a project to the same version.
      other headings, or a change log or technology chapter inside another
      document, is moved by an issue in that project. Add the changelog item to
      the project's pull request template.
+   - **From before 0.5.0, `docs/roadmap.md`** in the home repository, which the
+     installer creates. Move into it what the project has planned ahead: a file
+     in `docs/iterations/` whose iteration has not run, a roadmap inside another
+     document, and the MVP section of `docs/vision.md`. A plan becomes a section
+     of a few sentences; its issue lists and open questions become issues, or
+     are in issues already. Finished iterations become lines under *Done*. The
+     plan's file is removed, because `docs/iterations/` holds retros only, and a
+     chapter that others cite by number keeps its heading with a pointer. An
+     iteration that is running has its milestone and gets a section too. Show
+     the maintainer the roadmap before committing it.
    - Issues refined before the upgrade have no `Docs:` line. It is added when
      the issue is started.
 5. **Hand over one script** in the project folder that works in two passes
@@ -246,7 +258,7 @@ on a board. Before installing, carry what the board holds over:
      milestone instead
    - items without an iteration get no milestone, which now means refined but
      not ready, or still an idea
-   - an MVP epic becomes the MVP section of `docs/vision.md`, in the upgrade's
+   - an MVP epic becomes the MVP mark in `docs/roadmap.md`, in the upgrade's
      pull request, and is closed with a link to it
    - a draft item becomes an `idea` issue, or is dropped
 3. **Hand over one script** in the project folder that applies it with the
@@ -258,8 +270,8 @@ on a board. Before installing, carry what the board holds over:
 4. **In the upgrade's pull request**, in every repository: remove
    `board_owner` and `board_number` from `.ai-dev-process.conf`, the board
    fields row from the process parameters in `CLAUDE.md`, and any deviation
-   that names the board. An iteration file written as a plan stays as it is;
-   its Result and Process learnings are filled in when the milestone closes.
+   that names the board. An iteration file written as a plan moves into
+   `docs/roadmap.md`, as above.
 5. **The board** may stay as the maintainer's view, grouped by milestone, or
    be closed (`gh project close <number> --owner <owner>`). The maintainer
    decides; no session relies on it.

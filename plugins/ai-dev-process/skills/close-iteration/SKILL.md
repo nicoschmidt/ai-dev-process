@@ -59,6 +59,9 @@ candidate for removal, and that is a learning too.
 
 Write `docs/iterations/NNN-<short-goal>.md` from `TEMPLATE.md` and its row in
 the README's table on a local branch `docs/retro-NNN` in the home repository.
+On the same branch, the iteration's section in `docs/roadmap.md` becomes a line
+under *Done*; without a section, only the line is added:
+`- NNN <short goal> — [retro](iterations/NNN-<short-goal>.md)`.
 Its issue does not exist yet, so the handover script, in the project folder,
 does the rest in this order:
 

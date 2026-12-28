@@ -9,6 +9,7 @@ checks this table.
 | Document | Answers | Read and update it when you touch |
 | --- | --- | --- |
 | [vision.md](vision.md) | what we build, for whom, and what not | the purpose or the scope |
+| [roadmap.md](roadmap.md) | the goals and the order of the coming iterations, and where the MVP is | the plan of an iteration, or its end |
 | [architecture.md](architecture.md) | the parts, their boundaries, the ADRs behind them | a component boundary, or accept an ADR |
 | [tech-stack.md](tech-stack.md) | what we build with, and what we decided against | a dependency, or a choice of technology |
 | [changelog.md](changelog.md) | what is different for the users, by iteration | every feature and bug |

@@ -97,10 +97,26 @@ Before 1.0.0 a MINOR may also break; the entry says so.
   look up what it may use, and what was built when was only in closed issues.
   (#54)
 
+- **`docs/roadmap.md`** in the home repository holds the goals and the order of
+  the coming iterations, without issue numbers or status (`iterations.md`).
+  `plan-iteration` makes the next milestone from its first section that has
+  none, title and goal word for word, and hands over a change of the roadmap
+  when planning changed it; when an iteration closes, its section becomes a line
+  under *Done*. Why: what comes after the next iteration had no place, and in a
+  project of several repositories nothing showed the order of the whole. *From
+  compliance-traceability and dnd-ai-dungeon-master* (#55).
+
 ### Changed
 
+- **The MVP moves from `docs/vision.md` to `docs/roadmap.md`** (breaking), as a
+  mark between two iterations. **On upgrade**, `adopt-process` moves it there,
+  together with plans kept in `docs/iterations/`, which holds retros only from
+  now on, or in a chapter of another document. Why: the MVP is a point on the
+  way, not part of the purpose. *From compliance-traceability and
+  dnd-ai-dungeon-master* (#55).
+
 - **The template of `docs/vision.md` has new headings**: What We Do, Who We
-  Serve, Target Audience, What Success Looks Like, Non-Goals, Constraints, MVP.
+  Serve, Target Audience, What Success Looks Like, Non-Goals, Constraints.
   An existing vision is kept; giving it these headings is an issue in that
   project. Why: the sections differed from project to project, and who it is
   for was missing. (#54)

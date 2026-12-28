@@ -41,6 +41,7 @@ same thing in the same place in every project.
 | Document | Where | What it is for | It changes |
 | --- | --- | --- | --- |
 | `vision.md` | home repository | what we do, for whom, what success is, what is out | when the purpose or the scope does, which the maintainer decides |
+| `roadmap.md` | home repository | the goals and the order of the coming iterations (`iterations.md`) | when an iteration is planned or closes |
 | `architecture.md` | every repository | the parts and their boundaries | with an accepted ADR, or a boundary |
 | `tech-stack.md` | every repository with code | what it is built with, and what was rejected and why | with a dependency, or an ADR about technology |
 | `changelog.md` | every repository with code | what is different for the users, by iteration | with every feature and bug |

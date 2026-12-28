@@ -45,7 +45,7 @@ Every repository is installed with a role, recorded in `.ai-dev-process.lock`:
 
 | Role | When | What it receives beyond the shared kit |
 | --- | --- | --- |
-| `single` | the project is this one repository (the default) | ADR and iteration templates, vision, ADR-0001, the project `CLAUDE.md` |
+| `single` | the project is this one repository (the default) | ADR and iteration templates, vision, roadmap, ADR-0001, the project `CLAUDE.md` |
 | `home` | the project's home among several repositories | the same as `single` |
 | `member` | another repository of the project | a `CLAUDE.md` that imports the home one, a standalone `docs/architecture.md` |
 
@@ -78,8 +78,9 @@ lives where is in `.claude/rules/process/repositories.md`.
    It stops before anything is committed and lists the placeholders left.
 
 2. **Fill in** `.ai-dev-process.conf` (this repository as `home_repo`),
-   `CLAUDE.md`, `docs/vision.md` and `docs/tech-stack.md` — best in a session, which asks for each
-   process parameter instead of guessing.
+   `CLAUDE.md`, `docs/vision.md`, `docs/roadmap.md` and `docs/tech-stack.md` —
+   best in a session, which asks for each process parameter instead of
+   guessing.
 
 3. **Finish**: check, commit, push and open the pull request that closes the
    adoption issue.
@@ -147,10 +148,9 @@ The same steps, with these differences:
   for any of them is recorded in the home repository's `CLAUDE.md`.
 - **`.ai-dev-process.conf` is identical** in every repository: `home_repo`,
   `member_repos`.
-- **The home repository** gets the project's `CLAUDE.md`, vision, ADRs and
-  iterations. Its ADR-0002 records the repository layout: which repository
-  holds what, which are public, and what may never move from private to
-  public.
+- **The home repository** gets the project's `CLAUDE.md`, vision, roadmap, ADRs
+  and iterations. Its ADR-0002 records the repository layout: which repository
+  holds what, which are public, and what may never move from private to public.
 - **A member's `CLAUDE.md`** names the home directory in its import line and
   says what this repository is. Claude Code asks once to allow that import,
   because it lies outside the repository.
@@ -201,12 +201,14 @@ opens the pull request, in each repository.
 
 **From before 0.5.0**, the upgrade brings the index of the documents,
 `docs/README.md`, in each repository. The installer creates it with a row for
-each document it ships; the same pull request adds a row for every document
-the project already has, and the step that runs `scripts/process/check-docs.sh`
-to `.github/workflows/ci.yml`. It also brings `docs/tech-stack.md`, to fill in,
+each document it ships; the same pull request adds a row for every document the
+project already has, and the step that runs `scripts/process/check-docs.sh` to
+`.github/workflows/ci.yml`. It also brings `docs/tech-stack.md`, to fill in,
 and `docs/changelog.md`, which starts with the upgrade and does not reconstruct
-the past. A document that exists is kept. Splitting or moving one, or giving a
-vision the new headings, is an issue of its own.
+the past. The home repository also gets `docs/roadmap.md`: plans kept in
+`docs/iterations/` or inside another document move there, and so does the MVP
+section of the vision. Any other document that exists is kept. Splitting or
+moving one, or giving a vision the new headings, is an issue of its own.
 
 The last step, once, in the home repository (or the single one), on the
 upgrade's branch: `bash scripts/process/check-protection.sh`, as in
@@ -239,7 +241,7 @@ on a project board. A project whose `.ai-dev-process.conf` still names
    open issues go into it; its epic is closed with a link to the milestone.
 3. **Items without an iteration get no milestone**: refined but not ready,
    or still ideas. Draft items become `idea` issues or are dropped.
-4. **An MVP epic** becomes the MVP section of `docs/vision.md` and is closed.
+4. **An MVP epic** becomes the MVP mark in `docs/roadmap.md` and is closed.
 5. **In the upgrade's pull request**, in every repository: `board_owner` and
    `board_number` leave `.ai-dev-process.conf`, the board fields row leaves
    the process parameters in `CLAUDE.md`, and so does any deviation about the

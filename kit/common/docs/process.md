@@ -21,6 +21,7 @@ fix, not a choice to make.
 | A pull request is open | Review it, tick the definition of done, merge. |
 | A pull request was merged | `/ai-dev-process:clean-up` in Claude Code, or the block in step 8 below. |
 | A decision that is hard to reverse | Write the ADR **before** the code: `/ai-dev-process:write-adr` |
+| What comes after this iteration? | `docs/roadmap.md`: the goals of the coming iterations, in order. To plan the first one: `/ai-dev-process:plan-iteration` |
 | An iteration goal is reached, or its milestone is empty | Move what is open, close the milestone, retro: `/ai-dev-process:close-iteration` |
 | Something feels too big | Cut it into issues that each fit one pull request, before it enters a milestone. |
 | The process itself gets in the way | Capture a `process` idea. The retro will find it. |
@@ -125,8 +126,8 @@ A project may be one repository or several; `.ai-dev-process.conf` names the
 home repository and the members, and `.claude/rules/process/repositories.md`
 says what lives where. In short:
 
-- vision, ADRs and iterations are in the home repository; code and data, with
-  their own issues, in the members
+- vision, roadmap, ADRs and retros are in the home repository; code and data,
+  with their own issues, in the members
 - all repositories are checked out in the project folder; a member's
   `CLAUDE.md` imports the home repository's
 - an iteration is a milestone of the same title in every repository with

@@ -36,8 +36,9 @@ home repository first.>
 
 Before working in a member repository, also its `CLAUDE.md` and its
 `docs/README.md`. For where the
-project stands: `docs/adr/README.md` for decisions, the open GitHub issues for
-work in flight, `docs/iterations/` for what earlier iterations taught.
+project stands: `docs/roadmap.md` for the coming iterations,
+`docs/adr/README.md` for decisions, the open GitHub issues for work in flight,
+`docs/iterations/` for what earlier iterations taught.
 
 ## Rules that apply before the repositories have been read
 
