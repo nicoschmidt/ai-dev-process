@@ -13,7 +13,7 @@ and is meant to be reused, and improved, across projects.
 | --- | --- | --- | --- |
 | **Rules** — must hold in every session | workflow, handover, ADRs, iterations, discipline, done, repositories | `.claude/rules/process/*.md`, loaded by Claude Code automatically | copied by `install.sh`, pinned in `.ai-dev-process.lock` |
 | **Procedures** — needed at a moment | capture an idea, refinement, handover, ADR, plan, retro, upstream, adopt | the `ai-dev-process` plugin's skills, in chat, Cowork and Claude Code | installed once per claude.ai account |
-| **Mechanisms** — hold when a sentence is forgotten | pre-commit hook on `main`, managed-file check in CI, `CI passed` gate, ruleset | `.githooks/`, `scripts/process/`, `.github/` | copied by `install.sh`; ruleset by hand |
+| **Mechanisms** — hold when a sentence is forgotten | pre-commit hook on `main`, managed-file check in CI, `CI passed` gate, ruleset and the check that it is there | `.githooks/`, `scripts/process/`, `.github/` | copied by `install.sh`; ruleset by hand |
 
 And what is particular to a project — what it is, its hard rules, its
 process parameters and deviations — lives in that project's `CLAUDE.md`,

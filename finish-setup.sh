@@ -63,3 +63,4 @@ fi
 
 echo
 echo "Next: once CI has run, the repository settings in docs/adopting.md (ruleset, delete branch on merge)."
+echo "Last, with every repository of the project set up: bash scripts/process/check-protection.sh in the home repository."

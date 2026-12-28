@@ -16,6 +16,21 @@ Before 1.0.0 a MINOR may also break; the entry says so.
 
 ## Unreleased
 
+### Added
+
+- **`scripts/process/check-protection.sh`** asks GitHub for the rules that
+  apply to `main` in every repository of the project and prints one line each:
+  protected; not protected, with what is missing or that the ruleset is
+  disabled; or not possible on this plan, with the text of the process
+  deviation to record in the home repository's `CLAUDE.md`. It passes when
+  every repository is protected or has its deviation recorded. It is the last
+  step of a setup and of an upgrade, in `docs/adopting.md`, `adopt-process`
+  and the closing line of `finish-setup.sh`. An upgrading project may learn
+  that a repository is unprotected; nothing breaks. Why: GitHub does not offer
+  rulesets for private repositories on every plan, and a ruleset that was
+  left out or switched off went unnoticed, so sessions assumed a protection
+  that was not there. *From compliance-traceability* (#43).
+
 ## 0.4.0 — 2026-11-14
 
 Setting up a repository, upgrading a project and cleaning up after a merge
