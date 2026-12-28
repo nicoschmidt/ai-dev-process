@@ -15,7 +15,7 @@ fix, not a choice to make.
 | --- | --- |
 | Something came to mind, no time now | Capture it as an `idea` issue — see [Capture](#capture). Seconds, not minutes. |
 | The inbox is filling up | A refinement session: `/ai-dev-process:refine-backlog` |
-| Start something new | Is there a ready issue in the current milestone? If not, refine one: putting it in a milestone makes it ready. The assistant checks, then creates the branch. |
+| Start something new | `/ai-dev-process:start-issue` in Claude Code takes the next ready issue, or `/ai-dev-process:start-issue 12` that one, and stops once, for you to approve the plan. No ready issue? Refine one: putting it in a milestone makes it ready. |
 | Something matters more right now | Write it as an issue in the current milestone, or in a new milestone before it. It is never built without an issue. |
 | Work was prepared in a chat session | Read the local branch diff, push it, open the pull request. |
 | A pull request is open | Review it, tick the definition of done, merge. |
@@ -84,8 +84,10 @@ a command, is a defect — say so.
    → *Handed over:* the body and a block that creates the issue with its label
    and milestone.
 2. **Ready.** It is in a milestone, with a `type:` label and no `idea`. → *The
-   maintainer's decision, made by the milestone.* The assistant checks it
-   before it starts, and stops if it does not hold.
+   maintainer's decision, made by the milestone.* `/ai-dev-process:start-issue`
+   takes it from here to step 5. It checks first, with
+   `scripts/process/issue-ready.sh`, and stops if the issue is not ready, waits
+   for another or was started already.
 3. **Plan and branch.** Claude Code plans a feature or bug in plan mode, in the
    form of `docs/feature-specs/TEMPLATE.md`. → *The maintainer's decision:* read
    the plan, change it if needed, approve it. The assistant then creates the

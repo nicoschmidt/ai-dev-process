@@ -12,7 +12,7 @@ and is meant to be reused, and improved, across projects.
 | Layer | What it holds | Where it lives in a project | How it gets there |
 | --- | --- | --- | --- |
 | **Rules** — must hold in every session | workflow, handover, ADRs, documentation, feature specs, iterations, discipline, done, repositories | `.claude/rules/process/*.md`, loaded by Claude Code automatically | copied by `install.sh`, pinned in `.ai-dev-process.lock` |
-| **Procedures** — needed at a moment | capture an idea, refinement, handover, ADR, plan, retro, clean-up, upstream, adopt | the `ai-dev-process` plugin's skills, in chat, Cowork and Claude Code | installed once per claude.ai account |
+| **Procedures** — needed at a moment | capture an idea, refinement, start an issue, handover, ADR, plan, retro, clean-up, upstream, adopt | the `ai-dev-process` plugin's skills, in chat, Cowork and Claude Code | installed once per claude.ai account |
 | **Mechanisms** — hold when a sentence is forgotten | pre-commit hook on `main`, managed-file check and document index check in CI, `CI passed` gate, ruleset and the check that it is there | `.githooks/`, `scripts/process/`, `.github/` | copied by `install.sh`; ruleset by hand |
 
 And what is particular to a project — what it is, its hard rules, its
@@ -27,7 +27,7 @@ kit/                      copied on every install; managed, never edited in a pr
     .claude/rules/process/  the binding rules
     .githooks/pre-commit    refuses commits on main
     .github/ISSUE_TEMPLATE/ idea, feature, bug, spike
-    scripts/process/        issue and milestone helpers, cleanup after a merge and of the whole project, idea capture, labels, managed-file and document checks, their tests
+    scripts/process/        issue and milestone helpers, the check whether an issue may start, cleanup after a merge and of the whole project, idea capture, labels, managed-file and document checks, their tests
     docs/process.md         the walkthrough
     docs/feature-specs/     the template of a feature spec
   home/                   the home repository (or the single one): ADR and iteration templates

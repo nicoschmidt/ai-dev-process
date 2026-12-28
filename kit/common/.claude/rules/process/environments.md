@@ -50,7 +50,7 @@ as the maintainer's view, grouped by milestone.
   and deviations. In a member repository: the home repository's, imported,
   plus what holds for this repository only.
 - The `ai-dev-process` plugin — the procedures: capturing ideas, refinement,
-  handover, ADRs, iteration planning and retro. Its skills follow these rules;
+  starting an issue, handover, ADRs, iteration planning and retro. Its skills follow these rules;
   where a skill and a rule disagree, the rule wins and the skill has a defect.
 
 ## Language

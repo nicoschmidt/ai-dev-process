@@ -39,6 +39,25 @@ session that can read the repository, and assigning the milestone is a
 deliberate act of the maintainer in refinement. *Origin: schulplaner,
 iteration 001; spike #16.*
 
+**Whether an issue may start is checked by a script.** The definition of ready
+is a gate only if it is checked before the first edit, every time. As a
+sentence it is skipped on the day the session is in a hurry, which is how the
+two issues above were started. The script says "could not be checked" apart
+from "not ready", because a failed call read as an answer opens the gate. It
+leaves two items to the session, which no script can judge, and says so.
+*Origin: schulplaner, iteration 001 (#14, #47).*
+
+**Starting an issue is one command that ends with the handover.** The sequence
+was typed out every time, and the steps left out were the ones at the ends: the
+check before, the documents and tests after. One command without a gap leaves
+no moment in which they are "still to do". Its one stop is the approval of the
+plan, the point at which the maintainer's judgement changes the most for the
+least reading. *Origin: the maintainer (#47).*
+
+**The next issue is one nobody has started.** Between the handover and the
+merge the issue just finished is still open and has the lowest number, so the
+rule by number alone named it again. *Origin: #47.*
+
 **Size is not recorded.** The maintainer did not use it to choose work. What
 it guarded, that nothing too large enters an iteration, is item 3 of the
 definition of ready, a judgement made in refinement. *Origin: spike #16.*
