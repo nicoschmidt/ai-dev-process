@@ -182,7 +182,12 @@ grows and blocks everything behind it. Named in the vision, the MVP stays the
 aim while small iterations reach it. *Origin: spike #16.*
 
 **The retro reads evidence.** Memory finds what was annoying last week, not
-what was costly.
+what was costly. The evidence is gathered by a script, over REST: the commands
+the skill used to list went through GraphQL, which refused 100 pull requests
+with their reviews and commits as too large a query, and which a cloud session
+cannot use at all. The script prints nothing when a call fails, because a retro
+built on half the evidence looks the same as one built on all of it. *Origin:
+compliance-traceability, setup (#44).*
 
 **Learnings are marked `[project]` or `[generic]`.** Without the mark, a
 project-specific lesson becomes a rule for every project, or a generic one

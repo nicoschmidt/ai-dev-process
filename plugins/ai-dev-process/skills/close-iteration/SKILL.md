@@ -11,29 +11,29 @@ from `TEMPLATE.md`, written now.
 
 ## 1. Gather the evidence
 
-Memory is not an input; the repository is. Run these for every repository
-with the milestone, with `--repo`; the start is the milestone's `created_at`.
+Memory is not an input; the repository is. One script reads it, for every
+repository of the project, and writes one text into the project folder:
 
 ```bash
-gh api "repos/<owner>/<repo>/milestones?state=all&per_page=100" \
-  --jq '.[] | select(.title == "<NNN title>") | {number, created_at, open_issues, closed_issues, description}'
-gh issue list --repo <owner>/<repo> --milestone "<NNN title>" --state all --limit 200 \
-  --json number,title,state,closedAt,labels
-gh issue list --repo <owner>/<repo> --label process --state all --search "created:>=<start>" \
-  --limit 100 --json number,title,body,state
-gh pr list --repo <owner>/<repo> --state merged --search "merged:>=<start>" --limit 100 \
-  --json number,title,author,reviews,comments,commits
+cd <home>
+bash scripts/process/iteration-evidence.sh "<NNN title>" > ../evidence-NNN.md
+cd ..
 ```
 
-A session that cannot run `gh` hands them over and asks for the output.
+It only reads, over REST, so a cloud session runs it too; a session without
+`gh` hands it over and asks for the file. If a call fails, it names the call
+and the file stays empty: run it again rather than fill the gap from memory.
+The file can quote private repositories. It is never committed, and is deleted
+once the retro is merged. What to look for in it:
 
 - **What reviews corrected**: the review comments, and the commits on each
   merged pull request with their authors and messages. A correction made in
   review is a commit of its own, often by the maintainer, or one whose
   reasoning says it was asked for in review.
 - **What was added while it ran**: issues put into the milestone after the
-  start (`gh api repos/<owner>/<repo>/issues/<n>/events --jq '.[] | select(.event == "milestoned") | .created_at'`).
-- **What moves on**: the milestone's open issues.
+  start, marked `added after the start`. An issue without the mark can still
+  be an addition in an iteration that ran for an evening: its date is there.
+- **What moves on**: the milestone's open issues, under *Still open*.
 
 ## 2. Write the result
 
