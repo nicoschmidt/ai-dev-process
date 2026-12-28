@@ -6,8 +6,8 @@ touch, and change it in the same pull request. The rules are in
 `.claude/rules/process/documentation.md`; `scripts/process/check-docs.sh`
 checks this table.
 
-The vision, the ADRs and the retros of the project are in its home repository,
-which `.ai-dev-process.conf` names. They are not copied here.
+The vision, the roadmap, the ADRs and the retros of the project are in its home
+repository, which `.ai-dev-process.conf` names. They are not copied here.
 
 | Document | Answers | Read and update it when you touch |
 | --- | --- | --- |

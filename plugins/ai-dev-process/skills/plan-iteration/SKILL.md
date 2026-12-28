@@ -1,15 +1,15 @@
 ---
 name: plan-iteration
-description: Plan the next iteration - a small milestone with a one-sentence goal that meets the project's done criterion, in every repository with issues in it, and the ready issues in it - and hand it over as one script. Use for "nächste Iteration planen", "plan iteration", "what's next", or when the previous retro is written.
+description: Plan the next iteration from the first section of the roadmap that has no milestone - a small milestone with a one-sentence goal that meets the project's done criterion, in every repository with issues in it, and the ready issues in it - and hand it over as one script. Use for "nächste Iteration planen", "plan iteration", "what's next", or when the previous retro is written.
 ---
 
 # Plan an iteration
 
 The rules are `.claude/rules/process/iterations.md`; the done criterion and
 the iteration box are in `CLAUDE.md` under **Process parameters**. The plan is
-the milestone: its goal in the description, its scope the issues in it. There
-is no plan file and no epic; the iteration file is written when the milestone
-closes (`close-iteration`).
+the milestone: its goal in the description, its scope the issues in it. Goal
+and order come from `docs/roadmap.md`; there is no other plan file and no epic.
+The retro is written when the milestone closes (`close-iteration`).
 
 ## Before planning
 
@@ -19,9 +19,8 @@ closes (`close-iteration`).
   `.ai-dev-process.lock`. If one does, suggest the upgrade: it becomes the
   first issue of the milestone being planned (`adopt-process`, upgrade
   mode), and the maintainer decides.
-- Read `docs/vision.md` (the MVP the iterations work towards), the open
-  milestones, and the refined issues that are in none yet, in every
-  repository of the project:
+- Read `docs/roadmap.md`, `docs/vision.md`, the open milestones, and the
+  refined issues that are in none yet, in every repository of the project:
 
   ```bash
   gh api "repos/<owner>/<repo>/milestones?state=all&per_page=100" \
@@ -34,21 +33,32 @@ closes (`close-iteration`).
 
 ## Steps
 
-1. **Goal, one sentence**, naming what the users can do afterwards that they
+1. **Start from the roadmap**: the first section without a milestone is the
+   proposal. Show it, and ask whether it still holds after the last retro. If
+   there is no roadmap, or it has no such section, work out the goal with the
+   maintainer and write the section first.
+2. **Goal, one sentence**, naming what the users can do afterwards that they
    could not do before, and meeting the done criterion. If it needs "and"
-   twice, it is two iterations. Cut small: a handful of issues. The MVP is
-   reached by several iterations, not by one large one.
-2. **Title**: `NNN <short goal>`, where `NNN` follows the highest milestone
-   number in the project. The same title in every repository that gets
-   issues in it.
-3. **Why this slice, and what is out of scope**: said in the conversation;
+   twice, it is two iterations. Cut small: a handful of issues. The MVP, a mark
+   in the roadmap, is reached by several iterations, not by one large one.
+3. **Title**: `NNN <short goal>`, from the section `Iteration NNN — <short
+   goal>`. Title and goal are the same words in the milestone and in the
+   roadmap. The same title in every repository that gets issues in it.
+4. **Why this slice, and what is out of scope**: said in the conversation;
    what is worth keeping goes into the milestone's description after the goal
    sentence, in a line or two.
-4. **Scope**: the issues it needs. Missing ones are written now, ready by the
-   definition of ready: `type:` label, checkable criteria, `Needs:`, `Docs:`. ADRs and
-   spikes come first: they get the lower numbers, or the others name them in
-   `Needs:`.
-5. **Hand over one script** in the project folder, exercised against a
+5. **Scope**: the issues it needs, from the section's rough scope. Missing ones
+   are written now, ready by the definition of ready: `type:` label, checkable
+   criteria, `Needs:`, `Docs:`. ADRs and spikes come first: they get the lower
+   numbers, or the others name them in `Needs:`.
+6. **The roadmap changes only if planning changed it**: another goal, order or
+   cut, or a new section. Then commit the change on a local branch
+   `docs/roadmap-NNN` in the home repository. Its issue, `docs: roadmap after
+   planning NNN`, does not exist yet: the script of the next step creates it in
+   the milestone, renames the branch to carry its number, pushes it and opens
+   the pull request, as `close-iteration` does for the retro. The issues of the
+   milestone are not listed in the roadmap.
+7. **Hand over one script** in the project folder, exercised against a
    stand-in `gh` and `bash -n` first:
 
    ```bash
@@ -98,6 +108,7 @@ ready. The script names every one, so it is read before it is run.
 ## A sound plan
 
 - one goal, one sentence, meeting the done criterion
+- the same goal and short goal in the roadmap and in the milestone
 - small: a handful of issues
 - every issue in it is ready, or an ADR or spike that comes first
 - the milestone exists in every repository with issues in it

@@ -32,7 +32,7 @@ kit/                      copied on every install; managed, never edited in a pr
   home/                   the home repository (or the single one): ADR and iteration templates
 templates/                copied once, where the repository has no such file; project-owned afterwards
   all/                    .ai-dev-process.conf, tech stack, changelog, pull request template, CI with the `CI passed` gate
-  home/                   the project CLAUDE.md, the index of the documents, vision, architecture, ADR index and ADR-0001, iterations
+  home/                   the project CLAUDE.md, the index of the documents, vision, roadmap, architecture, ADR index and ADR-0001, iterations
   member/                 a CLAUDE.md that imports the home one, the index of the documents, a standalone architecture.md
 plugins/ai-dev-process/   the plugin: one skill per procedure
 .claude-plugin/           the marketplace that lists the plugin

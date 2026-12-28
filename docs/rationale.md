@@ -242,8 +242,20 @@ makes the check happen; an empty milestone is the other signal. *Origin:
 dnd-ai-dungeon-master, iteration 001 (#7).*
 
 **An MVP is a state, not an iteration.** A large iteration that is the MVP
-grows and blocks everything behind it. Named in the vision, the MVP stays the
-aim while small iterations reach it. *Origin: spike #16.*
+grows and blocks everything behind it. As a mark in the roadmap, the MVP stays
+the aim while small iterations reach it. It used to be a section of the vision,
+but it is a point on the way, not part of the purpose. *Origin: spike #16;
+#55.*
+
+**The roadmap holds goals and order, the milestone scope and status.** A plan
+further ahead than one iteration is needed to choose the next one, and it had
+no place: one project kept it as a file in the folder for retros, another as a
+chapter of its specification. In a project of several repositories a milestone
+shows only its own part, so nothing showed the order of the whole. A file fits
+goals, because it is read as a whole and changed in a reviewed pull request;
+status changes daily and by itself, which fits GitHub. Kept in both, it drifts
+apart, which is why iterations became milestones. *Origin: dnd-ai-dungeon-master
+and compliance-traceability (#55).*
 
 **The retro reads evidence.** Memory finds what was annoying last week, not
 what was costly. The evidence is gathered by a script, over REST: the commands

@@ -12,13 +12,13 @@ is in `.ai-dev-process.lock`.
 ## What lives where
 
 - **The home repository** holds what belongs to the whole project: the
-  vision, the ADRs, the iteration files with their retros, the project's
+  vision, the roadmap, the ADRs, the retros, the project's
   `CLAUDE.md` with its hard rules and process parameters, and the
   issues for work that is not about one repository's contents. In a project
   of one repository, that repository is its own home.
 - **A member repository** holds code or data, its own issues, and a
   `CLAUDE.md` that imports the home repository's and adds what holds for this
-  repository only. It has no ADRs, no iteration files and no vision of its
+  repository only. It has no ADRs, no retros, no roadmap and no vision of its
   own. Its topic documents, `docs/architecture.md` first, state what holds
   there in sentences that stand on their own, because a reader of the member
   may not be able to read the home repository.
