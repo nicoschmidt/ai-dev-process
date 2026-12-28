@@ -2,9 +2,11 @@
 # Managed by ai-dev-process.
 #
 # What after-merge.sh (one branch) and clean-up.sh (the whole project) share:
-# when a branch may be deleted is decided here and nowhere else. Sourced, not
-# run on its own. Both functions work in the repository of the current
-# directory, name the step that failed, and return non-zero then.
+# when a branch may be deleted is decided here and nowhere else, and so is
+# what is said about the milestones of the merged issues. Sourced after
+# gh-issues.sh, not run on its own. update_main and clean_branch work in the
+# repository of the current directory, name the step that failed, and return
+# non-zero then.
 #
 # Why not `git branch -d`: a rebase or squash merge rewrites the commits, so
 # git calls the branch "not fully merged" although its content is on main,
@@ -22,8 +24,11 @@ update_main() {
 # clean_branch <owner/repo> <branch>: deletes the branch, locally and on the
 # remote, only where it is at the last commit of its merged pull request.
 # Whatever stays is named with the reason. Expects update_main to have run.
+# Sets MERGED_PR to the number of the merged pull request, or to nothing.
+MERGED_PR=""
 clean_branch() {
   local repo="$1" branch="$2" query prs pr head other local_sha remote remote_sha worktree ahead
+  MERGED_PR=""
   query="$(jq -rn --arg h "${repo%%/*}:$branch" '$h | @uri')"
   prs="$(gh api "repos/$repo/pulls?state=all&head=$query&per_page=100")" \
     || { echo "gh api pulls failed: could not ask GitHub whether $branch was merged" >&2; return 1; }
@@ -45,6 +50,8 @@ clean_branch() {
     echo "kept     $branch: $other"
     return 0
   fi
+
+  MERGED_PR="$pr"
 
   # The local branch
   if local_sha="$(git rev-parse -q --verify "refs/heads/$branch")"; then
@@ -76,4 +83,75 @@ clean_branch() {
   else
     echo "kept     $branch (remote): it has commits pull request #$pr did not merge"
   fi
+}
+
+# issue_of <branch>: the number of its issue, or nothing
+issue_of() { sed -n 's|^[a-z]*/\([0-9][0-9]*\)-.*|\1|p' <<<"$1"; }
+
+# note_milestone <owner/repo> <branch>: remembers the milestone of the merged
+# branch's issue for report_milestones. A failure is said and changes nothing
+# else: the cleanup is done by then.
+MERGED_MILESTONES=""                   # lines of "<owner/repo> <title>"
+note_milestone() {
+  local number issue title
+  number="$(issue_of "$2")"
+  [ -n "$number" ] || return 0
+  if ! issue="$(gh api "repos/$1/issues/$number")" \
+    || ! title="$(jq -r '.milestone.title // empty' <<<"$issue")"; then
+    echo "unknown  gh api issue failed: the milestone of #$number in $1 could not be read"
+    return 0
+  fi
+  [ -n "$title" ] || return 0
+  grep -qxF "$1 $title" <<<"$MERGED_MILESTONES" || MERGED_MILESTONES="$MERGED_MILESTONES$1 $title
+"
+}
+
+# open_issues <title> <owner/repo>: sets OPEN_ISSUES to how many issues are
+# open in the repository's open milestone of that title, and to nothing when it
+# has none. The milestone's own count includes pull requests, so it only says
+# whether there is something to count. Fails when gh does.
+OPEN_ISSUES=""
+open_issues() {
+  local milestone issues
+  OPEN_ISSUES=""
+  milestone_state "$1" "$2" || return 1
+  [ "$MILESTONE_STATE" = "open" ] || return 0
+  milestone="$(jq -r --arg t "$1" 'first(.[] | select(.title == $t)) | "\(.number) \(.open_issues)"' <<<"$MILESTONES")" || return 1
+  if [ "${milestone#* }" = "0" ]; then OPEN_ISSUES=0; return 0; fi
+  issues="$(gh api "repos/$2/issues?milestone=${milestone% *}&state=open&per_page=100")" \
+    || { echo "gh api issues failed for $2."; return 1; }
+  OPEN_ISSUES="$(jq 'map(select(.pull_request == null)) | length' <<<"$issues")" \
+    || { echo "gh api issues answered something that is not a list, for $2."; return 1; }
+}
+
+# report_milestones: one line for each remembered milestone that has no open
+# issue left where a branch was cleaned up, and nothing for the others. It
+# closes nothing: close-iteration writes the retro first.
+report_milestones() {
+  local title repo empty elsewhere unread closed
+  while IFS= read -r title; do
+    [ -n "$title" ] || continue
+    empty="" elsewhere="" unread="" closed=""
+    while IFS= read -r repo; do
+      if ! open_issues "$title" "$repo"; then
+        unread="$unread, $repo"
+      elif [ "$MILESTONE_STATE" = "closed" ]; then
+        closed="$closed, $repo"
+      elif [ "${OPEN_ISSUES:-0}" -gt 0 ]; then
+        elsewhere="$elsewhere, $repo ($OPEN_ISSUES)"
+      elif [ -n "$OPEN_ISSUES" ] && grep -qxF "$repo $title" <<<"$MERGED_MILESTONES"; then
+        empty="$empty, $repo"
+      fi
+    done < <(project_repos)
+    [ -n "$empty" ] || continue
+    if [ -n "$elsewhere" ]; then
+      echo "empty    milestone '$title' has no open issue left in ${empty#, }; still open in ${elsewhere#, }"
+    elif [ -n "$closed" ]; then          # the retro is written; this one was forgotten
+      echo "empty    milestone '$title' has no open issue left in ${empty#, }, and is closed already in ${closed#, }: it was forgotten when the iteration was closed"
+    elif [ -z "$unread" ]; then
+      echo "finished milestone '$title' has no open issue left in any repository; its retro is due: /ai-dev-process:close-iteration"
+    fi
+    [ -z "$unread" ] \
+      || echo "unknown  milestone '$title' has no open issue left in ${empty#, }; not known for ${unread#, }"
+  done < <(sed 's/^[^ ]* //' <<<"$MERGED_MILESTONES" | sort -u)
 }

@@ -115,6 +115,13 @@ The condition for deleting one stays in a single place that both scripts use.
 The command is typed by the maintainer, never started by a session: it
 deletes branches on GitHub. *Origin: the maintainer, 2026-12-13 (#50).*
 
+**The cleanup says when a milestone is empty.** `discipline.md` names the
+case, and nothing pointed at it: in a member repository a milestone stayed
+open for nine days after its only issue was closed, through five merges. The
+cleanup runs after every merge, which is when a milestone empties. It only
+reports, because closing belongs to `close-iteration`, where the retro comes
+first. *Origin: dnd-ai-dungeon-master (#52).*
+
 **A handover removes what it brought.** Files stayed because neither the
 script nor the message said to delete them: one script and its seven texts were
 still there fifteen days after it had run. What is left beside the repository

@@ -38,5 +38,9 @@ hands over the one command of step 1 instead, to run in the project folder.
    That removes every file on the list. When some are to stay, remove the
    others by name with `rm` instead.
 
+4. **If it says that a milestone is finished**, the iteration has no open
+   issue left: suggest `/ai-dev-process:close-iteration` as the next step. Do
+   not close the milestone by itself; the retro comes first.
+
 If a step fails, the script names it. Show the message, and run it again once
 the cause is gone; it is safe to run twice.

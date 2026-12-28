@@ -22,6 +22,7 @@ if [ -n "${GH_FAIL:-}" ] && [[ "$2" == *"$GH_FAIL"* ]]; then echo "gh: Server Er
 rest="${2#repos/o/}"; repo="${rest%%/*}"
 case "$2" in
   repos/o/*/pulls\?*) touch "$GH_STATE/$repo.pulls"; jq -s . "$GH_STATE/$repo.pulls" ;;
+  repos/o/*/milestones\?*) echo "$repo" >> "$GH_STATE/milestone-calls"; cat "$GH_STATE/$repo.milestones" 2>/dev/null || echo '[]' ;;
   repos/o/*/issues/*) cat "$GH_STATE/$repo.${2##*/}" 2>/dev/null || { echo "gh: Not Found (HTTP 404)" >&2; exit 1; } ;;
   *) echo "unexpected gh call: $*" >&2; exit 2 ;;
 esac
@@ -98,6 +99,19 @@ check "leaves both on main" "main main" "$(git -C "$PROJECT/app" branch --show-c
 check "brings main up to date" "merged work" "$(git -C "$PROJECT/data" log -1 --format=%s)"
 check "names a repository that is not checked out" "yes" "$(has 'absent   not checked out')"
 FROM="$PROJECT/app/scripts" out="$(run)"; check "runs from inside a repository, and again" "0" "$?"
+
+echo "three merged branches of one milestone, in two repositories"
+setup m
+branch app feat/1-merged closed "$MERGED"
+branch app feat/2-merged closed "$MERGED"
+branch data fix/5-merged closed "$MERGED"
+for issue in app.1 app.2 data.5; do echo '{"state": "closed", "milestone": {"title": "003 Export"}}' > "$GH_STATE/$issue"; done
+for repo in app data; do echo '[{"number": 3, "title": "003 Export", "state": "open", "open_issues": 0}]' > "$GH_STATE/$repo.milestones"; done
+out="$(run)"; code=$?
+check "succeeds" "0" "$code"
+check "gives one report" "1" "$(grep -c "milestone '003 Export'" <<<"$out")"
+check "the retro is due" "yes" "$(has "finished milestone '003 Export'")"
+check "asks for the milestones once per repository" "app data elsewhere" "$(tr '\n' ' ' < "$GH_STATE/milestone-calls" | sed 's/ $//')"
 
 echo "uncommitted changes"
 setup b

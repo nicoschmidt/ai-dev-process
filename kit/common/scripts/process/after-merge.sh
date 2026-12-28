@@ -9,7 +9,8 @@
 # locally and on the remote, only where it is at the last commit of its merged
 # pull request; otherwise keeps it and says why (merged-branch.sh). Removes
 # the pull request body ../pr-<issue>-body.md from the project folder, if it
-# is still there.
+# is still there. Says when the milestone of the branch's issue has no open
+# issue left.
 #
 # clean-up.sh does the same for every branch of the whole project.
 
@@ -33,12 +34,15 @@ esac
 issues_connect || exit 1
 
 update_main || exit 1
-result="$(clean_branch "$GH_REPO" "$branch")" || { [ -z "$result" ] || echo "$result"; exit 1; }
-echo "$result"
+clean_branch "$GH_REPO" "$branch" || exit 1
+[ -n "$MERGED_PR" ] || exit 0
 
-# The pull request body in the project folder, once nothing is left to merge
-issue="$(sed -n 's|^[a-z]*/\([0-9][0-9]*\)-.*|\1|p' <<<"$branch")"
-if ! grep -qF "kept     $branch: " <<<"$result" && [ -n "$issue" ] && [ -f "../pr-$issue-body.md" ]; then
+# The pull request body in the project folder
+issue="$(issue_of "$branch")"
+if [ -n "$issue" ] && [ -f "../pr-$issue-body.md" ]; then
   rm "../pr-$issue-body.md"
   echo "removed  ../pr-$issue-body.md"
 fi
+
+note_milestone "$GH_REPO" "$branch"
+report_milestones
