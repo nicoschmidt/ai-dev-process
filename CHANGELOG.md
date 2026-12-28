@@ -118,7 +118,25 @@ Before 1.0.0 a MINOR may also break; the entry says so.
   what was decided between the issue and the pull request stayed on one machine,
   and what a plan contained differed from session to session. (#56)
 
+- **`/ai-dev-process:start-issue [<n>]`** takes an issue from ready to handed
+  over with one stop, the approval of the plan: check, read, plan in plan mode,
+  commit the approved plan, build, validate, hand over. Without a number it
+  takes the next issue. Why: the same sequence was typed out every time, and a
+  forgotten step was noticed at the end or not at all. (#47)
+
+- **`scripts/process/issue-ready.sh [<n>]`** checks whether work on an issue may
+  start: what the definition of ready asks for and a script can read, every need
+  closed or accepted, no branch, no open pull request, nothing uncommitted. It
+  prints one line per check, stops at the first that fails, and uses `gh api`
+  only. Without a number it finds the next issue and names the ones it passes
+  over. **On upgrade**, an issue refined before 0.5.0 has no `Docs:` line and
+  does not pass; the skill proposes the line. *From schulplaner* (#14, #47).
+
 ### Changed
+
+- **The next issue is one that nobody has started** (`workflow.md`): an issue
+  with a branch or an open pull request is passed over. Why: otherwise the one
+  just handed over is the next again until it is merged. (#47)
 
 - **A refinement in review is noted in the feature spec**, under *Changes after
   approval*, in the commit that makes it, instead of in a comment on the issue

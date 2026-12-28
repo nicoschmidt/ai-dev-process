@@ -63,9 +63,16 @@ the issue is ready, made in refinement; there is no separate click.
 ## Which issue next
 
 The next issue is the one with the lowest number in the current milestone
-whose needs are all closed, unless the maintainer names another. Before
-implementing it, the session checks that it is ready. If it is not, the
-session stops and says which item is missing.
+whose needs are all closed and that nobody has started, unless the maintainer
+names another. An issue is started when it has a branch or an open pull
+request.
+
+**`/ai-dev-process:start-issue [<n>]` is the way to start**: it takes an issue
+from the check to the handover. Before the first edit,
+`scripts/process/issue-ready.sh [<n>]` checks the definition of ready, the
+needs, and that nobody has started it; without a number it finds the next
+issue. The session itself judges items 2 and 3, which no script can. If
+something is missing, the session stops and says which item.
 
 A feature or bug is then planned, and nothing is built before the maintainer
 has approved the plan. The approved plan is the first commit on the branch, as
