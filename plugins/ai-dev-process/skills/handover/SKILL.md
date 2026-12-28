@@ -76,6 +76,12 @@ unknown until it exists, so the body file is named after the issue.
    what changes and why in one paragraph, `Closes #<issue>`, how it was
    verified (which tests, what was checked by hand), the definition of done
    with only the true items ticked, and what deserves a close look.
+   - An item that does not apply is written `- n/a: <item>`, without a box,
+     with the reason if it is not obvious. An empty box means it is open.
+   - Every criterion only the maintainer can check gets a line of its own under
+     *How it was verified*:
+     `<criterion>: _to be filled in by the maintainer_`. Say in the message that
+     it is there, and what to try.
 2. Hand over, in this order, to run in the project folder:
 
    ```bash
@@ -125,7 +131,8 @@ cd ..
 
 It switches to `main` and fast-forwards it, and deletes the branch locally
 and on the remote only where it is at the merged pull request's last commit.
-Whatever it keeps, it says why. It works under every merge method; `git branch -d` does not after a
+Whatever it keeps, it says why. It names the boxes and placeholders the
+merged pull request left open, with its link: fill them in there. It works under every merge method; `git branch -d` does not after a
 rebase or squash merge.
 
 ## Where a command is impossible

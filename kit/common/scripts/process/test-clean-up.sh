@@ -105,10 +105,12 @@ setup m
 branch app feat/1-merged closed "$MERGED"
 branch app feat/2-merged closed "$MERGED"
 branch data fix/5-merged closed "$MERGED"
+jq -c '. + {body: "- [ ] Played once"}' "$GH_STATE/data.pulls" > "$GH_STATE/tmp" && mv "$GH_STATE/tmp" "$GH_STATE/data.pulls"
 for issue in app.1 app.2 data.5; do echo '{"state": "closed", "milestone": {"title": "003 Export"}}' > "$GH_STATE/$issue"; done
 for repo in app data; do echo '[{"number": 3, "title": "003 Export", "state": "open", "open_issues": 0}]' > "$GH_STATE/$repo.milestones"; done
 out="$(run)"; code=$?
 check "succeeds" "0" "$code"
+check "names what a pull request left open" "1" "$(grep -c '^           \[ \] Played once$' <<<"$out")"
 check "gives one report" "1" "$(grep -c "milestone '003 Export'" <<<"$out")"
 check "the retro is due" "yes" "$(has "finished milestone '003 Export'")"
 check "asks for the milestones once per repository" "app data elsewhere" "$(tr '\n' ' ' < "$GH_STATE/milestone-calls" | sed 's/ $//')"

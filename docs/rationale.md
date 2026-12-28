@@ -122,6 +122,14 @@ cleanup runs after every merge, which is when a milestone empties. It only
 reports, because closing belongs to `close-iteration`, where the retro comes
 first. *Origin: dnd-ai-dungeon-master (#52).*
 
+**The cleanup names what a pull request left open.** Three pull requests were
+merged with the place for the maintainer's own result still empty; twice the
+try had happened and only the result was not written down. A criterion that
+needs a person is the one no check covers, and the merge is the last moment
+anyone looks. For the report to mean something, an empty box has to mean that
+something is open, so an item that does not apply has none. *Origin:
+dnd-ai-dungeon-master, iterations 002a and 002b (#53).*
+
 **A handover removes what it brought.** Files stayed because neither the
 script nor the message said to delete them: one script and its seven texts were
 still there fifteen days after it had run. What is left beside the repository

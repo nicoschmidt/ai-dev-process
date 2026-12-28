@@ -3,7 +3,8 @@
 #
 # What after-merge.sh (one branch) and clean-up.sh (the whole project) share:
 # when a branch may be deleted is decided here and nowhere else, and so is
-# what is said about the milestones of the merged issues. Sourced after
+# what is said about what the pull requests left open and about the milestones
+# of their issues. Sourced after
 # gh-issues.sh, not run on its own. update_main and clean_branch work in the
 # repository of the current directory, name the step that failed, and return
 # non-zero then.
@@ -24,11 +25,14 @@ update_main() {
 # clean_branch <owner/repo> <branch>: deletes the branch, locally and on the
 # remote, only where it is at the last commit of its merged pull request.
 # Whatever stays is named with the reason. Expects update_main to have run.
-# Sets MERGED_PR to the number of the merged pull request, or to nothing.
+# Sets MERGED_PR to the number of the merged pull request and MERGED_PULL to
+# what GitHub says about it, or both to nothing.
 MERGED_PR=""
+MERGED_PULL=""
 clean_branch() {
   local repo="$1" branch="$2" query prs pr head other local_sha remote remote_sha worktree ahead
   MERGED_PR=""
+  MERGED_PULL=""
   query="$(jq -rn --arg h "${repo%%/*}:$branch" '$h | @uri')"
   prs="$(gh api "repos/$repo/pulls?state=all&head=$query&per_page=100")" \
     || { echo "gh api pulls failed: could not ask GitHub whether $branch was merged" >&2; return 1; }
@@ -52,6 +56,7 @@ clean_branch() {
   fi
 
   MERGED_PR="$pr"
+  MERGED_PULL="$(jq 'map(select(.merged_at != null)) | sort_by(.merged_at) | last' <<<"$prs")"
 
   # The local branch
   if local_sha="$(git rev-parse -q --verify "refs/heads/$branch")"; then
@@ -83,6 +88,40 @@ clean_branch() {
   else
     echo "kept     $branch (remote): it has commits pull request #$pr did not merge"
   fi
+}
+
+# report_left_open: names what the text of the merged pull request left open:
+# boxes that are not ticked, and lines with the placeholder of workflow.md for
+# what only the maintainer can check. Nothing in a comment or a code block
+# counts. The pull request can still be edited, so its link is given.
+report_left_open() {
+  local open
+  open="$(jq -r '.body // ""' <<<"$MERGED_PULL" | awk '
+    function trimmed(s) { sub(/^[ \t]+/, "", s); sub(/[ \t]+$/, "", s); return s }
+    { sub(/\r$/, "") }
+    fence != "" { if (substr(trimmed($0), 1, 3) == fence) fence = ""; next }
+    {
+      line = $0; text = ""
+      while (line != "") {
+        if (comment) {
+          i = index(line, "-->"); if (!i) break
+          line = substr(line, i + 3); comment = 0
+        } else {
+          i = index(line, "<!--"); if (!i) { text = text line; break }
+          text = text substr(line, 1, i - 1); line = substr(line, i + 4); comment = 1
+        }
+      }
+      text = trimmed(text)
+      if (text ~ /^(```|~~~)/) { fence = substr(text, 1, 3); next }
+      item = text; sub(/^([-*+]|[0-9]+[.)])[ \t]+/, "", item)
+      if (item != text && item ~ /^\[ \]([ \t]|$)/) { print item; next }
+      plain = text; gsub(/`[^`]*`/, "", plain)      # a text about the placeholder is none
+      if (tolower(plain) ~ /_to be filled in by the maintainer_/) print item
+    }')" || { echo "unknown  the text of pull request #$MERGED_PR could not be read"; return 0; }
+  [ -n "$open" ] || return 0
+  echo "open     pull request #$MERGED_PR was merged with this left open; it can still be filled in:"
+  echo "         $(jq -r '.html_url // empty' <<<"$MERGED_PULL")"
+  sed 's/^/           /' <<<"$open"
 }
 
 # issue_of <branch>: the number of its issue, or nothing

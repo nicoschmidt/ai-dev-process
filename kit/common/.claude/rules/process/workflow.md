@@ -80,6 +80,12 @@ session stops and says which item is missing.
   from GitHub; never predict it.
 - One pull request per issue. The body references the issue (`Closes #n`) and
   fills in the template rather than restating the commits.
+- **What is open in a pull request can be seen in it.** A criterion only the
+  maintainer can check gets a line of its own,
+  `<criterion>: _to be filled in by the maintainer_`, with exactly these words
+  in every language. An unticked box means that something is open; an item
+  that does not apply is written `- n/a: <item>`, without a box. The cleanup
+  after the merge names both kinds that are still there.
 - A branch starts from `main` after the previous pull request is merged. One
   that had to start earlier is rebased onto `main` after that merge, and
   pushed with `--force-with-lease` if it was pushed already. That holds under
