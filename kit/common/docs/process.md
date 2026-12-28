@@ -15,7 +15,7 @@ fix, not a choice to make.
 | --- | --- |
 | Something came to mind, no time now | Capture it as an `idea` issue — see [Capture](#capture). Seconds, not minutes. |
 | The inbox is filling up | A refinement session: `/ai-dev-process:refine-backlog` |
-| Start something new | `/ai-dev-process:start-issue` in Claude Code takes the next ready issue, or `/ai-dev-process:start-issue 12` that one, and stops once, for you to approve the plan. No ready issue? Refine one: putting it in a milestone makes it ready. |
+| Start something new | `/ai-dev-process:start-issue` in Claude Code takes the next ready issue, or `/ai-dev-process:start-issue 12` that one, and has one planned stop, for you to approve the plan. It asks in between only when a wrong guess would be expensive. No ready issue? Refine one: putting it in a milestone makes it ready. |
 | Something matters more right now | Write it as an issue in the current milestone, or in a new milestone before it. It is never built without an issue. |
 | Work was prepared in a chat session | Read the local branch diff, push it, open the pull request. |
 | A pull request is open | Review it, tick the definition of done, merge. |

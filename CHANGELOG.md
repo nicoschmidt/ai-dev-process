@@ -119,7 +119,7 @@ Before 1.0.0 a MINOR may also break; the entry says so.
   and what a plan contained differed from session to session. (#56)
 
 - **`/ai-dev-process:start-issue [<n>]`** takes an issue from ready to handed
-  over with one stop, the approval of the plan: check, read, plan in plan mode,
+  over with one planned stop, the approval of the plan: check, read, plan in plan mode,
   commit the approved plan, build, validate, hand over. Without a number it
   takes the next issue. Why: the same sequence was typed out every time, and a
   forgotten step was noticed at the end or not at all. (#47)
@@ -137,6 +137,13 @@ Before 1.0.0 a MINOR may also break; the entry says so.
 - **The next issue is one that nobody has started** (`workflow.md`): an issue
   with a branch or an open pull request is passed over. Why: otherwise the one
   just handed over is the next again until it is merged. (#47)
+
+- **An assistant asks only when a wrong guess is expensive** (`quality.md`, ask
+  or decide). It replaces "when uncertain, ask rather than guess": what the
+  issue, the documents or the code answer is not asked, and what makes little
+  difference is decided and written into the plan, where the approval corrects
+  it. Why: every uncertainty as a question interrupts the maintainer for things
+  a sentence in the plan settles. (#47)
 
 - **A refinement in review is noted in the feature spec**, under *Changes after
   approval*, in the commit that makes it, instead of in a comment on the issue

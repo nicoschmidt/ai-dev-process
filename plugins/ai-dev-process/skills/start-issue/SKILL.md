@@ -6,9 +6,11 @@ argument-hint: "[issue-number]"
 
 # Start an issue
 
-From a ready issue to a pull request handed over, with **one stop: the approval
-of the plan**. The rules are in `.claude/rules/process/`: `workflow.md`,
-`documentation.md`, `feature-specs.md`, `quality.md` and `handover.md`.
+From a ready issue to a pull request handed over, with **one planned stop: the
+approval of the plan**. A question is the exception, and `quality.md` (ask or
+decide) says when there is one. The rules are in `.claude/rules/process/`:
+`workflow.md`, `documentation.md`, `feature-specs.md`, `quality.md` and
+`handover.md`.
 
 This runs in Claude Code. In a chat session, say so; if the issue turns out not
 to be ready, offer to refine it there (`refine-backlog`).
@@ -54,9 +56,12 @@ to be ready, offer to refine it there (`refine-backlog`).
    `docs/tech-stack.md`, the ADRs the issue names or the work affects, and
    earlier feature specs about the same part. Then the code. Name what was read.
    A document that disagrees with the code is raised now.
-5. **Ask what is still open**, in one round: scope, decisions, constraints. Do
-   not ask what the issue, a document or the code answers. If something looks
-   like an extension of the issue's goal, say so once.
+5. **Decide what is still open, or ask** (`quality.md`, ask or decide). The
+   normal case is a decision under *Decided while planning*, with its reason:
+   reading a sentence there costs the maintainer less than a question. Ask, in
+   one round, only when the plan would be a different one depending on the
+   answer. If something looks like an extension of the issue's goal, say so
+   once.
 
 ## The plan
 
@@ -89,9 +94,9 @@ to be ready, offer to refine it there (`refine-backlog`).
    Read the copy, and build what *it* says. Commit it before anything else.
 8. **Build one task group after the other**, each with its tests and the
    documents it changes, each as a commit. Where the work departs from the plan,
-   the same commit adds a dated line under *Changes after approval*. A
-   departure that changes what the maintainer approved, in scope or in a
-   decision, is asked first.
+   the same commit adds a dated line under *Changes after approval*. Ask only
+   when it changes what the maintainer approved, the scope or a decision, and
+   first finish what does not depend on the answer.
 9. **Validate** as the plan says: every criterion with its test, the full test
    suite, `bash scripts/process/check-docs.sh`, the same with `--changed`, the
    line in `docs/changelog.md`, and the definition of done with the additions in
