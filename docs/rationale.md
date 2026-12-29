@@ -274,6 +274,29 @@ one file less to hand over.
 into the index then, and finds a document that contradicts the issue before
 the code is written instead of after.
 
+**A pull request also names the documents that did not change.** One that was
+forgotten and one that still holds look the same in a diff. The script can list
+the candidates by path, but whether a text is still true takes reading it. The
+reason beside each name shows the reader that somebody did, and the section in
+the template shows it when nobody has. *Origin: the maintainer, 2026-12-28
+(#49).*
+
+**An accepted ADR changes every document that says otherwise, in its commit.**
+Only the architecture was named, so a choice of technology left the tech stack
+saying the old thing, and the options not taken were in the ADR alone. A
+document that becomes true only with the code waits for it, because the
+documents say what holds now. *Origin: the maintainer, 2026-12-28 (#49).*
+
+**Sorting the documents is an issue of its own, in no milestone.** An adoption
+or upgrade promises no change in behaviour and is read as such; splitting a
+specification in the same pull request would hide both. The index alone already
+makes everything findable, so sorting is not urgent, and when it is worth an
+iteration's time is the maintainer's to say. The roadmap is the exception and
+moves at once, because the next iteration is planned from it. Tried on copies of
+two projects: a specification of 15,000 words is cited by section number from
+four repositories, so it stays whole, and a plan that moves leaves links behind.
+*Origin: compliance-traceability and dnd-ai-dungeon-master (#49).*
+
 ## Iterations
 
 **An iteration is a milestone.** It used to be an option in a board field,
