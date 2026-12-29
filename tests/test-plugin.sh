@@ -73,6 +73,25 @@ for path in list(root.glob("**/*.md")) + list(root.glob("kit/**/*.md")):
 missing = sorted(mentioned - names)
 check("no reference to a missing skill", not missing, ", ".join(missing))
 
+print("the table in process.md and the skills")
+# The table that has a column "Type": what to type at each step, and where.
+rows, column = [], None
+for line in (root / "kit/common/docs/process.md").read_text().splitlines():
+    cells = [c.strip() for c in line.strip().strip("|").split("|")] if line.startswith("|") else None
+    if cells is None:
+        column = None
+    elif "Type" in cells and "Where" in cells:
+        column = (cells.index("Type"), cells.index("Where"), len(cells))
+    elif column and not set(line) <= set("|- :"):
+        rows.append((cells, column))
+check("process.md has the table of the steps", len(rows) > 0)
+broken = [c[0] for c, (_, where, n) in rows if len(c) != n or not c[where]]
+check("every row says where", not broken, ", ".join(broken))
+typed = [s for c, (typ, _, n) in rows if len(c) == n for s in re.findall(r"/ai-dev-process:([a-z-]+)", c[typ])]
+check("every skill has a row", names <= set(typed), ", ".join(sorted(names - set(typed))))
+check("every row names a skill that exists", set(typed) <= names, ", ".join(sorted(set(typed) - names)))
+check("no skill has two rows", len(typed) == len(set(typed)), ", ".join(sorted({s for s in typed if typed.count(s) > 1})))
+
 print("managed files")
 rules = sorted((root / "kit/common/.claude/rules/process").glob("*.md"))
 check("there are rules", len(rules) > 0)
