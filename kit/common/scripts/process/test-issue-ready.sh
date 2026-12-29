@@ -58,7 +58,7 @@ REPO="$WORK/project/app"
 git init -q -b main "$REPO"
 git -C "$REPO" remote add origin https://github.com/o/app.git
 mkdir -p "$REPO/scripts/process"
-cp "$HERE/issue-ready.sh" "$HERE/gh-issues.sh" "$HERE/merged-branch.sh" "$REPO/scripts/process/"
+cp "$HERE/issue-ready.sh" "$HERE/gh-issues.sh" "$HERE/merged-branch.sh" "$HERE/issue-state.sh" "$REPO/scripts/process/"
 printf 'home_repo=o/home\nmember_repos=o/app\n' > "$REPO/.ai-dev-process.conf"
 git -C "$REPO" add -A; git -C "$REPO" commit -q -m init
 run() { out="$(cd "$REPO" && bash scripts/process/issue-ready.sh "$@" 2>&1)"; code=$?; }
@@ -167,6 +167,8 @@ run; fails "one that is not ready is not passed over" 'needs: it has no `Needs:`
 issue 42 $'Docs: none\nNeeds: #9' | jq -s . | put repos/o/app/issues/of-3
 run; fails "all of them wait" "every open issue of '003 Export' in o/app is started or waits for another"
 echo '[]' | put repos/o/app/issues/of-3
+run; fails "a milestone without any issue" "'003 Export' has no issue yet: /ai-dev-process:plan-iteration"
+echo '[{"number": 2, "title": "003 Export", "state": "open", "open_issues": 0, "closed_issues": 4}]' | put repos/o/home/milestones
 run; fails "none is left anywhere" "'003 Export' has no open issue left in any repository; its retro is due: /ai-dev-process:close-iteration"
 echo '[{"number": 2, "title": "002b Import", "state": "open", "open_issues": 1}]' | put repos/o/home/milestones
 issue 3 "$GOOD" | jq -s . | put repos/o/home/issues/of-2
