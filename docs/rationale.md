@@ -64,6 +64,18 @@ for, or what would make it the wrong plan. The three conditions are there so
 that the session can tell, instead of asking whenever it feels unsure. *Origin:
 the maintainer, reviewing #47.*
 
+**The state of the project is gathered by a script, and ends in one next
+step.** Asked where the project stands, a session read what it happened to
+read, repository by repository, with commands that partly fail in the cloud. In
+a project of several repositories nothing showed the iteration as a whole. The
+script asks the same questions every time, and prints nothing when one of them
+fails, because half a status looks like a whole one. It shares its judgement of
+an issue with the check before starting one, so the two cannot disagree. What to
+do next is left to the session, by a fixed order: what is nearly finished before
+what is new, since a pull request waiting for review holds up more than an issue
+not begun. One step and not a list, because choosing from a list is the work the
+question was meant to save. *Origin: the maintainer (#48); spike #42.*
+
 **The next issue is one nobody has started.** Between the handover and the
 merge the issue just finished is still open and has the lowest number, so the
 rule by number alone named it again. *Origin: #47.*

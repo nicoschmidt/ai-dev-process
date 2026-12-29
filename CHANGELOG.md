@@ -132,11 +132,23 @@ Before 1.0.0 a MINOR may also break; the entry says so.
   over. **On upgrade**, an issue refined before 0.5.0 has no `Docs:` line and
   does not pass; the skill proposes the line. *From schulplaner* (#14, #47).
 
+- **`/ai-dev-process:project-status`** says where the project stands, what is
+  left, and suggests one next step with its command. It is the way to start a
+  session or to come back after a break. `scripts/process/project-status.sh`
+  gathers the facts from every repository over `gh api`: the current iteration
+  with what holds up each open issue, later milestones and the roadmap, pull
+  requests and branches, the inbox, and signals such as a retro that is due.
+  Both only read. Why: a session answered from whatever it happened to read, and
+  nothing showed an iteration across repositories. (#48)
+
 ### Changed
 
 - **The next issue is one that nobody has started** (`workflow.md`): an issue
   with a branch or an open pull request is passed over. Why: otherwise the one
   just handed over is the next again until it is merged. (#47)
+
+- **`plan-iteration` no longer answers "what's next"**; `project-status` does,
+  and leads to it when an iteration has to be planned. (#48)
 
 - **An assistant asks only when a wrong guess is expensive** (`quality.md`, ask
   or decide). It replaces "when uncertain, ask rather than guess": what the

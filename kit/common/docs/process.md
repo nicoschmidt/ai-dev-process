@@ -13,6 +13,7 @@ fix, not a choice to make.
 
 | What the maintainer wants | What to do next |
 | --- | --- |
+| Come back after a break, or start a session | `/ai-dev-process:project-status`: where the project stands, what is left, and one suggested next step. Without Claude: `bash scripts/process/project-status.sh` |
 | Something came to mind, no time now | Capture it as an `idea` issue — see [Capture](#capture). Seconds, not minutes. |
 | The inbox is filling up | A refinement session: `/ai-dev-process:refine-backlog` |
 | Start something new | `/ai-dev-process:start-issue` in Claude Code takes the next ready issue, or `/ai-dev-process:start-issue 12` that one, and has one planned stop, for you to approve the plan. It asks in between only when a wrong guess would be expensive. No ready issue? Refine one: putting it in a milestone makes it ready. |
@@ -25,7 +26,6 @@ fix, not a choice to make.
 | An iteration goal is reached, or its milestone is empty | Move what is open, close the milestone, retro: `/ai-dev-process:close-iteration` |
 | Something feels too big | Cut it into issues that each fit one pull request, before it enters a milestone. |
 | The process itself gets in the way | Capture a `process` idea. The retro will find it. |
-| Lost the thread | Open the current milestone: its open issues with a linked pull request are in review, the rest are still to do. |
 
 ## Capture
 

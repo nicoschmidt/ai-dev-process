@@ -1,6 +1,6 @@
 ---
 name: plan-iteration
-description: Plan the next iteration from the first section of the roadmap that has no milestone - a small milestone with a one-sentence goal that meets the project's done criterion, in every repository with issues in it, and the ready issues in it - and hand it over as one script. Use for "nächste Iteration planen", "plan iteration", "what's next", or when the previous retro is written.
+description: Plan the next iteration from the first section of the roadmap that has no milestone - a small milestone with a one-sentence goal that meets the project's done criterion, in every repository with issues in it, and the ready issues in it - and hand it over as one script. Use for "nächste Iteration planen", "plan iteration", or when the previous retro is written.
 ---
 
 # Plan an iteration
