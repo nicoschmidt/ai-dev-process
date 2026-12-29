@@ -14,8 +14,9 @@ FAILURES=0
 unset GH_REPO
 export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t
 
-# The stand-in: an issue of o/code is the files o_code.issue (number|title) and
-# o_code.body under $GH_STATE. Each repository counts from a number of its own.
+# The stand-in: the issues of o/code are the lines of o_code.issue
+# (number|title|milestone) under $GH_STATE; the text of the first is o_code.body,
+# that of a later one o_code.body.<number>. Each repository counts from a number of its own.
 mkdir -p "$WORK/bin"
 cat > "$WORK/bin/gh" <<'STANDIN'
 #!/usr/bin/env bash
@@ -38,11 +39,13 @@ fi
 case "$1 $2" in
   "issue list")
     if [ -f "$f.issue" ]; then
-      jq -R --arg r "$GH_REPO" 'split("|") | [{number: (.[0] | tonumber), title: .[1], url: "https://github.com/\($r)/issues/\(.[0])"}]' "$f.issue"
+      jq -Rn --arg r "$GH_REPO" '[inputs | split("|") | {number: (.[0] | tonumber), title: .[1], url: "https://github.com/\($r)/issues/\(.[0])"}]' "$f.issue"
     else echo '[]'; fi ;;
   "issue create")
     n="$(cat "$f.next")"
-    echo "$n|$(argval --title "$@")" > "$f.issue"; argval --body "$@" > "$f.body"
+    if [ -f "$f.issue" ]; then body="$f.body.$n"; else body="$f.body"; fi
+    echo "$n|$(argval --title "$@")|$(argval --milestone "$@")" >> "$f.issue"; argval --body "$@" > "$body"
+    echo "$((n + 1))" > "$f.next"
     echo "https://github.com/$GH_REPO/issues/$n" ;;
   "issue edit") ;;
   "pr list") if [ -f "$f.pr" ]; then echo 40; fi ;;
@@ -127,6 +130,19 @@ check "the second run created no second issue" "3" "$(calls 'issue create')"
 check "the second run wrote no links" "3" "$(wc -l < "$GH_STATE/linked" | tr -d ' ')"
 check "the second run opened only the missing pull requests" "1 2 1" \
   "$(for r in home code data; do grep -c "^pr create|o/$r|" "$GH_STATE/calls"; done | tr '\n' ' ' | sed 's/ $//')"
+check "removes the script and its files" "0" "$(files)"
+
+echo "documents to sort in one of two repositories"
+setup sorting 17:home 5:code
+echo "Sort these." > "$PROJECT/issue-documents-code-body.md"
+out="$(GH_FAIL="pr create o/code" run)"
+check "not before the pull requests exist" "2 4" "$(calls 'issue create') $(files)"
+out="$(run)"; code=$?
+check "succeeds" "0" "$code"
+[ "$code" -eq 0 ] || echo "$out"
+check "one issue there, in no milestone" "5|chore: upgrade ai-dev-process to $VERSION|004 Session journal 6|docs: sort the documents| " "$(tr '\n' ' ' < "$GH_STATE/o_code.issue")"
+check "with the drafted body" "Sort these." "$(cat "$GH_STATE/o_code.body.6")"
+check "and none in the other" "1" "$(wc -l < "$GH_STATE/o_home.issue" | tr -d ' ')"
 check "removes the script and its files" "0" "$(files)"
 
 echo "one repository"
