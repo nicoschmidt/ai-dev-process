@@ -20,7 +20,8 @@ Two kinds of session work in this repository, with different capabilities.
   existing code, "how exactly, here". Output is a feature spec
   (`feature-specs.md`), a branch, commits and a pull request body.
 - Rule of thumb: if answering the question requires reading the codebase, it
-  belongs in Claude Code.
+  belongs in Claude Code. The table at the top of `docs/process.md` applies this
+  to each step and names its skill.
 - Work prepared in a chat session is handed over as a local branch. A local
   commit is not delivered until the maintainer pushes it.
 

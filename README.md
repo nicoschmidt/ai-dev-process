@@ -28,7 +28,7 @@ kit/                      copied on every install; managed, never edited in a pr
     .githooks/pre-commit    refuses commits on main
     .github/ISSUE_TEMPLATE/ idea, feature, bug, spike
     scripts/process/        issue and milestone helpers, the check whether an issue may start, the status of the project, cleanup after a merge and of the whole project, idea capture, labels, managed-file and document checks, their tests
-    docs/process.md         the walkthrough
+    docs/process.md         the process on one page, with a chart and which skill to use where, then in detail
     docs/feature-specs/     the template of a feature spec
   home/                   the home repository (or the single one): ADR and iteration templates
 templates/                copied once, where the repository has no such file; project-owned afterwards
@@ -46,6 +46,8 @@ tests/                    installer and plugin structure tests
 
 ## Use it
 
+- **See the process on one page**: [a chart and a table](kit/common/docs/process.md#the-process-on-one-page)
+  of the steps, what to type, and where.
 - **Install the plugin** once: claude.ai → *Customize → Plugins → Add → Add
   marketplace* → `nicoschmidt/ai-dev-process`, then add **ai-dev-process** and
   turn on *Sync automatically*. It reaches Claude Code through the account.
