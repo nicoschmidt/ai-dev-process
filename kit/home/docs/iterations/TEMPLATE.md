@@ -15,10 +15,6 @@ Milestone: <link to the milestone, in every repository that had one>
 <What shipped against the goal, and whether it meets the done criterion in
 CLAUDE.md. What was added while it ran, and why.>
 
-## Moved on
-
-- #<n> — <title>: <to which milestone, or back to refinement, and why>
-
 ## Process learnings
 
 <!-- Inputs: issues labelled `process` since the start, the milestone's issues
@@ -28,3 +24,14 @@ CLAUDE.md. What was added while it ran, and why.>
      [generic] → the process repository: transfer the issue, or draft one -->
 
 - [project|generic] <learning> — <what follows from it: issue #n>
+
+## Re-planning
+
+<!-- Whether docs/roadmap.md still holds: goals, order, the MVP mark, the vision.
+     One line per coming iteration that changed, or "Nothing changes", and why. -->
+
+- <NNN short goal>: <changed, dropped or new> — <why>
+
+## Moved on
+
+- #<n> — <title>: <to which milestone, to none, or closed, and why>
