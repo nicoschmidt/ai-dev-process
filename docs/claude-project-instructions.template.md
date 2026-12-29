@@ -70,4 +70,5 @@ The files above are the full and binding version.
 - **Claude Code in a repository:** implementation against existing code.
 
 Rule of thumb: if answering the question requires reading the codebase, it
-belongs in Claude Code.
+belongs in Claude Code. Which skill to use at each step, and in which of the two,
+is the table at the top of `docs/process.md`.

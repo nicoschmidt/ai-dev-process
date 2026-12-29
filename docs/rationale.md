@@ -86,6 +86,15 @@ what is new, since a pull request waiting for review holds up more than an issue
 not begun. One step and not a list, because choosing from a list is the work the
 question was meant to save. *Origin: the maintainer (#48); spike #42.*
 
+**The process starts with one page.** Whoever comes back after days asks where
+they are and what to type. The walkthrough answered in sections, in no order that
+showed the whole, and did not say which steps are done in chat and which in Claude
+Code; that was in the rules, the skills and the maintainer's memory. A chart
+answers the first question, a table the second. A test compares the table with the
+plugin's skills, both ways and without an exception, because a page like this is
+right on the day it is written and wrong after the next skill. *Origin: the
+maintainer (#59).*
+
 **The next issue is one nobody has started.** Between the handover and the
 merge the issue just finished is still open and has the lowest number, so the
 rule by number alone named it again. *Origin: #47.*

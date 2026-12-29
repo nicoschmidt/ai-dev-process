@@ -149,6 +149,14 @@ Before 1.0.0 a MINOR may also break; the entry says so.
   that `start-issue` stops at gets what is missing. Why: refining was a step in a
   session about the whole inbox, so a single idea was put off. (#57)
 
+- **`docs/process.md` starts with the process on one page**: a flow chart with the
+  maintainer's four decisions marked, and a table with one row per step that says
+  what to type, where, in chat or in Claude Code, and what comes out. The sections
+  below are shorter. `environments.md` and the claude.ai project instructions point
+  to the table. **On upgrade**, copy that sentence, the last one of the template,
+  into the project's instructions. Why: which skill helps at which step, and where,
+  was spread over the rules, the skills and the maintainer's memory. (#59)
+
 - **A pull request says what happened to the documents**: a new section
   *Documents* in the template names each one that changed, and each one
   `check-docs.sh --changed` lists that still holds, with the reason. `handover`
