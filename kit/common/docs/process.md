@@ -15,8 +15,9 @@ fix, not a choice to make.
 | --- | --- |
 | Come back after a break, or start a session | `/ai-dev-process:project-status`: where the project stands, what is left, and one suggested next step. Without Claude: `bash scripts/process/project-status.sh` |
 | Something came to mind, no time now | Capture it as an `idea` issue — see [Capture](#capture). Seconds, not minutes. |
+| One idea should become work | `/ai-dev-process:plan-issue 8` asks what is open, writes the issue, and hands over one command that updates it. Without a number it lists the ideas. |
 | The inbox is filling up | A refinement session: `/ai-dev-process:refine-backlog` |
-| Start something new | `/ai-dev-process:start-issue` in Claude Code takes the next ready issue, or `/ai-dev-process:start-issue 12` that one, and has one planned stop, for you to approve the plan. It asks in between only when a wrong guess would be expensive. No ready issue? Refine one: putting it in a milestone makes it ready. |
+| Start something new | `/ai-dev-process:start-issue` in Claude Code takes the next ready issue, or `/ai-dev-process:start-issue 12` that one, and has one planned stop, for you to approve the plan. It asks in between only when a wrong guess would be expensive. No ready issue? Work one out with `/ai-dev-process:plan-issue`: putting it in a milestone makes it ready. |
 | Something matters more right now | Write it as an issue in the current milestone, or in a new milestone before it. It is never built without an issue. |
 | Work was prepared in a chat session | Read the local branch diff, push it, open the pull request. |
 | A pull request is open | Review it, tick the definition of done, merge. |
@@ -47,7 +48,12 @@ repository with the `process` label until the retro decides whether they are
 
 ## Refinement
 
-A refinement session empties the inbox. For each open `idea` issue:
+One idea is worked out with `/ai-dev-process:plan-issue <n>`, whenever you want it:
+the assistant reads it with the documents it touches, asks what only you can
+answer, shows the finished text, and hands over one script.
+
+A refinement session, `/ai-dev-process:refine-backlog`, empties the inbox. For
+each open `idea` issue:
 
 - **close** it as not planned, with one line why — most ideas deserve this,
   and that is fine
@@ -79,8 +85,8 @@ a command, is a defect — say so.
 
 ## The standard cycle
 
-1. **Issue.** From refinement, or written directly from a template: feature,
-   bug or spike.
+1. **Issue.** From `/ai-dev-process:plan-issue`, a refinement session, or written
+   directly from a template: feature, bug or spike.
    → *Handed over:* the body and a block that creates the issue with its label
    and milestone.
 2. **Ready.** It is in a milestone, with a `type:` label and no `idea`. → *The

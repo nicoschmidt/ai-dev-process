@@ -7,7 +7,7 @@ description: Capture an idea, wish or process observation as a GitHub issue labe
 
 Capture is cheap on purpose. An idea noticed in passing is worth seconds now
 and is gone by the next session. Refinement is a separate step
-(`refine-backlog`); do not start it here.
+(`plan-issue` for one idea, `refine-backlog` for all); do not start it here.
 
 ## Steps
 

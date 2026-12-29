@@ -1,11 +1,12 @@
 ---
 name: refine-backlog
-description: Run a refinement session that empties the idea inbox - close, merge, transfer or refine each open issue labelled idea until it meets the definition of ready, with every outcome handed over as one script. Use for "refinement", "Backlog aufräumen", "ideas durchgehen", or when ideas have piled up.
+description: Run a refinement session that goes through all open ideas and empties the inbox - close, merge, transfer or refine each open issue labelled idea until it meets the definition of ready, with every outcome handed over as one script. Use for "refinement", "Backlog aufräumen", "ideas durchgehen", or when ideas have piled up. Not for working out a single idea (plan-issue).
 ---
 
 # Refinement session
 
-Turns `idea` issues into ready work, or closes them. The rules are in
+Turns every `idea` issue into ready work, or closes it. For one idea there is
+`plan-issue`. The rules are in
 `.claude/rules/process/workflow.md` (definition of ready) and `handover.md`;
 where this skill and a rule disagree, the rule wins.
 
@@ -41,24 +42,14 @@ reason — and let the maintainer decide, row by row or all at once:
 
 ## 3. Refine
 
-For each idea to refine, write the body to the matching template — feature,
-bug or spike, the headings exactly as the issue forms render them
-(`### What and for whom`, `### Acceptance criteria`, …). Then check it
-against the definition of ready:
+Each idea to refine is worked out as in `plan-issue`: its steps 2 and 4 to 6,
+reading, asking, writing and checking. What differs in a session about several:
 
-- acceptance criteria are checkable statements ("the export contains one row per
-  entry, with a header"), not intentions ("make exporting better")
-- small enough for one pull request; if it is larger, cut it into several
-  issues now and refine those instead
-- what it needs is named, issues and ADRs (`Needs: #12, ADR-0003`), or
-  "none"; if an ADR is missing, the first issue is the ADR
-- the documents it changes are named from the index `docs/README.md`, with a
-  line each (`Docs: runtime.md — the turn can be cancelled`), or `Docs: none`
-- the milestone is chosen: the current one, a later one, or none yet. Without
-  a milestone the issue is refined but not ready, and that is fine
-
-Ask about anything you would otherwise have to guess. A wrong acceptance
-criterion costs more than a question.
+- The questions about all of them come together, in as few rounds as possible,
+  each naming its idea.
+- The bodies and milestones go into the one script below, not one per idea.
+- An idea that needs more than its share of the session is left in the inbox, for
+  `/ai-dev-process:plan-issue <n>` on another day.
 
 ## 4. Hand over one script
 

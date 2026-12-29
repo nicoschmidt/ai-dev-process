@@ -43,7 +43,9 @@ session. So capturing it is cheap and refining it is a separate step.
 
 ## Definition of ready
 
-Refinement turns an idea into work, or closes it. An issue is ready when:
+Refinement turns an idea into work, or closes it:
+`/ai-dev-process:plan-issue <n>` works out one, `/ai-dev-process:refine-backlog`
+goes through all of them. An issue is ready when:
 
 1. it uses one of the templates — feature, bug or spike — and carries the
    matching `type:` label instead of `idea`
