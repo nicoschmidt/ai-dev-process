@@ -159,6 +159,17 @@ Before 1.0.0 a MINOR may also break; the entry says so.
 
 ### Changed
 
+- **An iteration ends with a retro and a look at the roadmap** (`iterations.md`).
+  `close-iteration` has a new step after the learnings, *re-planning*: whether
+  each coming goal, the order and the MVP mark are still right, as a table the
+  maintainer decides. Only then does each open issue go to the milestone whose goal
+  it serves, to none, or is closed. The retro template has a section *Re-planning*,
+  and `iteration-evidence.sh` also lists the ideas captured since the start.
+  `plan-iteration` no longer asks the same question again. An iteration that has a
+  milestone keeps its number; a new one in between gets a letter. Why: the plan
+  ahead was never looked at again, and the next milestone was where leftovers
+  went. *From dnd-ai-dungeon-master* (#58).
+
 - **`refine-backlog` goes through all ideas and follows `plan-issue` for each it
   refines**, so the steps are written down once. `start-issue`, `project-status`,
   `workflow.md` and `docs/process.md` name `plan-issue` where one issue is meant.
