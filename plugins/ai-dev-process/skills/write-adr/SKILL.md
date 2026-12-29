@@ -34,16 +34,25 @@ maintainer in one sentence; do not write an ADR nobody needs.
      the room.
    - **Consequences**: what becomes easy, what becomes hard, what we are now
      committed to, and **the signal that should make us revisit it**.
+     Name **the documents it affects**, from the index `docs/README.md` here
+     and in every member it shapes (`documentation.md`), and what changes in each.
    - **Follow-up**: the issues and ADRs this creates.
 4. **Status `proposed`** while the maintainer considers it. Chat is the place
    to argue the options; the file records the outcome.
-5. **Accepting** happens in the same pull request, on the maintainer's word:
-   status `accepted`, the index row in `docs/adr/README.md`, and the derived
-   `docs/architecture.md` — one commit.
+5. **Accepting** happens in the same pull request, on the maintainer's word, in
+   one commit:
+   - status `accepted`, and the index row in `docs/adr/README.md`
+   - the derived `docs/architecture.md`
+   - for a choice of technology, `docs/tech-stack.md`: what is used now, and each
+     option not taken under *What We Are Not Using*, with its reason and the ADR
+   - every other document that says something else than the decision
 6. **Follow-ups become issues** before the pull request is merged, each in
-   the repository it changes: hand them over in one script (`handover`).
+   the repository it changes: hand them over in one script (`handover`). A
+   document that becomes true only with the code is not changed now; it goes into
+   the `Docs:` line of the issue that builds it.
 7. **Members**: where the decision shapes a member repository, a follow-up
-   there updates its `docs/architecture.md` — in its own words, standing on
+   there updates its `docs/architecture.md`, and its `docs/tech-stack.md` for a
+   choice of technology — in its own words, standing on
    its own, without quoting private reasoning into a public repository.
 
 ## Changing a decision
