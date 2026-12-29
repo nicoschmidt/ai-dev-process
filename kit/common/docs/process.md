@@ -2,31 +2,80 @@
 
 # Process
 
-How work moves through this project, written for the maintainer.
+How work moves through this project, written for the maintainer: first the whole
+on one page, then the details.
 
 The rules are in `.claude/rules/process/` and in `CLAUDE.md`, and they are
-binding. This document is the walkthrough: what to do next, and where to
-click. **Where the two disagree, the rules win** — and that is a defect to
-fix, not a choice to make.
+binding. **Where this document and the rules disagree, the rules win** — and
+that is a defect to fix, not a choice to make.
 
-## Where am I?
+## The process on one page
+
+```mermaid
+%%{init: {"flowchart": {"rankSpacing": 28, "nodeSpacing": 30, "wrappingWidth": 280}}}%%
+flowchart TD
+  idea["Capture an idea"] --> refine["Work out the issue"]
+  refine -. "hard to reverse" .-> adr["Write the ADR first"]
+  adr -.-> iteration
+  refine --> iteration["Plan the iteration"]
+  iteration --> ready{{"Issue ready?"}}
+  ready -- "not yet" --> refine
+  ready -- "yes: it is in the milestone" --> start["Start the issue: read, plan"]
+  start --> plan{{"Plan approved?"}}
+  plan -- no --> start
+  plan -- yes --> build["Build, test, hand over"]
+  build --> review{{"Review and merge?"}}
+  review -- correction --> build
+  review -- merged --> clean["Clean up"]
+  clean --> goal{"Goal reached?"}
+  goal -- "no: next issue" --> ready
+  goal -- yes --> retro["Close the iteration: retro"]
+  retro --> roadmap{{"Roadmap still right?"}}
+  roadmap -- "keep or change it" --> iteration
+  classDef gate stroke-width:4px
+  class ready,plan,review,roadmap gate
+```
+
+The four boxes with a thick border are the maintainer's decisions; nothing goes
+on without them. In between, the assistant works and hands over.
+
+**What to type, and where.** *Chat* is a claude.ai or Cowork session with the
+repository attached; what each kind of session can do is in
+`.claude/rules/process/environments.md`. Where both work, the better place comes
+first, with the reason. A skill also starts when you say in your own words what
+you want, except `clean-up`.
+
+| Step | What happens | Type | Where | Result |
+| --- | --- | --- | --- | --- |
+| Come back to the project | where it stands, what is left | `/ai-dev-process:project-status` | Claude Code, or chat: it runs a script | one suggested next step |
+| Capture an idea | a title, in seconds | `/ai-dev-process:capture-idea` | either, wherever it comes to mind | an `idea` issue |
+| Work out one issue | what is wanted, and what is out | `/ai-dev-process:plan-issue 8` | chat, or Claude Code: it is about what and why | a ready issue |
+| Go through all ideas | close, merge, move or work out each | `/ai-dev-process:refine-backlog` | chat, or Claude Code: the same reason | an empty inbox |
+| Decide something hard to reverse | the options, the decision, before the code | `/ai-dev-process:write-adr` | chat, or Claude Code: options are argued there | an accepted ADR |
+| Plan the iteration | the goal from the roadmap, the issues it needs | `/ai-dev-process:plan-iteration` | chat, or Claude Code: goals are what and why | a milestone |
+| Start an issue | check, plan, build, test, documents | `/ai-dev-process:start-issue 12` | Claude Code only: it works on the code | a branch with its feature spec, and the pull request handed over |
+| Hand over other work | the text and the command, ready to run | `/ai-dev-process:handover` | where the work was done, mostly Claude Code | an issue or a pull request |
+| Review and merge | the maintainer alone | — | GitHub | the change on `main` |
+| Clean up | merged branches, files handed over | `/ai-dev-process:clean-up` | Claude Code: it deletes on this machine | nothing left over |
+| Close the iteration | the retro, then whether the roadmap still holds | `/ai-dev-process:close-iteration` | chat, or Claude Code: it is about goals | the retro, the roadmap, a closed milestone |
+| Pass on a learning | what another project would hit too | `/ai-dev-process:upstream-learning` | either, mostly out of a retro | an issue in the process repository |
+| Adopt or upgrade the process | install a release in every repository | `/ai-dev-process:adopt-process` | Claude Code, or chat: it compares and runs scripts | a pull request in each repository |
+
+Without a number, `plan-issue` lists the open ideas and `start-issue` takes the
+next ready issue. Without Claude, `bash scripts/process/project-status.sh` says
+where the project stands.
+
+## Not a step of the chart
 
 | What the maintainer wants | What to do next |
 | --- | --- |
-| Come back after a break, or start a session | `/ai-dev-process:project-status`: where the project stands, what is left, and one suggested next step. Without Claude: `bash scripts/process/project-status.sh` |
-| Something came to mind, no time now | Capture it as an `idea` issue — see [Capture](#capture). Seconds, not minutes. |
-| One idea should become work | `/ai-dev-process:plan-issue 8` asks what is open, writes the issue, and hands over one command that updates it. Without a number it lists the ideas. |
-| The inbox is filling up | A refinement session: `/ai-dev-process:refine-backlog` |
-| Start something new | `/ai-dev-process:start-issue` in Claude Code takes the next ready issue, or `/ai-dev-process:start-issue 12` that one, and has one planned stop, for you to approve the plan. It asks in between only when a wrong guess would be expensive. No ready issue? Work one out with `/ai-dev-process:plan-issue`: putting it in a milestone makes it ready. |
 | Something matters more right now | Write it as an issue in the current milestone, or in a new milestone before it. It is never built without an issue. |
 | Work was prepared in a chat session | Read the local branch diff, push it, open the pull request. |
-| A pull request is open | Review it, tick the definition of done, merge. |
-| A pull request was merged | `/ai-dev-process:clean-up` in Claude Code, or the block in step 8 below. |
-| A decision that is hard to reverse | Write the ADR **before** the code: `/ai-dev-process:write-adr` |
-| What comes after this iteration? | `docs/roadmap.md`: the goals of the coming iterations, in order. To plan the first one: `/ai-dev-process:plan-iteration` |
-| An iteration goal is reached, or its milestone is empty | `/ai-dev-process:close-iteration`: the retro, then a look at whether the roadmap still holds, which you decide. After that what is open moves and the milestone is closed. |
 | Something feels too big | Cut it into issues that each fit one pull request, before it enters a milestone. |
 | The process itself gets in the way | Capture a `process` idea. The retro will find it. |
+
+For a branch that is behind, a commit on `main` and the like, see
+[When something goes wrong](#when-something-goes-wrong).
 
 ## Capture
 
@@ -48,12 +97,9 @@ repository with the `process` label until the retro decides whether they are
 
 ## Refinement
 
-One idea is worked out with `/ai-dev-process:plan-issue <n>`, whenever you want it:
-the assistant reads it with the documents it touches, asks what only you can
-answer, shows the finished text, and hands over one script.
-
-A refinement session, `/ai-dev-process:refine-backlog`, empties the inbox. For
-each open `idea` issue:
+`plan-issue` reads one idea with the documents it touches, asks what only you can
+answer, shows the finished text, and hands over one script. `refine-backlog` goes
+through the whole inbox. For each open `idea` issue, one outcome:
 
 - **close** it as not planned, with one line why — most ideas deserve this,
   and that is fine
@@ -63,8 +109,7 @@ each open `idea` issue:
   it needs, and a milestone — until it meets the definition of ready in
   `.claude/rules/process/workflow.md`
 
-Every outcome is handed over as one block to paste. Putting an issue in a
-milestone is the decision that it is ready.
+Putting an issue in a milestone is the decision that it is ready.
 
 ## What the maintainer gets handed, and what they do
 
@@ -76,47 +121,43 @@ hand.
 
 Drafted bodies live beside the repository, in the project folder
 (`pr-<n>-body.md`, `create-*.sh`), and are never committed. Every command
-handed over runs in the project folder and names no absolute path. The tooling they use lives under
-`scripts/process/`.
+handed over runs in the project folder and names no absolute path. The tooling
+they use lives under `scripts/process/`.
 
 So the maintainer's part is: read it, judge it, paste it. A command with a
 placeholder still in it, or a step that arrives as an instruction rather than
 a command, is a defect — say so.
 
-## The standard cycle
+## One issue, from ready to merged
 
-1. **Issue.** From `/ai-dev-process:plan-issue`, a refinement session, or written
-   directly from a template: feature, bug or spike.
-   → *Handed over:* the body and a block that creates the issue with its label
-   and milestone.
+1. **Issue.** From refinement, or written directly from a template: feature, bug or
+   spike. → *Handed over:* the body and a block that creates the issue with its
+   label and milestone.
 2. **Ready.** It is in a milestone, with a `type:` label and no `idea`. → *The
-   maintainer's decision, made by the milestone.* `/ai-dev-process:start-issue`
-   takes it from here to step 5. It checks first, with
-   `scripts/process/issue-ready.sh`, and stops if the issue is not ready, waits
-   for another or was started already.
+   maintainer's decision, made by the milestone.* `start-issue` takes it from here
+   to step 5. It checks first and stops if the issue is not ready, waits for another
+   or was started already.
 3. **Plan and branch.** Claude Code plans a feature or bug in plan mode, in the
    form of `docs/feature-specs/TEMPLATE.md`. → *The maintainer's decision:* read
-   the plan, change it if needed, approve it. The assistant then creates the
-   branch `<type>/<issue>-<slug>` and commits the approved text first, word for
-   word, in `docs/feature-specs/`. The branch stays local until step 5.
-4. **Work.** Chat for product and architecture; Claude Code against the code.
-   The session first reads the index `docs/README.md` and the documents that
-   match the work, and changes them together with the code.
+   the plan, change it if needed, approve it. This is the one planned stop; it asks
+   in between only when a wrong guess would be expensive. The approved text is the
+   first commit on the branch `<type>/<issue>-<slug>`, which stays local until
+   step 5.
+4. **Work.** The session changes the documents that match the work together with the
+   code.
 5. **Pull request.** → *Handed over:* `../pr-<n>-body.md`, plus `git push` and
    `gh pr create --body-file …` with the values filled in. Read the body first;
    the block removes it once the pull request exists.
 6. **Review.** Tick the checklist for real, and fill in the lines that say
    `_to be filled in by the maintainer_`; both can still be done after the
-   merge. Line-level changes as review
-   suggestions; questions about the goal on the issue; "is this even right" in
+   merge. Line-level changes as review suggestions; questions about the goal on the issue; "is this even right" in
    a chat session. Something that should be different before the merge goes
    back to the session: it commits the correction to the same branch, with
    the amended criterion in the feature spec, says whether it looks like an
    extension instead, and hands over the push. → *The maintainer's alone.*
 7. **Merge.** → *The maintainer's alone.* The assistant never merges.
-8. **After.** In Claude Code, `/ai-dev-process:clean-up` cleans up the whole
-   project: every merged branch in every repository, and the handed-over files
-   that are left. For one branch → *handed over,* with its name filled in:
+8. **After.** `clean-up` cleans up the whole project: every merged branch in every
+   repository, and the handed-over files that are left. For one branch → *handed over,* with its name filled in:
 
    ```bash
    cd <repository>
