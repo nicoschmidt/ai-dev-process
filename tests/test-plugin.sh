@@ -66,7 +66,8 @@ for skill in skills:
 print("every /ai-dev-process:<skill> mentioned exists")
 mentioned = set()
 for path in list(root.glob("**/*.md")) + list(root.glob("kit/**/*.md")):
-    if ".git" in path.parts:
+    # A feature spec is a record: it may name a skill that comes later, or is gone.
+    if ".git" in path.parts or "feature-specs" in path.parts:
         continue
     mentioned |= set(re.findall(r"/ai-dev-process:([a-z-]+)", path.read_text()))
 missing = sorted(mentioned - names)

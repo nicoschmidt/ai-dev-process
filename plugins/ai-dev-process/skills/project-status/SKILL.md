@@ -1,0 +1,63 @@
+---
+name: project-status
+description: Say where the project stands and what comes next, across all its repositories - the current iteration and its goal, what is done, in review, open or blocked, and exactly one suggested next step with its command. Reads only. Use to start a session or to come back after a break, for "wo stehen wir", "was steht als nächstes an", "Session starten", "Projektstatus", "what's next", "where are we". Not for planning a milestone or starting an issue.
+---
+
+# Project status
+
+The state of a project lives in its issues, milestones, pull requests and
+branches; nobody keeps it by hand (`.claude/rules/process/iterations.md`). This
+reads it the same way every time and changes nothing.
+
+## 1. Gather
+
+In any repository of the project:
+
+```bash
+bash scripts/process/project-status.sh
+```
+
+- It covers every repository in `.ai-dev-process.conf`, over REST, so a cloud
+  session runs it too. **A session without `gh`** hands the command over and
+  reads the output the maintainer pastes.
+- If it stops with `unknown`, say which call failed. Do not fill the gap from
+  memory or from an earlier status.
+- If it is not there, the project runs a release before 0.5.0: read the open
+  milestones, their issues and the open pull requests with `gh api`, in every
+  repository, and say that this is less.
+
+The output can quote private repositories. It stays in the conversation.
+
+## 2. Answer
+
+In the conversation language, short, in three parts. The summary is the
+source, not the answer: do not repeat its lists.
+
+1. **Where the project stands**: the current iteration, its goal in a sentence,
+   how much of it is done, what is in review, what is started.
+2. **What is left**: what can start, what waits and for what, what is not ready
+   and what it lacks. Then the iteration that comes after, from the milestones or
+   the roadmap. A signal that needs a decision is named here.
+3. **One next step**, with its command, and a sentence on why this one.
+
+## 3. The one next step
+
+Take the first that applies. What is nearly finished comes before what is new.
+
+| When | Next step |
+| --- | --- |
+| a pull request is open and not a draft | review it, the oldest first: its link |
+| merged branches are not cleaned up | `/ai-dev-process:clean-up` |
+| the milestone has no open issue left, or its goal is met | `/ai-dev-process:close-iteration` |
+| the milestone has no issue yet | `/ai-dev-process:plan-iteration` |
+| an issue is started and has no pull request | go on with it: its branch, and what is still open |
+| an issue can start | `/ai-dev-process:start-issue <n>`, in its repository |
+| open issues, none of which can start | what would unblock the first: the issue it needs, or `/ai-dev-process:refine-backlog` for one that is not ready |
+| no milestone is open | `/ai-dev-process:plan-iteration` |
+
+- **Whether the goal is met is a judgement**: compare the goal's sentence with
+  what is closed. If it seems met while issues are open, say so and why; the
+  maintainer decides.
+- **Which issue can start next**: the lowest number, unless the milestone's
+  description gives an order. Then the first in it that can start.
+- Suggest one step, not a menu. Do not start it before the maintainer says so.
