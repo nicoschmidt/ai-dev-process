@@ -7,8 +7,8 @@
 #   bash scripts/process/iteration-evidence.sh "003 Export" > ../evidence-003.md
 #
 # Per repository: the milestone with its goal; its issues, and which were
-# added after the start; what is still open; the `process` issues created
-# since the start; the pull requests merged since the start, each with its
+# added after the start; what is still open; the `process` issues and the ideas
+# created since the start; the pull requests merged since the start, each with its
 # commits and their authors, its reviews, and the comments made since the start
 # on its code, on it and on its issue.
 #
@@ -131,6 +131,18 @@ process_part() {       # process_part <repository> <directory>
     | map("- #\(.number) \(.title): \(.state)" + ((.body // "") | quote("  "))) | none' "$2/process"
 }
 
+ideas_part() {         # ideas_part <repository> <directory>
+  get "$2/ideas" "repos/$1/issues?labels=idea&state=all&since=$START&per_page=100"
+  echo
+  echo "### Ideas captured since the start"
+  echo
+  # For looking ahead, so the title is enough. Those about the process are above.
+  jq -r --arg start "$START" "$JQ"'
+    map(select(.pull_request == null and .created_at >= $start
+               and (.labels | all(.name != "process")))) | sort_by(.number)
+    | map("- #\(.number) \(.title): \(.state)") | none' "$2/ideas"
+}
+
 pulls_part() {         # pulls_part <repository> <directory>
   local repo="$1" dir="$2" n
   get "$dir/pulls.all" "repos/$repo/pulls?state=closed&per_page=100"
@@ -188,6 +200,7 @@ pulls_part() {         # pulls_part <repository> <directory>
     echo
     milestone_part "$repo" "$WORK/$i"
     process_part "$repo" "$WORK/$i"
+    ideas_part "$repo" "$WORK/$i"
     pulls_part "$repo" "$WORK/$i"
     i=$((i + 1))
   done
