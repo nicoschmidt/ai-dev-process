@@ -364,6 +364,19 @@ cannot use at all. The script prints nothing when a call fails, because a retro
 built on half the evidence looks the same as one built on all of it. *Origin:
 compliance-traceability, setup (#44).*
 
+**The roadmap is checked before the open issues move.** A retro looked back, and
+nothing asked whether the plan ahead was still right, at the moment when most is
+known: one goal was written before three other iterations closed, and never looked
+at again. Open issues went "to the next milestone", which made it the place for
+leftovers, whatever its goal. Asked first, the question settles where each of them
+belongs. The plan is decided by the maintainer in one table, and "nothing changes"
+is an answer, because a step that always has to find something soon invents it.
+*Origin: dnd-ai-dungeon-master, iterations 002 to 002b (#58).*
+
+**An iteration that has a milestone keeps its number.** Branches, feature specs,
+retros and links carry it, so a renumbering would break what is already written.
+A letter leaves room in between. *Origin: dnd-ai-dungeon-master (#58).*
+
 **Learnings are marked `[project]` or `[generic]`.** Without the mark, a
 project-specific lesson becomes a rule for every project, or a generic one
 stays in one project's `CLAUDE.md` and is learned again elsewhere.

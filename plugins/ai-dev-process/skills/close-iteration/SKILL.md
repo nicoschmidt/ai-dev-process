@@ -74,6 +74,8 @@ For each coming iteration ask:
 - Is the order? What would teach the most, or is needed first?
 - Is something missing between here and the MVP? Is something no longer needed?
 - Is the MVP mark still in the right place?
+- What did this iteration not show, and which one will? A doubt that moves from
+  retro to retro needs a goal that settles it.
 
 And once for the whole: does the vision or the tech stack need a change?
 
@@ -87,7 +89,8 @@ And once for the whole: does the vision or the tech stack need a change?
 
 One line each, *keep*, *change*, *drop* or *new*, and the new goal under the table
 where it changes. **"Nothing changes" is a valid result**: say it, with the reason,
-instead of looking for a change.
+instead of looking for a change. An iteration whose goal stays, but whose
+milestone lists needs that are met by now, is a *keep* with that remark.
 
 When the maintainer has decided:
 
@@ -97,7 +100,7 @@ When the maintainer has decided:
   next one" is not a reason.
 - **An iteration that has a milestone keeps its number**, because links, branches
   and feature specs carry it. A new one in between takes the number before it with
-  a letter, `003a`. Sections without a milestone are renumbered freely.
+  the next free letter, `003a`. Sections without a milestone are renumbered freely.
 - **The vision** is changed in the retro's pull request. **A change of technology**
   is an issue for an ADR (`write-adr`).
 
@@ -121,9 +124,10 @@ folder, does the rest in this order:
 1. `create_issue "type:chore" "<NNN title>" "docs: retro of <NNN title>"`,
    then rename the branch to `docs/<number>-retro-NNN` with the number it
    read
-2. the goals that changed in iterations that have a milestone, in every repository
-   that has it. GitHub replaces the whole description, so the file holds all of it,
-   with only the goal sentence changed:
+2. the descriptions that no longer hold in iterations that have a milestone, in
+   every repository that has it: the goal, or a line below it about something built
+   or moved since. GitHub replaces the whole description, so the file holds all of
+   it, and every line that still holds stays, such as an order of the issues:
    `gh api -X PATCH "repos/<owner>/<repo>/milestones/<number>" -F description=@../milestone-NNN-description.md`,
    and `-f title="<NNN title>"` if the short goal changed. A milestone for a new
    iteration is created here only when an open issue moves into it
