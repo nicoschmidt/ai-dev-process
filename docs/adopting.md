@@ -53,6 +53,51 @@ Every role receives `.ai-dev-process.conf`, which names the home repository
 and the members, the same in every repository of the project. What
 lives where is in `.claude/rules/process/repositories.md`.
 
+## The documents
+
+What a project is and how it is built is in documents under `docs/`, which every
+session reads and keeps up to date. The rules are in
+`.claude/rules/process/documentation.md`. The installer creates these, with
+fixed headings; one that exists is kept:
+
+| Document | Role | At the start |
+| --- | --- | --- |
+| `README.md`, the index | every | has a row for each document below |
+| `vision.md` | `single`, `home` | fill in first: what, for whom, what success is, what is out |
+| `tech-stack.md` | every | fill in second: what it is built with, what was decided against |
+| `roadmap.md` | `single`, `home` | fill in third: the goals of the first two or three iterations, and the MVP |
+| `architecture.md` | every | one sentence is enough; it grows with the ADRs |
+| `changelog.md` | every | stays empty until the first feature |
+| `adr/`, `iterations/` | `single`, `home` | ADR-0001 gets its date |
+| `feature-specs/` | every | nothing: the first approved plan goes here |
+
+In a session this is one conversation, a document at a time, in that order,
+because each answers a question of the next. A repository without code says so in
+one sentence in `tech-stack.md` and `changelog.md`. Other documents, such as
+`runtime.md` or `data.md`, are added when there is something to say, each with
+its row in the index.
+
+### A project that has documents already
+
+This holds for adopting the process in an existing repository, and for an upgrade
+from before 0.5.0. The pull request makes every document findable, and does not
+rewrite them:
+
+1. **Every document gets a row** in `docs/README.md`, a folder whose files belong
+   together gets one, and `.github/workflows/ci.yml` gets the step that runs
+   `scripts/process/check-docs.sh`.
+2. **The new documents are filled in**: the tech stack from the manifests and the
+   ADRs. The changelog starts now; the past is not reconstructed.
+3. **Plans move into the roadmap**, whether they are in `docs/iterations/`, in a
+   chapter of another document or in the MVP section of the vision. Links to a
+   plan's file are corrected; a chapter keeps its heading and says where the
+   plan is now.
+4. **Sorting the rest is one issue per repository**, "docs: sort the documents",
+   only where there is something to sort. It lists what exists, what it covers and
+   what happens to it: stays, is split, moves, or gets the fixed headings. A large
+   document whose section numbers are cited may stay whole. The issue is in no
+   milestone; you put it into the iteration where it fits.
+
 ## A project of one repository
 
 1. **Set up the repository**, with the release fetched above:
@@ -78,9 +123,8 @@ lives where is in `.claude/rules/process/repositories.md`.
    It stops before anything is committed and lists the placeholders left.
 
 2. **Fill in** `.ai-dev-process.conf` (this repository as `home_repo`),
-   `CLAUDE.md`, `docs/vision.md`, `docs/roadmap.md` and `docs/tech-stack.md` —
-   best in a session, which asks for each process parameter instead of
-   guessing.
+   `CLAUDE.md` and [the documents](#the-documents) — best in a session, which
+   asks for each process parameter instead of guessing.
 
 3. **Finish**: check, commit, push and open the pull request that closes the
    adoption issue.
@@ -172,7 +216,8 @@ files against the kit, sorts every difference into generic (→ an upstream
 issue), project-specific (→ `CLAUDE.md`) or obsolete, moves references to
 files whose path changes, and only then installs. Documents that are really
 iteration notes or decisions move to the home repository in an issue of their
-own.
+own. For the others, see
+[A project that has documents already](#a-project-that-has-documents-already).
 
 A repository with code but no process files of its own is the simple case:
 the inventory is short, and the pull request mostly adds.
@@ -199,19 +244,13 @@ When a session prepares the upgrade, it commits on a provisional branch
 issue in the milestone, renames the branch to carry its number, pushes it and
 opens the pull request, in each repository.
 
-**From before 0.5.0**, the upgrade brings the index of the documents,
-`docs/README.md`, in each repository. The installer creates it with a row for
-each document it ships; the same pull request adds a row for every document the
-project already has, and the step that runs `scripts/process/check-docs.sh` to
-`.github/workflows/ci.yml`. It also brings `docs/tech-stack.md`, to fill in,
-and `docs/changelog.md`, which starts with the upgrade and does not reconstruct
-the past. The home repository also gets `docs/roadmap.md`: plans kept in
-`docs/iterations/` or inside another document move there, and so does the MVP
-section of the vision. Any other document that exists is kept. Splitting or
-moving one, or giving a vision the new headings, is an issue of its own.
-Features and bugs started after the upgrade have a feature spec in
-`docs/feature-specs/`; earlier ones get none. The pull request template is the
-project's own, so the line for the feature spec is copied into it.
+**From before 0.5.0**, the upgrade brings the index and the documents with fixed
+headings: follow
+[A project that has documents already](#a-project-that-has-documents-already) in
+each repository. Features and bugs started after the upgrade have a feature spec
+in `docs/feature-specs/`; earlier ones get none. The pull request template is the
+project's own, so the comments, the line `Feature spec:`, the section *Documents*
+and the item about `docs/changelog.md` are copied into it from the release's.
 
 The last step, once, in the home repository (or the single one), on the
 upgrade's branch: `bash scripts/process/check-protection.sh`, as in

@@ -71,15 +71,23 @@ With the maintainer — ask, do not guess:
 - **Each member's `CLAUDE.md`**: the import line pointing at the home
   repository's directory beside it, what this repository is, its own hard
   rules and definition-of-done additions.
-- **`docs/tech-stack.md`** in every repository with code: what it is built with,
-  and what the maintainer has decided against and why. In an existing project
-  read it from the manifests and the ADRs, and ask about the rest. A repository
-  without code says so there and in `docs/changelog.md`, in one sentence.
-- **`docs/vision.md`** in the home repository from what the maintainer says;
-  honest placeholders rather than invented text. **`docs/roadmap.md`** beside
-  it: the goals of the first two or three iterations in order, and where the
-  MVP is reached. Goals in one sentence each, no issue list. Date ADR-0001.
-  ADR-0002 records the repository layout when there are several.
+- **The documents** (`documentation.md`), in one conversation and in this order,
+  because each answers a question of the next. Show each one before writing it;
+  an honest placeholder is better than invented text.
+  1. **`docs/vision.md`**, home repository: what we do, for whom, what success
+     is, what is out. Purpose and scope are the maintainer's, so ask.
+  2. **`docs/tech-stack.md`**, every repository with code: what it is built with,
+     and what was decided against and why. In an existing project read it from
+     the manifests and the ADRs, and ask about the rest. A choice that is
+     expensive to reverse becomes an ADR first (`write-adr`). A repository
+     without code says so there and in `docs/changelog.md`, in one sentence.
+  3. **`docs/roadmap.md`**, home repository: the goals of the first two or three
+     iterations in order, a sentence each, and where the MVP is reached. No issue
+     list.
+
+  `docs/architecture.md` says what is decided so far, which may be one sentence.
+- **Date ADR-0001.** ADR-0002 records the repository layout when there are
+  several.
 
 Then hand over, per repository, in the project folder:
 
@@ -133,6 +141,82 @@ Rehearse the whole install against a fresh clone of `main` with a stand-in
 commit it was prepared against. The aim of that pull request is no change in
 behaviour; say so in its body, and list everything whose meaning changed.
 
+A repository that has documents goes on with the next section, in the same pull
+request.
+
+## The documents a project already has
+
+For *existing*, and for an upgrade from before 0.5.0. The rules are in
+`documentation.md`. The pull request makes every document findable; it does not
+rewrite any. In each repository:
+
+1. **The index.** `docs/README.md` comes with a row for each document the
+   templates ship; one that existed was kept and gets the table. Add a row for
+   every other document under `docs/`, with the question it answers and the paths
+   it is about, and one row for a folder whose files belong together, examples
+   and prompts included. Then `check-docs.sh` passes. Add the step that runs it
+   to `.github/workflows/ci.yml`, as in the release's template.
+2. **What is new is filled in from what is there.** For `docs/tech-stack.md` the
+   manifests say what is used, and the options not taken in the ADRs say what was
+   rejected; ask about the rest. The ADRs are in the home repository: a public
+   member gives the reason in its own words, nothing from a private ADR
+   (`repositories.md`). `docs/changelog.md` starts now; the past is not
+   reconstructed.
+3. **The roadmap**, in the home repository, because the next iteration is planned
+   from it. Move into it what the project has planned ahead: a file in
+   `docs/iterations/` whose iteration has not run, a roadmap inside another
+   document, the MVP section of `docs/vision.md`. A plan becomes a section of a
+   few sentences; its issue lists and open questions become issues, or are in
+   issues already. Finished iterations become lines under *Done*. An iteration
+   that has a milestone already, running or not, gets its section with the
+   milestone's title and goal. Show the maintainer the roadmap before committing
+   it. What the plans leave behind:
+   - A plan's file is removed. Find what links to it
+     (`git grep -n "<file name>"`, in every repository) and point it to the
+     roadmap, the retros too. Text that says plans are kept there is corrected.
+   - A chapter of another document keeps its heading, because its number may be
+     cited, and says in one sentence where the plan is now. If that document is
+     in a member, its pull request is merged after the home repository's.
+4. **The rest is one issue, for sorting**, drafted now and worked on later. Draft
+   it only where a document would change. Its body goes to
+   `issue-documents-<repository>-body.md` in the project folder:
+
+   ```markdown
+   ## What and for whom
+
+   Whoever looks for a topic finds it in one document, by the index.
+
+   ## What there is
+
+   | Document | Covers | What happens to it |
+   | --- | --- | --- |
+   | `docs/specification.md`, 15,000 words | the method, the data model | stays whole, its section numbers are cited; *Technology* moves to `tech-stack.md`, its heading stays |
+   | `docs/vision.md` | purpose, scope | gets the fixed headings |
+   | `docs/notes.md` | storage, and how it runs | is split into `data.md` and `runtime.md` |
+
+   ## Acceptance criteria
+
+   - [ ] Every row above is done, and the index says so.
+   - [ ] No text is lost: what moved is in its new place, word for word or shorter.
+   - [ ] A heading that is cited from elsewhere stays, with a pointer.
+   - [ ] `check-docs.sh` passes, and no link leads nowhere.
+
+   Docs: specification.md, tech-stack.md, vision.md, notes.md, data.md, runtime.md
+
+   Needs: none
+   ```
+
+   - Look for: a document that answers two questions, one past about 5,000 words,
+     a chapter with a fixed place now (technology, vision), two
+     documents about the same thing, a vision with other headings, a list of the
+     documents outside the index, as in a README. A document's own version
+     history is not the product's changelog and stays where it is.
+   - Look for citations before proposing to split:
+     `git grep -nE "§ ?[0-9]|[Ss]ection [0-9]"` in each of the project's
+     repositories, not only in the one that holds the document.
+   - It goes into no milestone. Which iteration it belongs to is the maintainer's
+     decision, and it is cut then if it is too large for one pull request.
+
 ## upgrade
 
 Upgrade between iterations, not in the middle of one, and all repositories of
@@ -150,46 +234,24 @@ a project to the same version.
    by forcing.
 4. A change that needs a new parameter, a new key in `.ai-dev-process.conf`,
    or makes a deviation obsolete is made on the same branch.
-   - **From before 0.5.0, the index of the documents** (`documentation.md`):
-     the installer creates `docs/README.md` with a row for each document the
-     templates ship. Add a row for every document the project already has, in
-     each repository, with the paths it is about; a `docs/README.md` that
-     existed was kept and gets the table. Add the step that runs
-     `check-docs.sh` to `.github/workflows/ci.yml`, as in the release's
-     template. The check then passes. Splitting or moving a document is not
-     part of the upgrade: draft an issue for it in that project.
-   - **From before 0.5.0, `docs/tech-stack.md` and `docs/changelog.md`**: the
-     installer creates both. Fill in the tech stack from the manifests and the
-     ADRs, and ask what was rejected. The changelog starts with this upgrade;
-     the past is not reconstructed. Files that existed are kept: a vision with
-     other headings, or a change log or technology chapter inside another
-     document, is moved by an issue in that project. Add the changelog item to
-     the project's pull request template.
-   - **From before 0.5.0, `docs/roadmap.md`** in the home repository, which the
-     installer creates. Move into it what the project has planned ahead: a file
-     in `docs/iterations/` whose iteration has not run, a roadmap inside another
-     document, and the MVP section of `docs/vision.md`. A plan becomes a section
-     of a few sentences; its issue lists and open questions become issues, or
-     are in issues already. Finished iterations become lines under *Done*. The
-     plan's file is removed, because `docs/iterations/` holds retros only, and a
-     chapter that others cite by number keeps its heading with a pointer. An
-     iteration that is running has its milestone and gets a section too. Show
-     the maintainer the roadmap before committing it.
-   - **From before 0.5.0, feature specs** (`feature-specs.md`): the installer
-     brings `docs/feature-specs/TEMPLATE.md`, and the index has a row for the
-     folder; a `docs/README.md` that was kept gets it. Copy the line
-     `Feature spec:` into the project's pull request template. Features and bugs
-     started after the upgrade have one. Nothing is written for earlier ones,
-     because a plan written afterwards is not the one that was approved.
+   - **From before 0.5.0, the documents**: follow *The documents a project already
+     has*, above, in each repository.
+   - **From before 0.5.0, the pull request template**, which is the project's own.
+     Copy from the release's: the comments, the line `Feature spec:`, the section
+     *Documents* and the item about `docs/changelog.md`. Features and bugs started
+     after the upgrade have a feature spec (`feature-specs.md`); nothing is
+     written for earlier ones, because a plan written afterwards is not the one
+     that was approved.
    - Issues refined before the upgrade have no `Docs:` line. It is added when
      the issue is started.
-5. **Hand over one script** in the project folder that works in two passes
+5. **Hand over one script** in the project folder that works in passes
    (home first in each): it creates the issue in the milestone in every
    repository and links them to each other, then renames each branch to carry
    its issue's number, pushes it and opens the pull request. An issue can name
-   the others only once they all exist. The helpers come
-   from the branch, which already holds the new release. Run it against a
-   stand-in first; it must be safe to run twice:
+   the others only once they all exist. At the end it creates the sorting issues,
+   in no milestone. The helpers come from the branch, which
+   already holds the new release. Run it against a stand-in first; it must be
+   safe to run twice:
 
    ```bash
    #!/usr/bin/env bash
@@ -229,7 +291,18 @@ a project to the same version.
              --title "chore: upgrade ai-dev-process to $VERSION" --body-file -
      fi
    done
-   handover_done "$PROJECT/issue-upgrade-$VERSION-body.md" "$PROJECT/pr-upgrade-$VERSION-body.md"
+
+   # 3. the issue that sorts the documents, where a body was drafted for it
+   bodies=("$PROJECT/issue-upgrade-$VERSION-body.md" "$PROJECT/pr-upgrade-$VERSION-body.md")
+   for repo in $REPOS; do
+     body="$PROJECT/issue-documents-$repo-body.md"
+     [ -f "$body" ] || continue
+     cd "$PROJECT/$repo"
+     GH_REPO=""; issues_connect
+     create_issue "type:chore" "" "docs: sort the documents" < "$body" || exit 1
+     bodies+=("$body")
+   done
+   handover_done "${bodies[@]}"
    ```
 
    The pull request body says `Closes #ISSUE_NUMBER`; the script fills in the
