@@ -30,7 +30,9 @@ and the **iteration box** are process parameters in `CLAUDE.md`.
   `Iteration 003 — Export` becomes the milestone `003 Export`; short goal and
   goal are taken over word for word.
 - Sections without a milestone may be renumbered, reordered, changed or
-  dropped at any time; that is what an earlier iteration teaches.
+  dropped at any time; that is what an earlier iteration teaches. One that has a
+  milestone keeps its number, and a new one in between takes the number before it
+  with a letter, `003a`.
 - **An MVP**, the first state after which the users would choose to use the
   result, is not an iteration. It is a mark in the roadmap, between the
   iteration that reaches it and the next.
@@ -49,15 +51,15 @@ and the **iteration box** are process parameters in `CLAUDE.md`.
   Before it is built, it is an issue in that milestone. Nothing is built that
   no issue in a milestone shows.
 - **When the goal is met, the iteration ends**, even with issues still open.
-  They move to the next milestone or back to refinement, and the milestone is
-  closed. Small iterations and this move replace a cut order planned ahead.
+  Each goes where its goal is, which the look at the roadmap decides (below),
+  and the milestone is closed. Small iterations and this move replace a cut order planned ahead.
 - **When the box is time**: the milestone has a due date. The iteration ends
   on it, and what is open moves on in the same way.
 - **An upgrade of ai-dev-process** happens between iterations, so it is the
   first issue of the next iteration's milestone. It needs no iteration of its
   own; what it teaches goes into that iteration's retro.
 
-## Every iteration ends with a retro
+## Every iteration ends with a retro and a look at the roadmap
 
 The retro is a file in `docs/iterations/` of the home repository,
 `NNN-<short-goal>.md` from `docs/iterations/TEMPLATE.md`, written when the
@@ -72,6 +74,13 @@ memory; `scripts/process/iteration-evidence.sh "<milestone>"` gathers it:
   with their authors, where a correction is a commit of its own
   (`workflow.md`, corrections in review)
 - the issues that moved on, and why
+
+**Then the roadmap is checked, before any open issue moves**: is each coming goal
+still right, is the order, is something missing or no longer needed, is the MVP
+mark in the right place? The maintainer decides; that nothing changes is a valid
+answer. What changed and why is in the retro, under *Re-planning*, and the roadmap
+changes in the same pull request. After that each open issue goes to the milestone
+whose goal it serves, to none if its iteration has no milestone yet, or is closed.
 
 Each process learning is marked:
 

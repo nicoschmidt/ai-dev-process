@@ -24,7 +24,7 @@ fix, not a choice to make.
 | A pull request was merged | `/ai-dev-process:clean-up` in Claude Code, or the block in step 8 below. |
 | A decision that is hard to reverse | Write the ADR **before** the code: `/ai-dev-process:write-adr` |
 | What comes after this iteration? | `docs/roadmap.md`: the goals of the coming iterations, in order. To plan the first one: `/ai-dev-process:plan-iteration` |
-| An iteration goal is reached, or its milestone is empty | Move what is open, close the milestone, retro: `/ai-dev-process:close-iteration` |
+| An iteration goal is reached, or its milestone is empty | `/ai-dev-process:close-iteration`: the retro, then a look at whether the roadmap still holds, which you decide. After that what is open moves and the milestone is closed. |
 | Something feels too big | Cut it into issues that each fit one pull request, before it enters a milestone. |
 | The process itself gets in the way | Capture a `process` idea. The retro will find it. |
 

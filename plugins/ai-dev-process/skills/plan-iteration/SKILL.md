@@ -34,9 +34,10 @@ The retro is written when the milestone closes (`close-iteration`).
 ## Steps
 
 1. **Start from the roadmap**: the first section without a milestone is the
-   proposal. Show it, and ask whether it still holds after the last retro. If
-   there is no roadmap, or it has no such section, work out the goal with the
-   maintainer and write the section first.
+   proposal. Show it. Whether it still holds was decided when the last iteration
+   closed (*Re-planning* in its retro), so ask again only if that section is
+   missing or something has happened since. If there is no roadmap, or it has no
+   such section, work out the goal with the maintainer and write the section first.
 2. **Goal, one sentence**, naming what the users can do afterwards that they
    could not do before, and meeting the done criterion. If it needs "and"
    twice, it is two iterations. Cut small: a handful of issues. The MVP, a mark
