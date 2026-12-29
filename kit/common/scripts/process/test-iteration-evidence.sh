@@ -27,7 +27,7 @@ all=""; if [ "$1" = "--paginate" ]; then all=1; shift; fi
 [ "$#" -eq 1 ] || { echo "unexpected gh api arguments: $*" >&2; exit 2; }
 if [ -n "${GH_FAIL:-}" ] && [[ "$1" == *"$GH_FAIL"* ]]; then echo "gh: Server Error (HTTP 502)" >&2; exit 1; fi
 key="${1%%\?*}"
-case "$1" in *milestone=*) key="$key/of-milestone" ;; *labels=process*) key="$key/process" ;; esac
+case "$1" in *milestone=*) key="$key/of-milestone" ;; *labels=process*) key="$key/process" ;; *labels=idea*) key="$key/idea" ;; esac
 key="$(tr / _ <<<"${key#repos/}")"
 [ -f "$FIXTURES/$key.1" ] || { echo "[]"; exit 0; }
 cat "$FIXTURES/$key.1"
@@ -77,6 +77,11 @@ cat > "$FIXTURES/o_home_issues_process.1" <<'JSON'
 [{"number": 8, "title": "an older observation, edited since", "state": "open", "created_at": "2026-02-10T10:00:00Z", "body": ""},
  {"number": 14, "title": "Handover blocks are too long", "state": "open", "created_at": "2026-03-03T10:00:00Z", "body": "## Seen twice\r\nIn one evening."}]
 JSON
+cat > "$FIXTURES/o_home_issues_idea.1" <<'JSON'
+[{"number": 17, "title": "Export to a printer", "state": "open", "created_at": "2026-03-04T10:00:00Z", "labels": [{"name": "idea"}], "body": "Long text."},
+ {"number": 7, "title": "an older idea, edited since", "state": "open", "created_at": "2026-02-10T10:00:00Z", "labels": [{"name": "idea"}], "body": ""},
+ {"number": 14, "title": "Handover blocks are too long", "state": "open", "created_at": "2026-03-03T10:00:00Z", "labels": [{"name": "process"}, {"name": "idea"}], "body": ""}]
+JSON
 # two pages of pull requests
 cat > "$FIXTURES/o_home_pulls.1" <<'JSON'
 [{"number": 22, "title": "closed without merge", "merged_at": null, "body": "", "user": {"login": "ann"}, "head": {"ref": "feat/12-pdf"}},
@@ -119,6 +124,13 @@ check "a pull request is not an issue" "no" "$(has '#21')"
 check "shows a process issue with its text, quoted" "yes" "$(has '  > ## Seen twice')"
 check "leaves out a process issue from before the start" "no" "$(has '#8 ')"
 
+echo "the ideas"
+check "shows one captured since the start, by its title" "1" "$(grep -c '^- #17 Export to a printer: open$' <<<"$out")"
+check "without its text" "no" "$(has 'Long text.')"
+check "leaves out one from before the start" "no" "$(has '#7 ')"
+check "does not repeat one about the process" "1" "$(grep -c '^- #14 ' <<<"$out")"
+check "says so in a repository without any" "1" "$(section o/code | awk '/^### Ideas captured/ { on = 1; next } /^###/ { on = 0 } on' | grep -c '^None\.$')"
+
 echo "the pull requests"
 check "shows one from the first page" "yes" "$(has '#### #20 feat: export as CSV')"
 check "shows one from the second page" "yes" "$(has '#### #23 docs: on the second page')"
@@ -138,10 +150,10 @@ check "but none of another issue" "no" "$(has 'On something else.')"
 check "says where there was no review" "2" "$(grep -c '^No reviews and no comments.$' <<<"$out")"
 
 echo "a call fails, early or late"
-for step in repos/o/home/milestones repos/o/home/issues/12/events repos/o/code/pulls/3/reviews; do
+for step in repos/o/home/milestones "repos/o/home/issues?labels=idea" repos/o/home/issues/12/events repos/o/code/pulls/3/reviews; do
   out="$(GH_FAIL="$step" run "003 Export")"; code=$?
   check "$step: fails" "1" "$code"
-  check "$step: is named" "1" "$(grep -c "^gh api $step.* failed: gh: Server Error" "$WORK/stderr")"
+  check "$step: is named" "1" "$(grep -F "gh api $step" "$WORK/stderr" | grep -c ' failed: gh: Server Error')"
   check "$step: prints no half result" "" "$out"
 done
 echo '{"message": "odd"}' > "$FIXTURES/o_code_pulls_comments.1"
