@@ -141,7 +141,31 @@ Before 1.0.0 a MINOR may also break; the entry says so.
   Both only read. Why: a session answered from whatever it happened to read, and
   nothing showed an iteration across repositories. (#48)
 
+- **A pull request says what happened to the documents**: a new section
+  *Documents* in the template names each one that changed, and each one
+  `check-docs.sh --changed` lists that still holds, with the reason. `handover`
+  runs the check, has what is behind updated first, and links the feature spec.
+  **On upgrade**, copy the section into the project's pull request template; until
+  then the skill adds it to the body. Why: a document that was forgotten and one
+  that still holds looked the same. (#49)
+
 ### Changed
+
+- **`write-adr` names the documents a decision affects.** Accepting it updates, in
+  one commit, `architecture.md`, `tech-stack.md` for a choice of technology, with
+  the options not taken, and every other document that says something else. What
+  becomes true only with the code goes into the `Docs:` line of its issue. Why:
+  only the architecture was named, and the others kept saying the old thing.
+  (#49)
+
+- **`adopt-process` fills in the documents in one conversation**, vision, tech
+  stack, roadmap, and treats a project that has documents the same way when it
+  adopts or upgrades: a row for each in the index, plans into the roadmap, and one
+  issue per repository for sorting the rest, in no milestone. The example script
+  of the upgrade creates that issue where a body was drafted. `docs/adopting.md`
+  describes both. Why: the steps were spread over four places, and a chapter or a
+  link that a moved plan leaves behind was not mentioned. *Tried on copies of
+  compliance-traceability and dnd-ai-dungeon-master* (#49).
 
 - **The next issue is one that nobody has started** (`workflow.md`): an issue
   with a branch or an open pull request is passed over. Why: otherwise the one
