@@ -46,9 +46,13 @@ output the maintainer pastes.
 ## 2. Read
 
 The index `docs/README.md` and the documents whose rows match; `docs/vision.md`
-and `docs/roadmap.md`, in a member those of the home repository; the ADRs that
-apply. The code only as far as it answers what the product does today. Name what
-was read.
+and `docs/roadmap.md` where there are any, in a member those of the home
+repository; the ADRs that apply. The code only as far as it answers what the
+product does today. Name what was read.
+
+**An idea may be older than what it is about.** Look at the state of the issues it
+names, and compare what it observes with today. What has been built since falls
+away or changes the proposal; say so.
 
 ## 3. Is it worth doing
 
@@ -72,6 +76,7 @@ costs more than a question.
 - One round, with the session's tool for it where it has one, a few questions,
   the recommended answer first. A second round only when an answer opens
   something new.
+- Questions the idea itself leaves open, or that a comment asks, come first.
 - Not asked: what the issue, the documents or the code answer, and how it will be
   built. What is obvious is decided, and named with the draft.
 
@@ -79,7 +84,8 @@ costs more than a question.
 
 - **The form** that matches: feature, bug or spike, with the headings as the issue
   forms in `.github/ISSUE_TEMPLATE/` render them (`### What and for whom`,
-  `### Acceptance criteria`, …), in the repository language.
+  `### Acceptance criteria`, …), in the repository language. If the repository has
+  forms of its own, those.
 - **Acceptance criteria** are statements somebody can check: "the export contains
   one row per entry, with a header", not "make exporting better".
 - **Two lines of their own**, because a script reads them:

@@ -23,6 +23,16 @@ dnd-ai-dungeon-master, after iteration 001.*
 the inbox becomes a back door around refinement, and work starts on
 acceptance criteria nobody wrote.
 
+**One idea can be worked out on its own.** Refining was a step of a session
+about the whole inbox, so somebody who wanted one idea now had to start that
+session and narrow it down, or left it, and the inbox grew. One idea takes
+minutes. The steps are written down once, in `plan-issue`, and the session about
+all ideas follows them. Its command asks where others decide: what is wanted is
+the one thing the maintainer knows and no document says. The idea's own text
+stays at the end of the issue, because editing replaces it, and the observation
+that started the work is what a later reader looks for. *Origin: the maintainer
+(#57).*
+
 **Ideas are issues, never board drafts.** Five ideas from one evening were
 noted as draft items on a board. Drafts carry no labels and are not issues,
 so no session that reads issues saw them, and neither did the retro, until

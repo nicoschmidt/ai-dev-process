@@ -141,6 +141,14 @@ Before 1.0.0 a MINOR may also break; the entry says so.
   Both only read. Why: a session answered from whatever it happened to read, and
   nothing showed an iteration across repositories. (#48)
 
+- **`/ai-dev-process:plan-issue [<n>]`** works out one idea into a ready issue: it
+  reads the idea with the documents it touches, says whether it is worth doing,
+  asks what is open in one round, shows the finished text, and hands over one
+  script that updates the issue with its label and milestone. Without a number it
+  lists the open ideas; a text instead of a number becomes a new issue. An issue
+  that `start-issue` stops at gets what is missing. Why: refining was a step in a
+  session about the whole inbox, so a single idea was put off. (#57)
+
 - **A pull request says what happened to the documents**: a new section
   *Documents* in the template names each one that changed, and each one
   `check-docs.sh --changed` lists that still holds, with the reason. `handover`
@@ -150,6 +158,11 @@ Before 1.0.0 a MINOR may also break; the entry says so.
   that still holds looked the same. (#49)
 
 ### Changed
+
+- **`refine-backlog` goes through all ideas and follows `plan-issue` for each it
+  refines**, so the steps are written down once. `start-issue`, `project-status`,
+  `workflow.md` and `docs/process.md` name `plan-issue` where one issue is meant.
+  (#57)
 
 - **`write-adr` names the documents a decision affects.** Accepting it updates, in
   one commit, `architecture.md`, `tech-stack.md` for a choice of technology, with
