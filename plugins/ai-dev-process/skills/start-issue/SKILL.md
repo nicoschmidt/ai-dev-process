@@ -1,6 +1,6 @@
 ---
 name: start-issue
-description: Take one issue from ready to handed over with one command - check that it may start, read what it touches, plan it in plan mode, and after the approval build, test and hand over the pull request. Without a number it takes the next issue of the current milestone. Use for "starte issue 12", "weiter mit issue 12", "nächstes Issue", "implement issue 12", "plane die Implementierung von 12". Not for working out an idea or planning an iteration.
+description: Take one issue from ready to handed over with one command - check that it may start, read what it touches, plan it in plan mode, and after the approval build, test and hand over the pull request. Without a number it takes the next issue of the current milestone. Use for "starte issue 12", "weiter mit issue 12", "nächstes Issue", "implement issue 12", "plane die Implementierung von 12". Not for working out what an issue should say (plan-issue) or planning an iteration.
 argument-hint: "[issue-number]"
 ---
 
@@ -13,7 +13,7 @@ decide) says when there is one. The rules are in `.claude/rules/process/`:
 `handover.md`.
 
 This runs in Claude Code. In a chat session, say so; if the issue turns out not
-to be ready, offer to refine it there (`refine-backlog`).
+to be ready, offer to refine it there (`plan-issue`).
 
 ## Before the plan
 
@@ -28,7 +28,7 @@ to be ready, offer to refine it there (`refine-backlog`).
 
    Exit code 1: stop, and say which item is missing and what supplies it.
    - *`idea` label, no type, no milestone, no `Needs:`*: it is not refined.
-     Offer `/ai-dev-process:refine-backlog` for this issue.
+     Offer `/ai-dev-process:plan-issue <n>`.
    - *No `Docs:` line*, as in issues refined before 0.5.0: propose the line from
      the index `docs/README.md`. Write the issue's body with it to
      `issue-<n>-body.md` in the project folder, and hand over

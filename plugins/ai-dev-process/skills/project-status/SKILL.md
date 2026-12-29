@@ -52,7 +52,7 @@ Take the first that applies. What is nearly finished comes before what is new.
 | the milestone has no issue yet | `/ai-dev-process:plan-iteration` |
 | an issue is started and has no pull request | go on with it: its branch, and what is still open |
 | an issue can start | `/ai-dev-process:start-issue <n>`, in its repository |
-| open issues, none of which can start | what would unblock the first: the issue it needs, or `/ai-dev-process:refine-backlog` for one that is not ready |
+| open issues, none of which can start | what would unblock the first: the issue it needs, or `/ai-dev-process:plan-issue <n>` for one that is not ready |
 | no milestone is open | `/ai-dev-process:plan-iteration` |
 
 - **Whether the goal is met is a judgement**: compare the goal's sentence with
