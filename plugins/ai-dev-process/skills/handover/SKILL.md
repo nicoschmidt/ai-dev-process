@@ -71,18 +71,36 @@ milestone each issue goes into, so it is read before it is run.
 The branch exists and carries the commits. The pull request number is
 unknown until it exists, so the body file is named after the issue.
 
-1. Write `pr-<issue>-body.md` in the project folder from
+1. **Look at the documents first** (`documentation.md`):
+
+   ```bash
+   bash scripts/process/check-docs.sh --changed
+   ```
+
+   It lists the documents whose paths the branch touches and that did not
+   change. Update each one that is behind, on the branch. Rows of the index that
+   say in words when to read a document are not in the list: go through them too.
+2. Write `pr-<issue>-body.md` in the project folder from
    `.github/pull_request_template.md`:
    what changes and why in one paragraph, `Closes #<issue>`, how it was
-   verified (which tests, what was checked by hand), the definition of done
-   with only the true items ticked, and what deserves a close look.
+   verified (which tests, what was checked by hand), the documents, the
+   definition of done with only the true items ticked, and what deserves a close
+   look.
+   - **Feature spec**, for a feature or bug: its path as a full link at the
+     branch's last commit (`git rev-parse HEAD`),
+     `https://github.com/<owner>/<repo>/blob/<commit>/docs/feature-specs/<file>`.
+   - **Documents**: *Changed* names each document that changed, and what in it.
+     *Still holds* names each one the script listed, with the reason why it is
+     still true. A line without a reason is not an answer. If the script listed
+     none, its one sentence is enough. A template without this section gets it in
+     the body anyway.
    - An item that does not apply is written `- n/a: <item>`, without a box,
      with the reason if it is not obvious. An empty box means it is open.
    - Every criterion only the maintainer can check gets a line of its own under
      *How it was verified*:
      `<criterion>: _to be filled in by the maintainer_`. Say in the message that
      it is there, and what to try.
-2. Hand over, in this order, to run in the project folder:
+3. Hand over, in this order, to run in the project folder:
 
    ```bash
    cd <repository>
@@ -93,7 +111,7 @@ unknown until it exists, so the body file is named after the issue.
    cd ..
    ```
 
-3. Tell the maintainer what to look at first — the one place you are least
+4. Tell the maintainer what to look at first — the one place you are least
    sure of.
 
 ## A correction in review

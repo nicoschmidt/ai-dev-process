@@ -14,6 +14,16 @@ Feature spec: <!-- For a feature or bug: its path under docs/feature-specs/, as 
      What only the maintainer can check gets a line of its own:
      <criterion>: _to be filled in by the maintainer_ -->
 
+## Documents
+
+<!-- From the index, docs/README.md. "Still holds" names every document that
+     `bash scripts/process/check-docs.sh --changed` lists, with the
+     reason why it did not have to change. -->
+
+Changed:
+
+Still holds:
+
 ## Definition of done
 
 <!-- A box that stays empty means something is open. An item that does not
