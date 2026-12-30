@@ -77,6 +77,8 @@ costs more than a question.
   the recommended answer first. A second round only when an answer opens
   something new.
 - Questions the idea itself leaves open, or that a comment asks, come first.
+- A feature that changes what the users see: is there a mockup, a sketch or a
+  screenshot, and where? "No" is a normal answer.
 - Not asked: what the issue, the documents or the code answer, and how it will be
   built. What is obvious is decided, and named with the draft.
 
@@ -91,6 +93,9 @@ costs more than a question.
 - **Two lines of their own**, because a script reads them:
   `Needs: #12, ADR-0003` or `Needs: none`, and
   `Docs: runtime.md — the turn can be cancelled` or `Docs: none`.
+- **A feature has a third**: `Visual: docs/design/export.png` or `Visual: none`.
+  If not every session can read the reference, its substance goes into the issue
+  (`workflow.md`, visual reference).
 - **Too large for one pull request**: propose the cut. The idea becomes the first
   part and keeps its number; each other part is an issue of its own, with `Needs:`
   where it depends on one.

@@ -50,8 +50,8 @@ The retro is written when the milestone closes (`close-iteration`).
    sentence, in a line or two.
 5. **Scope**: the issues it needs, from the section's rough scope. Missing ones
    are written now, ready by the definition of ready: `type:` label, checkable
-   criteria, `Needs:`, `Docs:`. ADRs and spikes come first: they get the lower
-   numbers, or the others name them in `Needs:`.
+   criteria, `Needs:`, `Docs:`, and `Visual:` in a feature. ADRs and spikes come
+   first: they get the lower numbers, or the others name them in `Needs:`.
 6. **The roadmap changes only if planning changed it**: another goal, order or
    cut, or a new section. Then commit the change on a local branch
    `docs/roadmap-NNN` in the home repository. Its issue, `docs: roadmap after

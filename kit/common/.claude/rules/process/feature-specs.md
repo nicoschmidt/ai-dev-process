@@ -23,6 +23,9 @@ issue and the pull request, which neither of them shows.
   acceptance criterion is shown to hold, and the documents read and to change.
   More sections are allowed. None is left out: "none" is an answer, a missing
   heading is not. For a bug, a line per section may be enough.
+- **A feature that changes what the users see and has no visual reference**
+  (`workflow.md`) says under *Included*, in a few sentences, what it will look
+  like: which elements, where they sit. So the look is approved before it is built.
 - It is written in the repository language from the start, because the approved
   text is the one committed.
 - **A new ADR stops the plan.** When *Constraints* says that one is needed, it

@@ -56,6 +56,10 @@ to be ready, offer to refine it there (`plan-issue`).
    `docs/tech-stack.md`, the ADRs the issue names or the work affects, and
    earlier feature specs about the same part. Then the code. Name what was read.
    A document that disagrees with the code is raised now.
+
+   **The visual reference** behind `Visual:` is read as well. If it cannot be
+   opened and the issue does not state its substance, ask for it: somebody has
+   approved a look, and a guess is built twice.
 5. **Decide what is still open, or ask** (`quality.md`, ask or decide). The
    normal case is a decision under *Decided while planning*, with its reason:
    reading a sentence there costs the maintainer less than a question. Ask, in
@@ -74,6 +78,8 @@ to be ready, offer to refine it there (`plan-issue`).
      conversation and build nothing before a clear yes.
    - Plan mode may ask for sections of its own, such as *Context*. They stand
      before the ones of the template and replace none.
+   - **`Visual: none`, or no such line, and the users will see a change**: say
+     under *Included* what it will look like (`feature-specs.md`).
    - **A new ADR is needed**: stop, and go to `write-adr`. The plan is made once
      it is accepted.
    - Say in the message what in the plan goes beyond the issue.
