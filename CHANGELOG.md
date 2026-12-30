@@ -157,6 +157,15 @@ Before 1.0.0 a MINOR may also break; the entry says so.
   into the project's instructions. Why: which skill helps at which step, and where,
   was spread over the rules, the skills and the maintainer's memory. (#59)
 
+- **A feature says where its visual reference is**, `Visual: <where>` or
+  `Visual: none`: a field in the feature form, filled in with `none`, and an item of
+  the definition of ready (`workflow.md`). `issue-ready.sh` shows the line and never
+  stops because of it. `plan-issue` asks for the reference; `start-issue` reads it, or
+  says in the plan what the change will look like. **On upgrade**, open issues need no
+  change: a missing line reads as `none`. Why: a screen was built twice, because the
+  issue did not say that its approved mockup existed. *From dnd-ai-dungeon-master*
+  (#8).
+
 - **A pull request says what happened to the documents**: a new section
   *Documents* in the template names each one that changed, and each one
   `check-docs.sh --changed` lists that still holds, with the reason. `handover`
