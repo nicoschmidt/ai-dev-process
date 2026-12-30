@@ -70,7 +70,7 @@ read_needs() {
 # fails at the first that does not, with MISSING saying which.
 MISSING=""
 complete() {
-  local labels type milestone docs
+  local labels type milestone docs visual
   labels="$(jq -r '.labels[].name' "$1")"
   if grep -qx idea <<<"$labels"; then MISSING="label: it is still an \`idea\`; it has to be refined first"; return 1; fi
   ok "label: no \`idea\`"
@@ -83,6 +83,8 @@ complete() {
   docs="$(line_of Docs "$1")"
   [ -n "$docs" ] || { MISSING="documents: it has no \`Docs:\` line that says which ones it changes, or \`none\`"; return 1; }
   ok "documents: $docs"
+  visual="$(line_of Visual "$1")"              # shown, never missing
+  [ -z "$visual" ] || ok "visual: $visual"
   read_needs "$1"
   [ -n "$NEEDS_TEXT" ] || { MISSING="needs: it has no \`Needs:\` line that names issues and ADRs, or \`none\`"; return 1; }
   [ -n "$NEEDS_GIVEN" ] || { MISSING="needs: \"$NEEDS_TEXT\" names no issue, no ADR, and not \`none\`"; return 1; }

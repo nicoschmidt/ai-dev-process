@@ -82,6 +82,13 @@ check "names what is left to judge" "yes" "$(has 'if its criteria are checkable'
 run '#44'; check "takes #44 as well" "0" "$code"
 check "calls nothing but gh api" "0" "$(grep -vc '^api ' "$CALLS")"
 
+echo "its visual reference"
+visual() { one "$GOOD"$'\n'"$1"; shown="$(grep '^ok       visual: ' <<<"$out")"; }
+visual 'Visual: docs/design/export.png'; check "is shown" "0 ok       visual: docs/design/export.png" "$code $shown"
+visual 'Visual: none'; check "none is shown, and passes" "0 ok       visual: none" "$code $shown"
+visual ''; check "no line passes" "0 " "$code $shown"
+visual $'### Visual reference\n\nVisual: \n\n### Context'; check "an empty one passes" "0 " "$code $shown"
+
 echo "an issue that is not"
 fails() {              # fails <description> <text of the failed line>
   check "$1" "1 1" "$code $(grep -c '^failed ' <<<"$out")"

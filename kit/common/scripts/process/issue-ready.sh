@@ -13,6 +13,7 @@
 # `Needs:` line, every need closed or accepted; and that nobody has started it:
 # no branch, no open pull request, nothing uncommitted here. Whether its
 # criteria are checkable and whether it fits one pull request is for the reader.
+# A `Visual:` line is shown where there is one; none is no reason to stop.
 #
 # Exit code: 0 it may start, 1 it may not, 2 it could not be checked.
 #
