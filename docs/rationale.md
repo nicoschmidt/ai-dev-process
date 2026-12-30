@@ -57,6 +57,16 @@ from "not ready", because a failed call read as an answer opens the gate. It
 leaves two items to the session, which no script can judge, and says so.
 *Origin: schulplaner, iteration 001 (#14, #47).*
 
+**A feature says where its visual reference is, and "none" is always allowed.** A
+screen was built from criteria about layout and behaviour, and then rebuilt: its
+mockup had been approved before, outside the repository, and nothing in the issue
+said that it existed. Words leave open what a picture settles. But a picture is
+not always worth making, and a gate that asks for one would be met with a bad one.
+So the line is filled in with `none` and stops nothing; it turns "nobody mentioned
+it" into "there is none". The look is then described in the plan, where a sentence
+corrects it before any code exists. *Origin: dnd-ai-dungeon-master, iteration 001a
+(#8).*
+
 **Starting an issue is one command that ends with the handover.** The sequence
 was typed out every time, and the steps left out were the ones at the ends: the
 check before, the documents and tests after. One command without a gap leaves
