@@ -110,6 +110,11 @@ source "$WORK/line_of.sh"
 check "its Docs: line is not the one that counts" "runtime.md" "$(line_of Docs "$WORK/issue.json")"
 check "its Needs: line does not stand in for a missing one" "" "$(line_of Needs "$WORK/issue.json")"
 
+echo "the feature form"
+sed -n 's/^      value: "\(Visual: .*\)"$/\1/p' "$SRC/kit/common/.github/ISSUE_TEMPLATE/feature.yml" \
+  | jq -Rs '{body: ("### Visual reference\n\n" + .)}' > "$WORK/form.json"
+check "is filled in with no visual reference" "none" "$(line_of Visual "$WORK/form.json")"
+
 rm -rf "$WORK"
 echo
 if [ "$FAILURES" -eq 0 ]; then

@@ -30,6 +30,12 @@ body:
     validations:
       required: true
   - type: textarea
+    id: visual
+    attributes:
+      label: Visual reference
+      description: A mockup, sketch or screenshot of what the users will see, and where it is. If not everyone can open it, describe it here. "none" may stay.
+      value: "Visual: none"
+  - type: textarea
     id: context
     attributes:
       label: Context and constraints

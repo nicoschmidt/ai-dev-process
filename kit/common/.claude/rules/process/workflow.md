@@ -56,11 +56,20 @@ goes through all of them. An issue is ready when:
 5. it names the documents it will change, with a line each
    (`Docs: runtime.md — the turn can be cancelled`), or `Docs: none`; see
    `documentation.md`
-6. it is in a milestone, the iteration it belongs to (`iterations.md`)
+6. a feature says where its visual reference is
+   (`Visual: docs/design/export.png`), or `Visual: none`; see below
+7. it is in a milestone, the iteration it belongs to (`iterations.md`)
 
 Every item can be read from the issue itself, by every session that can read
 the repository. Assigning the milestone is the maintainer's judgement that
 the issue is ready, made in refinement; there is no separate click.
+
+**A visual reference** is a mockup, a sketch or a screenshot of what the users
+will see. `none` is valid for every feature, also for one that changes what they
+see, and a missing line reads as `none`: the line stops nothing, it shows that
+there is no reference. Where there is one that not every session can read, the
+issue states its substance: which elements there are, where they sit, colours,
+type and spacing.
 
 ## Which issue next
 
