@@ -12,13 +12,15 @@ where this skill and a rule disagree, the rule wins.
 
 ## 1. Get the inbox
 
-- **Claude Code:** read it yourself (read-only), for every repository named
+- **A session with `gh`:** read it yourself (read-only), for every repository named
   in `.ai-dev-process.conf` — the home repository and each member:
 
   ```bash
   for repo in <home_repo> <member_repos>; do
     echo "== $repo"
-    gh issue list --repo "$repo" --label idea --state open --limit 100 --json number,title,body,labels,createdAt
+    gh api --paginate "repos/$repo/issues?labels=idea&state=open&per_page=100" \
+      --jq '.[] | select(.pull_request == null)
+        | {number, title, body, labels: [.labels[].name], created_at}'
   done
   ```
 
