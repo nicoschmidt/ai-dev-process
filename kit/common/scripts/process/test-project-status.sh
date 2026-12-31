@@ -230,7 +230,7 @@ done
 check "every call: stops, names it and prints no half status" "8" "$bad"
 
 echo "repositories that are not attached to the session, as in a chat"
-ATTACH="is not attached to this session, so GitHub refuses to read it. Attach every repository of the project: o/home o/app"
+ATTACH="is not attached to this session, so GitHub refuses to read it. Attach every repository of the project: o/home o/app. A public one needs push access for that: with read access nothing is attached."
 export GH_DETACHED=o/app; run; unset GH_DETACHED
 check "one: named once, with what to do" "2 - unknown  o/app $ATTACH" "$code -$out $(grep '^unknown' "$WORK/stderr")"
 export GH_DETACHED="*"; run; unset GH_DETACHED

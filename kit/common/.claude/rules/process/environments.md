@@ -14,10 +14,10 @@ Two kinds of session work in this repository, with different capabilities.
 - **Chat / Cowork** — product scope, architecture, "what and why". Output is
   an ADR, a topic document under `docs/` (`documentation.md`), refined issues,
   drafted pull request bodies.
-  Attaching a repository may bring the right to push with it, and sometimes there
-  is no lesser choice; read access is asked for wherever it is offered. **That right
-  is not used**: what reaches GitHub is handed over (`handover.md`). The gates are the
-  ruleset on `main` and the merge, which is the maintainer's.
+  A public repository is attached only with push access; for a private one read
+  access is enough, and no more is asked for. **The right to push is not used**: what
+  reaches GitHub is handed over (`handover.md`). The gates are the ruleset on `main`
+  and the merge, which is the maintainer's.
 - **Claude Code** — implementation planning (plan mode) and execution against
   existing code, "how exactly, here". Output is a feature spec
   (`feature-specs.md`), a branch, commits and a pull request body.
@@ -36,12 +36,14 @@ Two kinds of session work in this repository, with different capabilities.
 | The same chat before that, as every new one starts | no: "GitHub access to this repository is not enabled for this session" | no |
 | A session without a shell | no; it hands the command over | no |
 
-Tested in the Claude app on 2026-12-30.
+Tested in the Claude app on 2026-12-31.
 
 - **A chat attaches the project's repositories first**, every one in
   `.ai-dev-process.conf`, when the maintainer agrees. With one missing, GitHub refuses
   some calls, but from other answers it leaves out what is in that repository without
   a word.
+- **A public repository needs push access to be attached.** Asked for with read
+  access, it can be cloned, but nothing is attached and `gh api` is still refused.
 - **The web page is no substitute.** It shows public repositories only, and does not
   say what it leaves out.
 - **In a cloud session, REST means `gh api`**: `gh issue list`, `gh pr list` and

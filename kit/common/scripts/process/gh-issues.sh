@@ -90,11 +90,13 @@ project_repos() {
 # refused because the repository is not attached to the session, as in a new chat
 # (environments.md), and prints what to do. It goes by the words and not by the
 # code 403, which GitHub answers for other reasons too. It names every repository,
-# because attaching one at a time only leads to the next refusal.
+# because attaching one at a time only leads to the next refusal, and it names the
+# access, because a public repository asked for with read access is not attached.
 not_attached() {
   grep -q 'not enabled for this session' "$2" || return 1
   echo "$(cut -d/ -f2,3 <<<"$1") is not attached to this session, so GitHub refuses to read it." \
-    "Attach every repository of the project: $(project_repos | tr '\n' ' ' | sed 's/ $//')"
+    "Attach every repository of the project: $(project_repos | tr '\n' ' ' | sed 's/ $//')." \
+    "A public one needs push access for that: with read access nothing is attached."
 }
 
 # milestone_state <title> <repo>: sets MILESTONE_STATE to open, closed or

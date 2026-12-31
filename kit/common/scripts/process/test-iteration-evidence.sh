@@ -160,7 +160,7 @@ for step in repos/o/home/milestones "repos/o/home/issues?labels=idea" repos/o/ho
 done
 out="$(GH_DETACHED=o/code run "003 Export")"; code=$?
 check "a repository not attached to the session: fails, with no half result" "1 -" "$code -$out"
-check "  and says which one, and what to do" "o/code is not attached to this session, so GitHub refuses to read it. Attach every repository of the project: o/home o/code" "$(tail -n 1 "$WORK/stderr")"
+check "  and says which one, and what to do" "o/code is not attached to this session, so GitHub refuses to read it. Attach every repository of the project: o/home o/code. A public one needs push access for that: with read access nothing is attached." "$(tail -n 1 "$WORK/stderr")"
 echo '{"message": "odd"}' > "$FIXTURES/o_code_pulls_comments.1"
 out="$(run "003 Export")"; code=$?
 check "an answer that is no list: fails" "1" "$code"
