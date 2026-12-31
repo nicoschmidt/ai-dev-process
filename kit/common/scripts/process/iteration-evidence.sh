@@ -43,7 +43,7 @@ trap 'rm -rf "$WORK"' EXIT
 # get <file> <path>: every page of a REST list, as one JSON array in the file
 get() {
   if ! gh api --paginate "$2" > "$WORK/pages" 2> "$WORK/err"; then
-    echo "gh api $2 failed: $(cat "$WORK/err")" >&2
+    not_attached "$2" "$WORK/err" >&2 || echo "gh api $2 failed: $(cat "$WORK/err")" >&2
     exit 1
   fi
   if ! jq -s 'if all(.[]; type == "array") then add // [] else error("not a list") end' \
