@@ -66,17 +66,17 @@ echo "labels in a repository that has none"
 : > "$GH_LOG"
 out="$(bash "$HERE/setup-labels.sh" 2>&1)"; code=$?
 check "succeeds" "0" "$code"
-check "creates six labels" "6" "$(grep -c '^label create' "$GH_LOG")"
+check "creates seven labels" "7" "$(grep -c '^label create' "$GH_LOG")"
 check "without --repo by default" "0" "$(grep -c -- '--repo' "$GH_LOG")"
 : > "$GH_LOG"
 out="$(GH_REPO=o/r bash "$HERE/setup-labels.sh" 2>&1)"; code=$?
-check "passes GH_REPO through" "7" "$(grep -c -- '--repo o/r' "$GH_LOG")"
+check "passes GH_REPO through" "8" "$(grep -c -- '--repo o/r' "$GH_LOG")"
 
 echo "labels in a repository that has some"
 : > "$GH_LOG"
 out="$(GH_EXISTING_LABELS="type:feature type:bug" bash "$HERE/setup-labels.sh" 2>&1)"; code=$?
 check "succeeds" "0" "$code"
-check "creates only the four missing" "4" "$(grep -c '^label create' "$GH_LOG")"
+check "creates only the five missing" "5" "$(grep -c '^label create' "$GH_LOG")"
 check "leaves existing ones alone" "0" "$(grep -c '^label edit' "$GH_LOG")"
 check "reports them" "2" "$(grep -c '^exists' <<<"$out")"
 : > "$GH_LOG"

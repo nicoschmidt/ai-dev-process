@@ -252,6 +252,10 @@ in `docs/feature-specs/`; earlier ones get none. The pull request template is th
 project's own, so the comments, the line `Feature spec:`, the section *Documents*
 and the item about `docs/changelog.md` are copied into it from the release's.
 
+**The labels** a release adds are created in each repository, in its folder:
+`bash scripts/process/setup-labels.sh`. Labels that exist are left as they are.
+0.5.0 adds `maintainer`, for steps that change no file.
+
 The last step, once, in the home repository (or the single one), on the
 upgrade's branch: `bash scripts/process/check-protection.sh`, as in
 [a setup](#a-project-of-one-repository). A deviation it prints goes into the

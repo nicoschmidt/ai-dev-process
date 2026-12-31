@@ -242,6 +242,9 @@ a project to the same version.
      after the upgrade have a feature spec (`feature-specs.md`); nothing is
      written for earlier ones, because a plan written afterwards is not the one
      that was approved.
+   - **New labels**: after the installation, the script of the next step runs
+     `bash scripts/process/setup-labels.sh` in each repository, before it creates an
+     issue. Labels that exist stay as they are. 0.5.0 adds `maintainer`.
    - Issues refined before the upgrade have no `Docs:` line. It is added when
      the issue is started.
 5. **Hand over one script** in the project folder that works in passes
@@ -267,6 +270,7 @@ a project to the same version.
      cd "$PROJECT/$repo"
      source scripts/process/gh-issues.sh
      GH_REPO=""; issues_connect
+     bash scripts/process/setup-labels.sh || exit 1
      create_issue "type:chore" "$MILESTONE" "chore: upgrade ai-dev-process to $VERSION" \
        < "$PROJECT/issue-upgrade-$VERSION-body.md" || exit 1
      issues+=("$GH_REPO#$LAST_ISSUE_NUMBER")

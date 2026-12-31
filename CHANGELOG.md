@@ -166,6 +166,18 @@ Before 1.0.0 a MINOR may also break; the entry says so.
   issue did not say that its approved mockup existed. *From dnd-ai-dungeon-master*
   (#8).
 
+- **Every step is an issue, also one that changes no file** (`workflow.md`,
+  `iterations.md`). Editing issues, a setting on GitHub or trying the result with its
+  users gets an issue with the new label `maintainer` beside its `type:` label. It is
+  ready like any other, but has no branch, no feature spec and no pull request; the
+  maintainer closes it with a comment that says what came out. `issue-ready.sh` ends
+  with the new exit code 3 for it, `project-status.sh` marks it, `start-issue`
+  prepares it and hands over the block that closes it, and `plan-issue`,
+  `plan-iteration` and `close-iteration` write such steps as issues. **On upgrade**,
+  each repository creates the label with `scripts/process/setup-labels.sh`. Why: a
+  follow-up in a retro that "needed no issue" was never done, and nobody noticed for
+  an iteration. *From dnd-ai-dungeon-master* (#51).
+
 - **A pull request says what happened to the documents**: a new section
   *Documents* in the template names each one that changed, and each one
   `check-docs.sh --changed` lists that still holds, with the reason. `handover`

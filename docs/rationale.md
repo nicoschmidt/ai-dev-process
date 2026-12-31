@@ -49,6 +49,15 @@ session that can read the repository, and assigning the milestone is a
 deliberate act of the maintainer in refinement. *Origin: schulplaner,
 iteration 001; spike #16.*
 
+**A step that changes no file is an issue too.** A retro named a follow-up, four
+issues to be completed before the next iteration, and added that it needed no issue
+because no file changed. None of the four was completed, and the next retro was the
+first to notice. Later a trial with users stood as a sentence between the issues of a
+milestone, and no script could tell whether it had happened. An issue has a state, so
+others can wait for it. The label `maintainer` keeps a session from making a branch
+for it, and the closing comment keeps what came out, which is often the reason for
+the step. *Origin: dnd-ai-dungeon-master, iterations 001b and 002c (#51).*
+
 **Whether an issue may start is checked by a script.** The definition of ready
 is a gate only if it is checked before the first edit, every time. As a
 sentence it is skipped on the day the session is in a hurry, which is how the

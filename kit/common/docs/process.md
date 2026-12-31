@@ -71,6 +71,7 @@ where the project stands.
 | --- | --- |
 | Something matters more right now | Write it as an issue in the current milestone, or in a new milestone before it. It is never built without an issue. |
 | Work was prepared in a chat session | Read the local branch diff, push it, open the pull request. |
+| A step changes no file, such as a setting or a trial with users | Write it as an issue too, with the label `maintainer`. As a sentence somewhere it is forgotten. |
 | Something feels too big | Cut it into issues that each fit one pull request, before it enters a milestone. |
 | The process itself gets in the way | Capture a `process` idea. The retro will find it. |
 
@@ -171,6 +172,12 @@ a command, is a defect — say so.
    either the retro is due, or which repositories still have open issues in it.
    They also name what the pull request left open.
    `gh repo edit --delete-branch-on-merge` saves it the remote half.
+
+**An issue labelled `maintainer`** is a step that changes no file: a setting, editing
+issues, trying the result with its users. It is ready like any other, and
+`start-issue` prepares it, but there is no branch and no pull request. → *Handed
+over:* what can be prepared, a file for what came out, and the block that closes the
+issue with it.
 
 ## Several repositories
 
