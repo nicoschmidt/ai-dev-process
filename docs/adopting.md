@@ -256,7 +256,13 @@ and the item about `docs/changelog.md` are copied into it from the release's.
 `bash scripts/process/setup-labels.sh`. Labels that exist are left as they are.
 0.5.0 adds `maintainer`, for steps that change no file.
 
-The last step, once, in the home repository (or the single one), on the
+**The instructions of the claude.ai project** belong to the release too, and no pull
+request reaches them. After the merge, renew them from the release's
+[claude-project-instructions.template.md](claude-project-instructions.template.md),
+with the values filled in and what the project added itself kept. From before 0.5.0
+that is needed: they now begin with attaching the repositories to the chat.
+
+The last step before the merge, once, in the home repository (or the single one), on the
 upgrade's branch: `bash scripts/process/check-protection.sh`, as in
 [a setup](#a-project-of-one-repository). A deviation it prints goes into the
 upgrade's pull request.

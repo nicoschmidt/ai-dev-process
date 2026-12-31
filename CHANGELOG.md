@@ -195,10 +195,10 @@ Before 1.0.0 a MINOR may also break; the entry says so.
   name a repository that is not attached, and what to do. A public repository is
   attached only with push access, a private one with read access. The rules therefore no
   longer call the missing credential the gate in chat; as in Claude Code, pushing is
-  handed over. **On upgrade**, renew the instructions of the
-  claude.ai project from `docs/claude-project-instructions.template.md`, and check that
-  `main` is protected. Why: a new chat has `gh` but no repository, and GitHub's refusal
-  does not say what to do (#42, #80).
+  handed over. **On upgrade**, renew the instructions of the claude.ai project from
+  `docs/claude-project-instructions.template.md`, for which `adopt-process` hands over
+  the text, and check that `main` is protected. Why: a new chat has `gh` but no
+  repository, and GitHub's refusal does not say what to do (#42, #80).
 
 - **An iteration ends with a retro and a look at the roadmap** (`iterations.md`).
   `close-iteration` has a new step after the learnings, *re-planning*: whether

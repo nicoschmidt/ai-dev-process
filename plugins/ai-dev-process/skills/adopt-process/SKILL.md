@@ -311,10 +311,15 @@ a project to the same version.
 
    The pull request body says `Closes #ISSUE_NUMBER`; the script fills in the
    number. Merge order: the home repository first.
-6. **The last step** is the check that `main` is protected, as at the end of
+6. **The last step before the merge** is the check that `main` is protected, as at the end of
    a setup (*Fill in*, above): hand it over with the script, to run after it
    in the home repository, whose checkout is then on the upgrade's branch. A
    deviation it prints is committed on that branch, before the merge.
+7. **After the merge, the claude.ai project's instructions.** When the template
+   changed between the two versions, as it did in 0.5.0, hand over the new text, as
+   in *The claude.ai project*, below, in a file in the project folder that the
+   maintainer pastes and then removes. Ask for the present text first and keep what
+   the project added. No pull request reaches it, so a chat would go on with the old one.
 
 ### From a board (a lock before 0.3.0, `board_number` in the conf)
 
