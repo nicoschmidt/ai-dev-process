@@ -23,10 +23,11 @@ The retro is written when the milestone closes (`close-iteration`).
   refined issues that are in none yet, in every repository of the project:
 
   ```bash
-  gh api "repos/<owner>/<repo>/milestones?state=all&per_page=100" \
+  gh api --paginate "repos/<owner>/<repo>/milestones?state=all&per_page=100" \
     --jq '.[] | "\(.title)  [\(.state), \(.open_issues) open]  \(.description)"'
-  gh issue list --repo <owner>/<repo> --state open --search "no:milestone -label:idea" \
-    --json number,title,labels
+  gh api --paginate "repos/<owner>/<repo>/issues?milestone=none&state=open&per_page=100" \
+    --jq '.[] | select(.pull_request == null and all(.labels[]; .name != "idea"))
+      | "#\(.number)  \(.title)  [\([.labels[].name] | join(", "))]"'
   ```
 
   A session that cannot run `gh` hands these over and asks for the output.
