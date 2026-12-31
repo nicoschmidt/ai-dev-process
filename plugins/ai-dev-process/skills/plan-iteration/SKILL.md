@@ -30,7 +30,11 @@ The retro is written when the milestone closes (`close-iteration`).
       | "#\(.number)  \(.title)  [\([.labels[].name] | join(", "))]"'
   ```
 
-  A session that cannot run `gh` hands these over and asks for the output.
+  **In a chat, the project's repositories are attached first**, every one in
+  `.ai-dev-process.conf`. When GitHub answers "not enabled for this session", offer
+  to attach them, and go on when the maintainer has agreed. Only where that is not
+  possible, hand the command over and read the output the maintainer pastes. The web
+  page is no substitute: it leaves out what is private, without a word.
 
 ## Steps
 

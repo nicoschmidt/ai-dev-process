@@ -80,6 +80,16 @@ for key in sorted(set(found) | set(allowed)):
     want, why = allowed.get(key, (0, "use gh api"))
     check(f"{key[0]}: {key[1]}, {want} allowed: {why}", found.get(key, 0) == want, f"found {found.get(key, 0)}")
 
+print("a chat attaches the repositories first, in the same words")
+# Five skills say it, because each may be the first of a chat. Indented or not.
+def paragraph(name):
+    m = re.search(r"^( *)\*\*In a chat, the project's repositories are attached first\*\*.*?(?=\n\s*\n)",
+                  (plugin_dir / "skills" / name / "SKILL.md").read_text(), re.S | re.M)
+    return " ".join(m.group(0).split()) if m else ""
+said = {name: paragraph(name) for name in ("plan-issue", "refine-backlog", "plan-iteration", "close-iteration", "project-status")}
+for name, text in said.items():
+    check(f"{name}: says it", text != "" and text == said["plan-issue"], text or "not there")
+
 print("every /ai-dev-process:<skill> mentioned exists")
 mentioned = set()
 for path in list(root.glob("**/*.md")) + list(root.glob("kit/**/*.md")):

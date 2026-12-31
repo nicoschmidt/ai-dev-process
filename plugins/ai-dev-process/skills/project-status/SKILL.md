@@ -17,14 +17,19 @@ In any repository of the project:
 bash scripts/process/project-status.sh
 ```
 
-- It covers every repository in `.ai-dev-process.conf`, over REST, so a cloud
-  session runs it too. **A session without `gh`** hands the command over and
-  reads the output the maintainer pastes.
-- If it stops with `unknown`, say which call failed. Do not fill the gap from
-  memory or from an earlier status.
+- It covers every repository in `.ai-dev-process.conf`, over REST, so a chat or
+  cloud session runs it too, in a clone of the home repository.
+- If it stops with `unknown` for another reason than the one below, say which call
+  failed. Do not fill the gap from memory or from an earlier status.
 - If it is not there, the project runs a release before 0.5.0: read the open
   milestones, their issues and the open pull requests with `gh api`, in every
   repository, and say that this is less.
+
+**In a chat, the project's repositories are attached first**, every one in
+`.ai-dev-process.conf`. When GitHub answers "not enabled for this session", offer
+to attach them, and go on when the maintainer has agreed. Only where that is not
+possible, hand the command over and read the output the maintainer pastes. The web
+page is no substitute: it leaves out what is private, without a word.
 
 The output can quote private repositories. It stays in the conversation.
 
