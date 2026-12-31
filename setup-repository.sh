@@ -7,7 +7,7 @@
 # Run it in the project folder, from a fresh clone of the release:
 #
 #   AIDP="$(mktemp -d)" && git -c advice.detachedHead=false clone -q --depth 1 \
-#     --branch v0.4.0 https://github.com/nicoschmidt/ai-dev-process "$AIDP"
+#     --branch v<version> https://github.com/nicoschmidt/ai-dev-process "$AIDP"
 #   bash "$AIDP/setup-repository.sh" --create public my-name/my-project
 #
 # What it does, each step only where it is not done yet:
