@@ -82,6 +82,10 @@ answer. What changed and why is in the retro, under *Re-planning*, and the roadm
 changes in the same pull request. After that each open issue goes to the milestone
 whose goal it serves, to none if its iteration has no milestone yet, or is closed.
 
+**Every follow-up the retro names is an issue**, also one that changes no file
+(`workflow.md`, a step that changes no file). "Needs no issue" is how a follow-up
+gets lost: nobody reads an old retro before starting work.
+
 Each process learning is marked:
 
 - `[project]` — true for this project only. It becomes a change to

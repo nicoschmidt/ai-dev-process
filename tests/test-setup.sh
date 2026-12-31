@@ -97,7 +97,7 @@ on_github o/app
 out="$(bash "$SRC/setup-repository.sh" o/app 2>&1)"; code=$?
 check "succeeds" "0" "$code"
 check "clones it into the project folder" "yes" "$([ -d app/.git ] && echo yes || echo no)"
-check "creates the six labels" "6" "$(calls 'label create')"
+check "creates the seven labels" "7" "$(calls 'label create')"
 check "creates the milestone" "o/app|000 Setting up|open" "$(cat "$GH_STATE/ms")"
 check "creates the issue in the milestone" "o/app|17|chore: adopt ai-dev-process v$VERSION|000 Setting up" "$(cat "$GH_STATE/issues")"
 check "is on the branch with the issue's number" "$BRANCH" "$(git -C app branch --show-current)"
@@ -111,7 +111,7 @@ out="$(bash "$SRC/setup-repository.sh" o/app 2>&1)"; code=$?
 check "succeeds" "0" "$code"
 check "creates no second issue" "1" "$(calls 'issue create')"
 check "creates no second milestone" "1" "$(calls 'api create milestone')"
-check "creates no label again" "6" "$(calls 'label create')"
+check "creates no label again" "7" "$(calls 'label create')"
 check "does not clone again" "1" "$(calls 'repo clone')"
 check "does not install again" "1" "$(grep -c '^exists   .* is installed' <<<"$out")"
 
