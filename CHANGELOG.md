@@ -16,6 +16,33 @@ Before 1.0.0 a MINOR may also break; the entry says so.
 
 ## Unreleased
 
+## 0.5.0 — 2026-12-31
+
+Every step from an idea to the end of an iteration has one command:
+`plan-issue`, `start-issue`, `clean-up`, `project-status`, and `docs/process.md`
+shows them on one page. What a project knows about itself is in documents with an
+index, which are read before work and updated with it. A chat reads the issues of
+every repository of the project, private ones too, once they are attached.
+
+**Breaking:** the MVP and the plans of coming iterations move to
+`docs/roadmap.md`, and a project fills in documents it did not have. An upgrade
+from 0.4.0 does the following; `adopt-process` in upgrade mode walks through it, and
+`docs/adopting.md` describes it (*An upgrade*):
+
+1. every document gets a row in `docs/README.md`, and `ci.yml` the step that runs
+   `check-docs.sh`
+2. `docs/tech-stack.md` is filled in; `docs/changelog.md` starts now
+3. the MVP and the plans kept in `docs/iterations/` or elsewhere move to
+   `docs/roadmap.md`
+4. the pull request template, which is the project's own, gets the comments, the line
+   `Feature spec:`, the section *Documents* and the item about the changelog
+5. each repository creates the label `maintainer`, with `setup-labels.sh`
+6. `check-protection.sh` says whether `main` is protected in every repository
+7. after the merge, the instructions of the claude.ai project are renewed
+
+Open issues need no change. One refined before the upgrade has no `Docs:` line and
+gets it when it is started.
+
 ### Added
 
 - **`scripts/process/check-protection.sh`** asks GitHub for the rules that
