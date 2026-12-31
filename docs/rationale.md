@@ -131,9 +131,12 @@ with a precondition is a rule whose escape hatch has already been written.
 *Origin: dnd-ai-dungeon-master, before the process.*
 
 **A missing credential is a stronger gate than a rule.** The chat session
-cannot push, so nothing reached GitHub without the maintainer acting. Where a
-gate can be a mechanism — a credential, a hook, a ruleset — it should be.
-*Origin: dnd-ai-dungeon-master, setup.*
+could not push, so nothing reached GitHub without the maintainer acting. Where a
+gate can be a mechanism — a credential, a hook, a ruleset — it should be. In chat
+this one is gone: to read the issues, the repositories are attached, and a public
+one could be attached only with the right to push. What holds now is the rule that it
+is handed over, and behind it two mechanisms, the ruleset on `main` and the merge.
+*Origin: dnd-ai-dungeon-master, setup; spike #42 (#80).*
 
 **Whether `main` is protected is asked, not assumed.** The ruleset is made by
 hand in the browser, after everything else. On some plans GitHub refuses it
@@ -452,8 +455,16 @@ compliance-traceability.*
 **What a session needs lives in issues and milestones.** A gate holds only if
 the session that should stop can see it. Issues, pull requests and milestones
 are readable over REST by every session that can read the repository; a
-board needs GraphQL and the `project` scope, which only a session on the
-maintainer's machine has. *Origin: spike #16.*
+board needs the `project` scope, which only a session on the maintainer's machine
+has. A chat is refused it over REST as well. *Origin: spikes #16 and #42.*
+
+**A chat attaches the project's repositories instead of reading the web.** What and
+why is worked out in chat, so its commands have to run there. A new chat has `gh` and
+no repository; the refusal does not say that one can be attached, so a session gave
+up or read the public web page. That page lacks every private repository and does not
+say so, and an answer built on it looks complete. For the same reason all of them are
+attached and not only the one at hand: GitHub leaves an issue of a missing repository
+out of some lists without a word. *Origin: spike #42 (#80).*
 
 **Existing labels are left as they are.** Creating labels with `--force`
 silently recoloured a project's own labels. A setup step must not overwrite

@@ -24,6 +24,13 @@ home repository first.>
 - **Member:** `<repository directory>` — https://github.com/<owner>/<repo>
   (<public|private>): <what it holds>
 
+**At the start of a chat, attach all of them to the session**, with read access where
+that is offered: propose it before the first question about the project is answered. A
+new chat has none, and GitHub then answers "access to this repository is not enabled
+for this session". Do not read their web pages instead: those show public repositories
+only, and do not say what they leave out. Commands that ask GitHub run in the shell
+that has `gh`, in a clone of the home repository made there.
+
 ## Read these first, in the home repository
 
 1. `CLAUDE.md` — what this project is, its hard rules, process parameters and
@@ -65,8 +72,9 @@ The files above are the full and binding version.
 ## Division of labour
 
 - **Chat (here):** product scope, architecture, "what and why"; ADRs, topic
-  documents, refined issues, pull request bodies. No Git credentials: it can commit on a
-  local branch but cannot push. That missing credential is the review gate.
+  documents, refined issues, pull request bodies. It can commit on a local branch.
+  Attaching a repository may bring the right to push; it is not used: what reaches
+  GitHub is handed over.
 - **Claude Code in a repository:** implementation against existing code.
 
 Rule of thumb: if answering the question requires reading the codebase, it

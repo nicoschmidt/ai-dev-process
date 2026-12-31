@@ -40,7 +40,7 @@ The four boxes with a thick border are the maintainer's decisions; nothing goes
 on without them. In between, the assistant works and hands over.
 
 **What to type, and where.** *Chat* is a claude.ai or Cowork session with the
-repository attached; what each kind of session can do is in
+project's repositories attached, which it offers at its start; what each kind of session can do is in
 `.claude/rules/process/environments.md`. Where both work, the better place comes
 first, with the reason. A skill also starts when you say in your own words what
 you want, except `clean-up`.
