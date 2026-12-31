@@ -113,6 +113,7 @@ for repo in "${repos[@]}"; do
     open=$((open + 1))
     jq --argjson n "$number" 'first(.[] | select(.number == $n))' "$WORK/mine" > "$WORK/issue"
     line="- $(ref "$repo" "$number") $(jq -r .title "$WORK/issue")"
+    ! maintainers_step "$WORK/issue" || line="$line (maintainer's step)"
     if pull_for "$repo" "$number"; then
       echo "$line — pull request $(ref "$repo" "$PULL")" >> "$WORK/group/1"
     elif started "$repo" "$number" "$dir"; then

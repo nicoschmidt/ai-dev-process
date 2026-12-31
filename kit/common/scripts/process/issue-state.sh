@@ -91,6 +91,10 @@ complete() {
   [ -n "$NEEDS" ] || ok "needs: none"
 }
 
+# maintainers_step <issue file>: succeeds when it is a step that changes no file and
+# that the maintainer does (workflow.md). The only place that knows the label.
+maintainers_step() { jq -e 'any(.labels[]; .name == "maintainer")' "$1" > /dev/null; }
+
 # need_met <owner/repo> <reference>: succeeds when the issue is closed or the ADR
 # accepted. WHY says what it is in either case. The repository is the one of the
 # issue that names the reference.
