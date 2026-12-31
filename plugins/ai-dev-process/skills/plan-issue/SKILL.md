@@ -96,6 +96,11 @@ costs more than a question.
 - **A feature has a third**: `Visual: docs/design/export.png` or `Visual: none`.
   If not every session can read the reference, its substance goes into the issue
   (`workflow.md`, visual reference).
+- **A step that changes no file**, such as editing issues, a setting on GitHub or
+  trying the result with its users, is an issue of its own with the labels
+  `type:chore` and `maintainer` (`workflow.md`), `Docs: none`, and criteria that say
+  what is done or known afterwards. Where the idea contains one beside work on files,
+  it is cut off, and what builds on it names it in `Needs:`.
 - **Too large for one pull request**: propose the cut. The idea becomes the first
   part and keeps its number; each other part is an issue of its own, with `Needs:`
   where it depends on one.
@@ -141,7 +146,11 @@ set_milestone 44 "003 Export" || exit 1
 create_issue "type:feature" "003 Export" "Choose the columns of the export" \
   < ../issue-export-columns-body.md || exit 1
 
-handover_done ../issue-44-body.md ../issue-export-columns-body.md
+# a step that changes no file
+create_issue "type:chore,maintainer" "003 Export" "Try the export with two users" \
+  < ../issue-try-export-body.md || exit 1
+
+handover_done ../issue-44-body.md ../issue-export-columns-body.md ../issue-try-export-body.md
 ```
 
 - Real numbers and titles, no placeholder. Without a milestone, the lines with

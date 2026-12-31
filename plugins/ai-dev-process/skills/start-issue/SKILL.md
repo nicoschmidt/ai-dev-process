@@ -38,6 +38,10 @@ to be ready, offer to refine it there (`plan-issue`).
      says so.
    - *Uncommitted changes*: show them. Never stash or discard them.
 
+   Exit code 3: it is ready, and it is **the maintainer's step**, one that changes
+   no file. Go to *A step of the maintainer*, below. Nothing of what follows here
+   applies.
+
    Exit code 2 is no answer: say what could not be read. If the script is not
    there, the project runs a release before 0.5.0: go through the definition of
    ready by hand.
@@ -66,6 +70,37 @@ to be ready, offer to refine it there (`plan-issue`).
    one round, only when the plan would be a different one depending on the
    answer. If something looks like an extension of the issue's goal, say so
    once.
+
+## A step of the maintainer
+
+An issue labelled `maintainer` (`workflow.md`, a step that changes no file) gets no
+branch, no plan and no pull request.
+
+1. Read the issue with its comments, and what it names. Say in a few sentences what
+   is to be done, and why now.
+2. **Prepare what can be prepared**, by the rules of `handover.md`: a script for what
+   `gh` can do, the exact path through the page for a setting, a short list of what
+   to try and what to look at.
+3. **Hand over the command that closes the issue**, with what came out as its
+   comment.
+   - *A script does the whole step*: it closes the issue as its last command before
+     `handover_done`, with a comment that says what was done.
+   - *Otherwise* write `issue-<n>-result.md` in the project folder: for each
+     criterion `<criterion>: _to be filled in by the maintainer_`, with exactly these
+     words. The maintainer fills it in, or says here what came out and the session
+     does. This block, to run in the project folder, closes nothing before that:
+
+     ```bash
+     if [ ! -s issue-44-result.md ] || grep -n "_to be filled in by the maintainer_" issue-44-result.md; then
+       echo "#44 stays open: fill in issue-44-result.md first"
+     else
+       gh issue close 44 --repo <owner>/<repo> --comment "$(cat issue-44-result.md)" && rm issue-44-result.md
+     fi
+     ```
+4. If it turns out that a file has to change, say so: the label goes, and the issue is
+   refined and planned like any other.
+5. Name the issue that comes after it, and stop. It may build on what this one finds
+   out, so it is started only when the maintainer says so.
 
 ## The plan
 
