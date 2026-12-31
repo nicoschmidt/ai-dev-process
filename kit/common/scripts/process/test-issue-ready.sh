@@ -27,6 +27,8 @@ shift
 all=""; if [ "$1" = "--paginate" ]; then all=1; shift; fi
 [ "$#" -eq 1 ] || { echo "unexpected gh api arguments: $*" >&2; exit 2; }
 if [ -n "${GH_FAIL:-}" ] && [[ "$1" == *"$GH_FAIL"* ]]; then echo "gh: Server Error (HTTP 502)" >&2; exit 1; fi
+if [ -n "${GH_DETACHED:-}" ] && [[ "$1" == repos/$GH_DETACHED/* ]]; then
+  echo "gh: ${GH_WORDS:-GitHub access to this repository is not enabled for this session.} (HTTP 403)" >&2; exit 1; fi
 file="$FIXTURES/${1%%\?*}"
 m="$(sed -n 's/.*[?&]milestone=\([0-9]*\).*/\1/p' <<<"$1")"
 [ -z "$m" ] || file="$file/of-$m"
@@ -170,6 +172,16 @@ for step in issues/44 branches pulls; do
   export GH_FAIL="$step"; run 44; unset GH_FAIL
   check "$step: could not be checked, and says which call" "2 yes" "$code $(has "$step")"
 done
+
+echo "a repository that is not attached to the session, as in a chat"
+ATTACH="is not attached to this session, so GitHub refuses to read it. Attach every repository of the project: o/home o/app"
+export GH_DETACHED=o/app; run 44; unset GH_DETACHED
+check "says which one, and what to do" "2 unknown  o/app $ATTACH" "$code $(tail -n 1 <<<"$out")"
+export GH_DETACHED=o/home; run; unset GH_DETACHED
+check "the home repository, while looking for the next issue" "2 unknown  o/home $ATTACH" "$code $(tail -n 1 <<<"$out")"
+export GH_DETACHED=o/app GH_WORDS="API rate limit exceeded"; run 44; unset GH_DETACHED GH_WORDS
+check "another refusal keeps its own words" "2 yes" "$code $(has 'issues/44 failed: gh: API rate limit exceeded (HTTP 403)')"
+
 run 0; check "0 is no issue number" "2" "$code"
 run 44 45; check "nor are two" "2" "$code"
 

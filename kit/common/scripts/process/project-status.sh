@@ -50,13 +50,16 @@ checkout_of() {
 }
 
 # together <function> <argument>…: runs it for every argument at the same time
-# and stops when one of them failed, which has said why.
+# and stops when one of them failed, which has said why. What several say alike,
+# such as that a repository is not attached, is printed once.
 together() {
   local run="$1" arg pid failed=""
   local -a pids
   shift
-  for arg in "$@"; do ( "$run" "$arg" ) & pids+=("$!"); done
+  : > "$WORK/messages"
+  for arg in "$@"; do ( "$run" "$arg" 2>> "$WORK/messages" ) & pids+=("$!"); done
   for pid in "${pids[@]}"; do wait "$pid" || failed=1; done
+  awk '!seen[$0]++' "$WORK/messages" >&2
   [ -z "$failed" ] || exit 2
 }
 
@@ -73,7 +76,7 @@ read_one() {           # read_one "<what> <owner/repo>"
     roadmap)           # it may be missing, which is no failure
       if gh api "repos/$repo/contents/docs/roadmap.md" > "$WORK/roadmap" 2> "$WORK/roadmap.err"; then return 0; fi
       grep -q 'HTTP 404' "$WORK/roadmap.err" \
-        || unknown "gh api repos/$repo/contents/docs/roadmap.md failed: $(tail -n 1 "$WORK/roadmap.err")"
+        || refused "repos/$repo/contents/docs/roadmap.md" "$WORK/roadmap.err"
       rm "$WORK/roadmap" ;;
   esac
 }

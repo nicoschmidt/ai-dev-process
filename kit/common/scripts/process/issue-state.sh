@@ -17,11 +17,17 @@ unknown() { echo "unknown  $1" >&2; exit 2; }
 lower() { tr '[:upper:]' '[:lower:]' <<<"$1"; }
 key() { tr '/#' '__' <<<"$1"; }        # key <owner/repo…>: as part of a file name
 
+# refused <path> <file with the error>: stops, and says why GitHub did not answer
+refused() {
+  local remedy
+  if remedy="$(not_attached "$1" "$2")"; then unknown "$remedy"; fi
+  unknown "gh api $1 failed: $(tail -n 1 "$2")"
+}
+
 # get <file> <path>: one answer of GitHub, all pages of a list as one list.
 # Never called in a command substitution, where `exit` would end only that.
 get() {
-  gh api --paginate "$2" > "$1.pages" 2> "$1.err" \
-    || unknown "gh api $2 failed: $(tail -n 1 "$1.err")"
+  gh api --paginate "$2" > "$1.pages" 2> "$1.err" || refused "$2" "$1.err"
   jq -se 'if length == 0 then error("empty") elif all(.[]; type == "array") then add
     elif length == 1 and (.[0] | type) == "object" then .[0] else error("unexpected") end' \
     < "$1.pages" > "$1.part" 2> "$1.err" || unknown "gh api $2 answered something unexpected"

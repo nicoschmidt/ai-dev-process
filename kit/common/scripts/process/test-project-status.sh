@@ -28,6 +28,8 @@ shift
 all=""; if [ "$1" = "--paginate" ]; then all=1; shift; fi
 [ "$#" -eq 1 ] || { echo "unexpected gh api arguments: $*" >&2; exit 2; }
 if [ -n "${GH_FAIL:-}" ] && [[ "$1" == *"$GH_FAIL"* ]]; then echo "gh: Server Error (HTTP 502)" >&2; exit 1; fi
+if [ -n "${GH_DETACHED:-}" ] && [[ "$1" == repos/$GH_DETACHED/* ]]; then
+  echo "gh: ${GH_WORDS:-GitHub access to this repository is not enabled for this session.} (HTTP 403)" >&2; exit 1; fi
 file="$FIXTURES/${1%%\?*}"
 case "$1" in
   *milestone=*) file="$file/of-$(sed 's/.*milestone=\([0-9]*\).*/\1/' <<<"$1")" ;;
@@ -226,6 +228,17 @@ for step in o/home/milestones o/app/branches o/app/pulls issues?state=open miles
   else echo "        $step: exit $code, $(cat "$WORK/stderr")"; fi
 done
 check "every call: stops, names it and prints no half status" "8" "$bad"
+
+echo "repositories that are not attached to the session, as in a chat"
+ATTACH="is not attached to this session, so GitHub refuses to read it. Attach every repository of the project: o/home o/app"
+export GH_DETACHED=o/app; run; unset GH_DETACHED
+check "one: named once, with what to do" "2 - unknown  o/app $ATTACH" "$code -$out $(grep '^unknown' "$WORK/stderr")"
+export GH_DETACHED="*"; run; unset GH_DETACHED
+check "both: each named once" "2 unknown  o/app $ATTACH
+unknown  o/home $ATTACH" "$code $(grep '^unknown' "$WORK/stderr" | sort)"
+export GH_DETACHED=o/app GH_WORDS="Resource not accessible"; run; unset GH_DETACHED GH_WORDS
+check "another refusal keeps its own words" "2 0 yes" "$code $(grep -c attached "$WORK/stderr") $(grep -q 'failed: gh: Resource not accessible (HTTP 403)' "$WORK/stderr" && echo yes)"
+
 run --all; check "an argument: refused" "2" "$code"
 
 echo "an iteration at its end, or not begun"

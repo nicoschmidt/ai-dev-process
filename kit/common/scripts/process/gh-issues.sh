@@ -86,6 +86,17 @@ project_repos() {
   for r in $members; do echo "$r"; done
 }
 
+# not_attached <path given to gh api> <file with its error>: succeeds when GitHub
+# refused because the repository is not attached to the session, as in a new chat
+# (environments.md), and prints what to do. It goes by the words and not by the
+# code 403, which GitHub answers for other reasons too. It names every repository,
+# because attaching one at a time only leads to the next refusal.
+not_attached() {
+  grep -q 'not enabled for this session' "$2" || return 1
+  echo "$(cut -d/ -f2,3 <<<"$1") is not attached to this session, so GitHub refuses to read it." \
+    "Attach every repository of the project: $(project_repos | tr '\n' ' ' | sed 's/ $//')"
+}
+
 # milestone_state <title> <repo>: sets MILESTONE_STATE to open, closed or
 # nothing, and MILESTONES to the repository's list, for a message. Not a
 # command substitution: that would run it in a subshell and throw both away.

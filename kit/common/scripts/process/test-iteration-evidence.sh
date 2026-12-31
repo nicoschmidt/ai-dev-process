@@ -26,6 +26,8 @@ shift
 all=""; if [ "$1" = "--paginate" ]; then all=1; shift; fi
 [ "$#" -eq 1 ] || { echo "unexpected gh api arguments: $*" >&2; exit 2; }
 if [ -n "${GH_FAIL:-}" ] && [[ "$1" == *"$GH_FAIL"* ]]; then echo "gh: Server Error (HTTP 502)" >&2; exit 1; fi
+if [ -n "${GH_DETACHED:-}" ] && [[ "$1" == repos/$GH_DETACHED/* ]]; then
+  echo "gh: ${GH_WORDS:-GitHub access to this repository is not enabled for this session.} (HTTP 403)" >&2; exit 1; fi
 key="${1%%\?*}"
 case "$1" in *milestone=*) key="$key/of-milestone" ;; *labels=process*) key="$key/process" ;; *labels=idea*) key="$key/idea" ;; esac
 key="$(tr / _ <<<"${key#repos/}")"
@@ -156,6 +158,9 @@ for step in repos/o/home/milestones "repos/o/home/issues?labels=idea" repos/o/ho
   check "$step: is named" "1" "$(grep -F "gh api $step" "$WORK/stderr" | grep -c ' failed: gh: Server Error')"
   check "$step: prints no half result" "" "$out"
 done
+out="$(GH_DETACHED=o/code run "003 Export")"; code=$?
+check "a repository not attached to the session: fails, with no half result" "1 -" "$code -$out"
+check "  and says which one, and what to do" "o/code is not attached to this session, so GitHub refuses to read it. Attach every repository of the project: o/home o/code" "$(tail -n 1 "$WORK/stderr")"
 echo '{"message": "odd"}' > "$FIXTURES/o_code_pulls_comments.1"
 out="$(run "003 Export")"; code=$?
 check "an answer that is no list: fails" "1" "$code"
