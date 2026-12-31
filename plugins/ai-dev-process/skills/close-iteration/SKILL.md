@@ -39,6 +39,9 @@ the retro is merged (step 5). What to look for in it:
   be an addition in an iteration that ran for an evening: its date is there.
 - **What is still open** in the milestone, under *Still open*. Where it goes is
   decided in step 4.
+- **What the maintainer's steps found out**: the closing comment of each issue labelled
+  `maintainer`, such as what its users said. The script does not read it:
+  `gh api --paginate "repos/<owner>/<repo>/issues/<n>/comments?per_page=100" --jq '.[].body'`
 - **The ideas captured since the start**, by title. They are for step 4 too.
 
 ## 2. Write the result
@@ -57,6 +60,11 @@ One line each: what happened, what follows. Mark each:
 - `[generic]`: another project would hit it too. It goes upstream
   (`upstream-learning`). Test: does it still make sense with every domain
   word removed?
+
+**Every follow-up is an issue**, also one that changes no file, such as completing the
+issues of the next iteration: with the labels `type:chore` and `maintainer`
+(`workflow.md`). Never write that one "needs no issue": nobody reads this retro again
+before the next one.
 
 Also note what worked and should stay. A rule that was never needed is a
 candidate for removal, and that is a learning too.
@@ -138,7 +146,8 @@ folder, does the rest in this order:
 4. close the milestone in every repository, and that of a dropped iteration, whose
    issues have moved by now:
    `gh api -X PATCH "repos/<owner>/<repo>/milestones/<number>" -f state=closed`
-5. the `[project]` issues, and the upstream transfers or drafts
+5. the `[project]` issues and the other follow-ups, those that change no file with
+   `create_issue "type:chore,maintainer" …`, and the upstream transfers or drafts
 6. push the branch and open the pull request, `Closes #<retro issue>`
 7. `handover_done` with every file it read, which removes them and the script
 

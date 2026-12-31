@@ -29,8 +29,9 @@ case "$1 $2" in
     body="$(argval --body-file "$@")"
     echo "$3|$(argval --title "$@")|${body:+$(cat "$body")}|-$(argval --remove-label "$@")|+$(argval --add-label "$@")|$(argval --milestone "$@")" >> "$S/edits" ;;
   "issue create")
-    echo "50|$(argval --title "$@")|$(argval --label "$@")|$(argval --milestone "$@")" >> "$S/issues"
-    echo "https://github.com/o/app/issues/50" ;;
+    n=$((50 + $(wc -l < "$S/issues")))
+    echo "$n|$(argval --title "$@")|$(argval --label "$@")|$(argval --milestone "$@")" >> "$S/issues"
+    echo "https://github.com/o/app/issues/$n" ;;
   *) echo "unexpected gh call: $*" >&2; exit 2 ;;
 esac
 STANDIN
@@ -59,6 +60,7 @@ setup() {              # setup <name>: a project folder with the script and its 
   sed 's|<repository>|app|' "$WORK/example.sh" > "$PROJECT/plan-issue-44.sh"
   echo "The export." > "$PROJECT/issue-44-body.md"
   echo "The columns." > "$PROJECT/issue-export-columns-body.md"
+  echo "Two users." > "$PROJECT/issue-try-export-body.md"
 }
 files() { find "$PROJECT" -maxdepth 1 -type f | wc -l | tr -d ' '; }
 run() { ( cd / && bash "$PROJECT/plan-issue-44.sh" ) 2>&1; }
@@ -78,19 +80,22 @@ check "succeeds" "0" "$code"
 check "the idea gets its title, text and type, then its milestone" \
   "44|Export the report as CSV|The export.|-idea|+type:feature| 44|||-|+|003 Export " "$(tr '\n' ' ' < "$GH_STATE/edits")"
 check "the second part is created, with type and milestone" \
-  "50|Choose the columns of the export|type:feature|003 Export" "$(cat "$GH_STATE/issues")"
+  "50|Choose the columns of the export|type:feature|003 Export" "$(head -n 1 "$GH_STATE/issues")"
+check "the step that changes no file gets both labels" \
+  "51|Try the export with two users|type:chore,maintainer|003 Export" "$(sed 1d "$GH_STATE/issues")"
 check "removes the script and its files" "0" "$(files)"
 
 echo "it fails in the middle, and is run again"
 setup again
 out="$(GH_FAIL="issue create" run)"; code=$?
 check "fails" "1" "$code"
-check "leaves the script and its files" "3" "$(files)"
+check "leaves the script and its files" "4" "$(files)"
 run >/dev/null
 echo "The export." > "$PROJECT/issue-44-body.md"; echo "The columns." > "$PROJECT/issue-export-columns-body.md"
+echo "Two users." > "$PROJECT/issue-try-export-body.md"
 sed 's|<repository>|app|' "$WORK/example.sh" > "$PROJECT/plan-issue-44.sh"
 run >/dev/null
-check "the second part exists once" "1" "$(wc -l < "$GH_STATE/issues" | tr -d ' ')"
+check "each new issue exists once" "2" "$(wc -l < "$GH_STATE/issues" | tr -d ' ')"
 check "removes the script and its files" "0" "$(files)"
 
 echo "the milestone is closed"
@@ -98,7 +103,7 @@ setup closed
 out="$(MILESTONE=closed run)"; code=$?
 check "fails" "1" "$code"
 check "before anything was changed" "0" "$(cat "$GH_STATE/edits" "$GH_STATE/issues" | wc -l | tr -d ' ')"
-check "leaves the script and its files" "3" "$(files)"
+check "leaves the script and its files" "4" "$(files)"
 
 echo "the idea's own text at the end"
 sed -n '/^line_of() {/,/^}/p' "$SRC/kit/common/scripts/process/issue-state.sh" > "$WORK/line_of.sh"

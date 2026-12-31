@@ -51,6 +51,7 @@ Take the first that applies. What is nearly finished comes before what is new.
 | the milestone has no open issue left, or its goal is met | `/ai-dev-process:close-iteration` |
 | the milestone has no issue yet | `/ai-dev-process:plan-iteration` |
 | an issue is started and has no pull request | go on with it: its branch, and what is still open |
+| the first issue that can start is marked `(maintainer's step)` | that step: say what it is. `/ai-dev-process:start-issue <n>` prepares it and hands over the command that closes it |
 | an issue can start | `/ai-dev-process:start-issue <n>`, in its repository |
 | open issues, none of which can start | what would unblock the first: the issue it needs, or `/ai-dev-process:plan-issue <n>` for one that is not ready |
 | no milestone is open | `/ai-dev-process:plan-iteration` |

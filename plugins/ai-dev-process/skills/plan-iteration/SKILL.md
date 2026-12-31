@@ -52,6 +52,10 @@ The retro is written when the milestone closes (`close-iteration`).
    are written now, ready by the definition of ready: `type:` label, checkable
    criteria, `Needs:`, `Docs:`, and `Visual:` in a feature. ADRs and spikes come
    first: they get the lower numbers, or the others name them in `Needs:`.
+   **A step that changes no file is an issue too**, such as a setting on GitHub or
+   trying the result with its users: `create_issue "type:chore,maintainer" …`
+   (`workflow.md`). It never stands as a sentence in the milestone's description,
+   where nobody can see whether it is done.
 6. **The roadmap changes only if planning changed it**: another goal, order or
    cut, or a new section. Then commit the change on a local branch
    `docs/roadmap-NNN` in the home repository. Its issue, `docs: roadmap after
