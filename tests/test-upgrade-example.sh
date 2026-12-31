@@ -48,6 +48,8 @@ case "$1 $2" in
     echo "$((n + 1))" > "$f.next"
     echo "https://github.com/$GH_REPO/issues/$n" ;;
   "issue edit") ;;
+  "label list") if [ -f "$f.labels" ]; then cat "$f.labels"; else echo idea; fi ;;
+  "label create") [ -f "$f.labels" ] || echo idea > "$f.labels"; echo "$3" >> "$f.labels" ;;
   "pr list") if [ -f "$f.pr" ]; then echo 40; fi ;;
   "pr create") { argval --head "$@"; cat; } > "$f.pr" ;;
   *) echo "unexpected gh call: $*" >&2; exit 2 ;;
@@ -89,7 +91,7 @@ setup() {
     git -C "$PROJECT/$repo" commit -q --allow-empty -m init
     git -C "$PROJECT/$repo" switch -q -c "chore/ai-dev-process-$VERSION"
     mkdir -p "$PROJECT/$repo/scripts/process"
-    cp "$SRC/kit/common/scripts/process/gh-issues.sh" "$PROJECT/$repo/scripts/process/"
+    cp "$SRC/kit/common/scripts/process/gh-issues.sh" "$SRC/kit/common/scripts/process/setup-labels.sh" "$PROJECT/$repo/scripts/process/"
     git -C "$PROJECT/$repo" add -A; git -C "$PROJECT/$repo" commit -q -m "chore: upgrade"
   done
   sed "s/^REPOS=.*/REPOS=\"${names# }\"/" "$WORK/example.sh" > "$PROJECT/upgrade.sh"
@@ -126,6 +128,9 @@ for pair in 17:home 5:code 30:data; do
   check "$repo: it is pushed" "1" "$(git -C "$GH_STATE/$repo.git" branch --list "$branch" | wc -l | tr -d ' ')"
   check "$repo: its pull request closes that issue" "$branch Closes #$n " "$(tr '\n' ' ' < "$GH_STATE/o_$repo.pr" 2>/dev/null)"
 done
+check "every repository has the new label, once" "1 1 1" \
+  "$(for r in home code data; do grep -cx maintainer "$GH_STATE/o_$r.labels"; done | tr '\n' ' ' | sed 's/ $//')"
+check "a label that was there is left alone" "0" "$(grep -cE '^label (create|edit)[|][^|]*[|]label (create|edit) idea ' "$GH_STATE/calls")"
 check "the second run created no second issue" "3" "$(calls 'issue create')"
 check "the second run wrote no links" "3" "$(wc -l < "$GH_STATE/linked" | tr -d ' ')"
 check "the second run opened only the missing pull requests" "1 2 1" \
