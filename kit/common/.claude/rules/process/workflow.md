@@ -71,12 +71,33 @@ there is no reference. Where there is one that not every session can read, the
 issue states its substance: which elements there are, where they sit, colours,
 type and spacing.
 
+## A step that changes no file
+
+**Every step is an issue, whether or not it changes a file.** Editing issues, a
+setting on GitHub, or trying the result with its users is an issue with the label
+**`maintainer`** beside its `type:` label, normally `type:chore`. Written as a
+sentence in a retro or a milestone, it has no state: nothing can wait for it, and
+nobody notices that it is missing.
+
+- It is in the repository whose settings or issues it is about, otherwise in the
+  home repository.
+- It meets the definition of ready like any other, with `Docs: none`. Its criteria
+  say what is done or known afterwards. That it fits one pull request does not
+  apply.
+- It has no branch, no feature spec and no pull request. An assistant prepares what
+  can be prepared and builds nothing.
+- **The maintainer closes it, with a comment that says what was done or what came
+  out.** The retro reads that comment.
+- A step that turns out to change a file loses the label and is planned like any
+  other issue.
+
 ## Which issue next
 
 The next issue is the one with the lowest number in the current milestone
 whose needs are all closed and that nobody has started, unless the maintainer
 names another. An issue is started when it has a branch or an open pull
-request.
+request. When the next one is the maintainer's step, it is not passed over: what
+comes after it may build on what it finds out.
 
 **`/ai-dev-process:start-issue [<n>]` is the way to start**: it takes an issue
 from the check to the handover. Before the first edit,
@@ -100,7 +121,8 @@ the issue's feature spec; `feature-specs.md` says what it contains.
   Every branch has an issue, so every branch carries its number.
 - GitHub numbers issues and pull requests in one sequence. Read the number
   from GitHub; never predict it.
-- One pull request per issue. The body references the issue (`Closes #n`) and
+- One pull request per issue, apart from those labelled `maintainer`, which have
+  none. The body references the issue (`Closes #n`) and
   fills in the template rather than restating the commits.
 - **What is open in a pull request can be seen in it.** A criterion only the
   maintainer can check gets a line of its own,

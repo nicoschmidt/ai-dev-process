@@ -19,6 +19,7 @@ CLAUDE.md. What was added while it ran, and why.>
 
 <!-- Inputs: issues labelled `process` since the start, the milestone's issues
      and the review corrections in their merged pull requests, what moved on.
+     Every follow-up is an issue, also one that changes no file.
      Mark every learning:
      [project] → a change to CLAUDE.md, through an issue here
      [generic] → the process repository: transfer the issue, or draft one -->

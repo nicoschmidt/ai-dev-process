@@ -52,6 +52,7 @@ while IFS='|' read -r name color description; do
   fi
 done <<'LABELS'
 idea|FBCA04|Captured in passing; refined before any work starts
+maintainer|F9D0C4|A step that changes no file; the maintainer does it and closes it
 process|5319E7|About the way of working; read by the retro
 type:feature|0E8A16|A capability the application should have
 type:bug|D73A4A|Something behaves differently from what it should
