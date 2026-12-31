@@ -30,9 +30,10 @@ from memory.
 
 **In a chat, the project's repositories are attached first**, every one in
 `.ai-dev-process.conf`. When GitHub answers "not enabled for this session", offer
-to attach them, and go on when the maintainer has agreed. Only where that is not
-possible, hand the command over and read the output the maintainer pastes. The web
-page is no substitute: it leaves out what is private, without a word.
+to attach them, and go on when the maintainer has agreed. A private one needs read
+access; a public one is attached only with push access, which is not used. Only where
+attaching is not possible, hand the command over and read the output the maintainer
+pastes. The web page is no substitute: it leaves out what is private, without a word.
 
 The file can quote private repositories. It is never committed, and goes once
 the retro is merged (step 5). What to look for in it:

@@ -174,7 +174,7 @@ for step in issues/44 branches pulls; do
 done
 
 echo "a repository that is not attached to the session, as in a chat"
-ATTACH="is not attached to this session, so GitHub refuses to read it. Attach every repository of the project: o/home o/app"
+ATTACH="is not attached to this session, so GitHub refuses to read it. Attach every repository of the project: o/home o/app. A public one needs push access for that: with read access nothing is attached."
 export GH_DETACHED=o/app; run 44; unset GH_DETACHED
 check "says which one, and what to do" "2 unknown  o/app $ATTACH" "$code $(tail -n 1 <<<"$out")"
 export GH_DETACHED=o/home; run; unset GH_DETACHED

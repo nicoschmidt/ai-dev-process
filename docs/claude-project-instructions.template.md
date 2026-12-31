@@ -24,12 +24,12 @@ home repository first.>
 - **Member:** `<repository directory>` — https://github.com/<owner>/<repo>
   (<public|private>): <what it holds>
 
-**At the start of a chat, attach all of them to the session**, with read access where
-that is offered: propose it before the first question about the project is answered. A
-new chat has none, and GitHub then answers "access to this repository is not enabled
-for this session". Do not read their web pages instead: those show public repositories
-only, and do not say what they leave out. Commands that ask GitHub run in the shell
-that has `gh`, in a clone of the home repository made there.
+**At the start of a chat, attach all of them to the session**: propose it before the
+first question about the project is answered. A private one needs read access; a public
+one is attached only with push access, which is not used. A new chat has none, and
+GitHub then answers "access to this repository is not enabled for this session". Do not read their web pages instead: those show public
+repositories only, and do not say what they leave out. Commands that ask GitHub run in
+the shell that has `gh`, in a clone of the home repository made there.
 
 ## Read these first, in the home repository
 

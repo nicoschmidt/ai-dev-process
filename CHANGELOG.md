@@ -192,9 +192,10 @@ Before 1.0.0 a MINOR may also break; the entry says so.
   reads issues with `gh api`, private repositories included. `plan-issue`,
   `refine-backlog`, `plan-iteration`, `close-iteration` and `project-status` say so in
   the same words. `issue-ready.sh`, `project-status.sh` and `iteration-evidence.sh`
-  name a repository that is not attached, and what to do. The rules no longer call the
-  missing credential the gate in chat, because attaching may bring the right to push;
-  as in Claude Code, that is handed over. **On upgrade**, renew the instructions of the
+  name a repository that is not attached, and what to do. A public repository is
+  attached only with push access, a private one with read access. The rules therefore no
+  longer call the missing credential the gate in chat; as in Claude Code, pushing is
+  handed over. **On upgrade**, renew the instructions of the
   claude.ai project from `docs/claude-project-instructions.template.md`, and check that
   `main` is protected. Why: a new chat has `gh` but no repository, and GitHub's refusal
   does not say what to do (#42, #80).

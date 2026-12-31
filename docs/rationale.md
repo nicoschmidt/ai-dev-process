@@ -134,7 +134,7 @@ with a precondition is a rule whose escape hatch has already been written.
 could not push, so nothing reached GitHub without the maintainer acting. Where a
 gate can be a mechanism — a credential, a hook, a ruleset — it should be. In chat
 this one is gone: to read the issues, the repositories are attached, and a public
-one could be attached only with the right to push. What holds now is the rule that it
+one is attached only with the right to push. What holds now is the rule that it
 is handed over, and behind it two mechanisms, the ruleset on `main` and the merge.
 *Origin: dnd-ai-dungeon-master, setup; spike #42 (#80).*
 
@@ -464,7 +464,9 @@ no repository; the refusal does not say that one can be attached, so a session g
 up or read the public web page. That page lacks every private repository and does not
 say so, and an answer built on it looks complete. For the same reason all of them are
 attached and not only the one at hand: GitHub leaves an issue of a missing repository
-out of some lists without a word. *Origin: spike #42 (#80).*
+out of some lists without a word. The message names the access as well: in the trial a
+public repository was asked for with read access, nothing was attached, and "attach it"
+alone would have left the chat stuck. *Origin: spike #42 (#80).*
 
 **Existing labels are left as they are.** Creating labels with `--force`
 silently recoloured a project's own labels. A setup step must not overwrite
