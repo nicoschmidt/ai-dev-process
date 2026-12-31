@@ -119,6 +119,12 @@ check "reports it" "1" "$(grep -c '^created  https://github.com/example-owner/ex
 check "sets the number" "number=17" "$(grep '^number=' <<<"$out")"
 check "creates it in the milestone" "17|Export as CSV|003 Export" "$(cat "$ISSUES")"
 
+echo "a new issue with two labels"
+reset
+echo "example-owner/example-repo|003 Export|open" >> "$MILESTONES_DB"
+out="$(create_issue "type:chore,maintainer" "003 Export" "Try it with users" <<< "A body")"; code=$?
+check "both reach gh, separated by a comma as gh expects" "0 1" "$code $(grep -c -- '--label type:chore,maintainer --title' "$CALLS")"
+
 echo "a new issue without a milestone"
 reset
 out="$(create_issue "idea" "" "Just an idea" <<< "A body")"; code=$?

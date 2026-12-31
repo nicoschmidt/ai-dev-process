@@ -150,6 +150,21 @@ export GH_REPO=o/data; run 5; unset GH_REPO
 check "for another repository, this checkout does not matter" "0 no" "$code $(has 'checkout:')"
 rm "$REPO/notes.txt"
 
+echo "a step of the maintainer"
+step() { one "$1" "type:chore maintainer" "${2:-open}"; }
+STEP="#44 is the maintainer's step: nothing is built for it."
+step "$GOOD"
+check "complete: a result of its own, and says so last" "3 $STEP" "$code $(tail -n 1 <<<"$out")"
+check "is not reported as ready to build" "no" "$(has 'may start')"
+echo x > "$REPO/notes.txt"; run 44; rm "$REPO/notes.txt"
+check "uncommitted work does not matter, no branch is made" "3 no" "$code $(has 'checkout:')"
+step $'Docs: none\nNeeds: #9'; fails "an open need" 'needs: #9, which is open'
+step $'Needs: none'; fails "no Docs line" "$NODOCS"
+step "$GOOD" none; fails "no milestone" 'milestone: it is in none, so nobody has decided that it is ready'
+one "$GOOD" "idea maintainer"; fails "still an idea" 'label: it is still an `idea`; it has to be refined first'
+one "$GOOD" "maintainer"; fails "no type" 'type: it has no `type:` label'
+one "$GOOD"
+
 echo "a failing gh"
 for step in issues/44 branches pulls; do
   export GH_FAIL="$step"; run 44; unset GH_FAIL
@@ -169,6 +184,12 @@ run
 check "is the lowest number that can start" "0 yes" "$code $(has 'issue: #44 ')"
 check "names the milestone" "yes" "$(has 'Milestone:  003 Export')"
 check "names the ones it passes over, with the reason" "3" "$(grep -cxE 'passed   (#40: pull request #51 is open for it|#42: it needs #9, which is open|#43: it needs ADR-0003, which is proposed)' <<<"$out")"
+{ issue 48 "$GOOD"; issue 44 "$GOOD" "type:chore maintainer"; issue 42 $'Docs: none\nNeeds: #9' "type:chore maintainer"; } | jq -s . | put repos/o/app/issues/of-3
+issue 44 "$GOOD" "type:chore maintainer" | put repos/o/app/issues/44
+run
+check "a step of the maintainer is the next one, before one that could be built" "3 $STEP" "$code $(tail -n 1 <<<"$out")"
+check "  one that waits is passed over like any other" "yes" "$(has 'passed   #42: it needs #9, which is open')"
+issue 44 "$GOOD" | put repos/o/app/issues/44
 issue 41 $'Docs: none' | jq -s . | put repos/o/app/issues/of-3; issue 41 $'Docs: none' | put repos/o/app/issues/41
 run; fails "one that is not ready is not passed over" 'needs: it has no `Needs:` line that names issues and ADRs, or `none`'
 issue 42 $'Docs: none\nNeeds: #9' | jq -s . | put repos/o/app/issues/of-3

@@ -15,7 +15,11 @@
 # criteria are checkable and whether it fits one pull request is for the reader.
 # A `Visual:` line is shown where there is one; none is no reason to stop.
 #
-# Exit code: 0 it may start, 1 it may not, 2 it could not be checked.
+# An issue labelled `maintainer` changes no file: it is checked the same way, but
+# nothing is built for it, so uncommitted changes here do not matter.
+#
+# Exit code: 0 it may start, 1 it may not, 2 it could not be checked, 3 it has
+# everything it needs and is the maintainer's step.
 #
 # `Needs:` is read up to the end of its first sentence and without what is in
 # parentheses: "Needs: #12, ADR-0003. Touches the same part as #9" needs two.
@@ -111,6 +115,12 @@ done
 
 ! started "$GH_REPO" "$NUMBER" "$CHECKOUT" || not_ready "started: $WHY"
 ok "started: no branch and no open pull request"
+
+if maintainers_step "$ISSUE"; then
+  echo
+  echo "#$NUMBER is the maintainer's step: nothing is built for it."
+  exit 3
+fi
 
 if [ -n "$CHECKOUT" ]; then
   changes="$(git status --porcelain)" || unknown "git status failed"

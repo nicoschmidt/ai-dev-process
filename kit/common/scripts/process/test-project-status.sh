@@ -154,6 +154,20 @@ check "signals" "- 3 of 10 issues are closed. Is the goal met already? Then the 
 REPO="$WORK/project/app"; both="$out"; run
 check "the same from the member repository" "$both" "$out"
 
+echo "steps of the maintainer"
+cp -R "$FIXTURES/repos/o/app" "$WORK/app.before"
+{ issue 10 "Try it with users" "type:chore maintainer" none
+  issue 12 "Set the ruleset" "type:chore maintainer" "#10"
+  issue 13 "Choose columns" type:feature none
+  issue 14 "Edit the issues" "type:chore maintainer" none "003 Export" "No documents."; } | list repos/o/app/issues/open
+echo '[]' | put repos/o/app/pulls; echo '[]' | put repos/o/app/branches
+run
+check "marked among those that can start" "- o/app#10 Try it with users (maintainer's step)
+- o/app#13 Choose columns" "$(part '### Can start' | grep app)"
+check "among those that wait" "- o/app#12 Set the ruleset (maintainer's step) — needs #10, which is open" "$(part '### Waits for another')"
+check "and among those not ready" "1" "$(part '### Not ready' | grep -c "^- o/app#14 Edit the issues (maintainer's step) — it has no")"
+rm -r "$FIXTURES/repos/o/app"; mv "$WORK/app.before" "$FIXTURES/repos/o/app"
+
 echo "with a roadmap"
 roadmap() { jq -n --arg c "$(base64)" '{content: $c}' | put repos/o/home/contents/docs/roadmap.md; }
 roadmap <<'MD'

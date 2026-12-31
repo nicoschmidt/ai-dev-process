@@ -129,6 +129,8 @@ set_milestone() {
 }
 
 # create_issue <label> <milestone title, or ""> <title>, body on stdin.
+# Several labels are separated by commas: "type:chore,maintainer" is a step that
+# changes no file (workflow.md).
 #
 # An issue with exactly this title, open or closed, is reused instead of
 # created again, and put into the milestone. A handover script that failed
