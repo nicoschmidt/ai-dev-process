@@ -8,14 +8,16 @@ Two kinds of session work in this repository, with different capabilities.
 | --- | --- | --- | --- |
 | Read the repository | yes | yes | yes |
 | Commit on a local branch | yes | yes | yes |
-| Push, open issues and pull requests | **no — no credentials** | technically yes; hands over instead | yes |
+| Push, open issues and pull requests | technically yes, once a repository is attached; hands over instead | technically yes; hands over instead | yes |
 | Merge | never | never | only the maintainer |
 
 - **Chat / Cowork** — product scope, architecture, "what and why". Output is
   an ADR, a topic document under `docs/` (`documentation.md`), refined issues,
   drafted pull request bodies.
-  It has no Git credentials. That missing credential is the review gate, not
-  an inconvenience to work around.
+  Attaching a repository may bring the right to push with it, and sometimes there
+  is no lesser choice; read access is asked for wherever it is offered. **That right
+  is not used**: what reaches GitHub is handed over (`handover.md`). The gates are the
+  ruleset on `main` and the merge, which is the maintainer's.
 - **Claude Code** — implementation planning (plan mode) and execution against
   existing code, "how exactly, here". Output is a feature spec
   (`feature-specs.md`), a branch, commits and a pull request body.
@@ -27,14 +29,27 @@ Two kinds of session work in this repository, with different capabilities.
 
 ## What a session can read
 
-| Session | Issues, pull requests, milestones (REST) | A project board (GraphQL, `project` scope) |
+| Session | Issues, pull requests, milestones | A project board |
 | --- | --- | --- |
-| Claude Code on the maintainer's machine, with their token | yes | yes |
-| A cloud session (Claude with a workspace, Claude Code in the cloud) with the repository attached | yes, private repositories too | no |
-| A plain chat without tools | public repositories only | no |
+| Claude Code on the maintainer's machine, with their token | yes | yes, with the scope `project` |
+| A chat in the Claude app, or Claude Code in the cloud, **with the project's repositories attached** | yes, private ones too, with `gh api` | no |
+| The same chat before that, as every new one starts | no: "GitHub access to this repository is not enabled for this session" | no |
+| A session without a shell | no; it hands the command over | no |
 
-In a cloud session, REST means `gh api`: `gh issue list`, `gh pr list` and
-other `gh` commands use GraphQL and are refused there.
+Tested in the Claude app on 2026-12-30.
+
+- **A chat attaches the project's repositories first**, every one in
+  `.ai-dev-process.conf`, when the maintainer agrees. With one missing, GitHub refuses
+  some calls, but from other answers it leaves out what is in that repository without
+  a word.
+- **The web page is no substitute.** It shows public repositories only, and does not
+  say what it leaves out.
+- **In a cloud session, REST means `gh api`**: `gh issue list`, `gh pr list` and
+  other `gh` commands use GraphQL and are refused there. `gh auth status` calls the
+  token invalid although `gh api` works, so it is no test.
+- **The scripts run in the shell that has `gh`**, in a clone of the home repository
+  made there. What is handed over goes into the project folder on the maintainer's
+  machine.
 
 So whatever a session needs in order to work — whether an issue is ready,
 which iteration it belongs to, what comes next — lives in issues and
