@@ -63,6 +63,23 @@ for skill in skills:
     check(f"{skill.name}: description present and under 1024 characters", 0 < len(desc) <= 1024, f"{len(desc)} characters")
     check(f"{skill.name}: description has no angle brackets", "<" not in desc and ">" not in desc)
 
+print("skills read over REST")
+# These commands use GraphQL, which a cloud session is refused (environments.md).
+# An exception is not told to a session: the skill, the command, how often, why.
+graphql = re.compile(r"gh (?:issue|pr) (?:list|view)\b")
+allowed = {
+    ("adopt-process", "gh pr list"): (1, "in the upgrade script, which the maintainer runs"),
+    ("handover", "gh issue list"): (1, "says what a stand-in answers"),
+}
+found = {}
+for skill in skills:
+    for path in sorted(skill.rglob("*.md")):
+        for command in graphql.findall(path.read_text()):
+            found[(skill.name, command)] = found.get((skill.name, command), 0) + 1
+for key in sorted(set(found) | set(allowed)):
+    want, why = allowed.get(key, (0, "use gh api"))
+    check(f"{key[0]}: {key[1]}, {want} allowed: {why}", found.get(key, 0) == want, f"found {found.get(key, 0)}")
+
 print("every /ai-dev-process:<skill> mentioned exists")
 mentioned = set()
 for path in list(root.glob("**/*.md")) + list(root.glob("kit/**/*.md")):

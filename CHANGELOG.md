@@ -286,6 +286,11 @@ Before 1.0.0 a MINOR may also break; the entry says so.
   cloud session is refused GraphQL altogether. *From compliance-traceability*
   (#44).
 
+- **`plan-iteration` and `refine-backlog` read issues with `gh api`** instead of
+  `gh issue list`, and `tests/test-plugin.sh` fails when a skill tells a session to
+  read with a command that uses GraphQL. Why: both are meant for a chat first, which
+  is refused GraphQL, so they failed where they are used most (#62).
+
 ## 0.4.0 — 2026-11-14
 
 Setting up a repository, upgrading a project and cleaning up after a merge
