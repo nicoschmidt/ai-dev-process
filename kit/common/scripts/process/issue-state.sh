@@ -3,12 +3,13 @@
 #
 # What issue-ready.sh (one issue) and project-status.sh (the whole project)
 # share: what an issue still lacks, what it waits for, whether somebody has
-# started it, and which milestone is the current one. Read here and nowhere
-# else, so both always say the same. Sourced after gh-issues.sh, not run on its
-# own. Over REST (`gh api`) only.
+# started it, and which iteration is the current one, with its issues in order. Read
+# here and nowhere else, so both always say the same. Sourced after gh-issues.sh, not
+# run on its own. Over REST (`gh api`) only.
 #
-# The script that sources it sets WORK to a temporary directory. What GitHub
-# answered is kept there, so nothing is asked twice.
+# The script that sources it sets WORK to a temporary directory, and calls
+# issues_connect and project first. What GitHub answered is kept in WORK, so nothing
+# is asked twice.
 
 ok() { echo "ok       $1"; }
 # On stderr, and exit code 2: no answer must never be read as an answer.
@@ -16,6 +17,30 @@ unknown() { echo "unknown  $1" >&2; exit 2; }
 
 lower() { tr '[:upper:]' '[:lower:]' <<<"$1"; }
 key() { tr '/#' '__' <<<"$1"; }        # key <owner/repo…>: as part of a file name
+
+# project: sets REPOS to the repositories of the project, and HOME_REPO
+REPOS=()
+HOME_REPO=""
+project() {
+  local repo
+  REPOS=()
+  while IFS= read -r repo; do REPOS+=("$repo"); done < <(project_repos)
+  HOME_REPO="${REPOS[0]}"
+}
+
+# ref <owner/repo> <number>: how an issue is named; short in a project of one
+ref() { if [ "${#REPOS[@]}" -eq 1 ] && [ "$1" = "$HOME_REPO" ]; then echo "#$2"; else echo "$1#$2"; fi; }
+
+# checkout_of <owner/repo>: its directory, this one or beside it in the project
+# folder, or nothing
+checkout_of() {
+  local root dir
+  root="$(git rev-parse --show-toplevel)"
+  for dir in "$root" "$(dirname "$root")/${1##*/}"; do
+    [ -e "$dir/.git" ] || continue
+    if [ "$(cd "$dir" && lower "$(repo_from_remote)")" = "$(lower "$1")" ]; then echo "$dir"; return 0; fi
+  done
+}
 
 # refused <path> <file with the error>: stops, and says why GitHub did not answer
 refused() {
@@ -34,10 +59,9 @@ get() {
   mv "$1.part" "$1"
 }
 
-# The lists of a repository, asked for once: MILESTONES_OF, BRANCHES_OF and
-# PULLS_OF are the files. project-status.sh puts all pull requests there, not
+# The lists of a repository, asked for once: BRANCHES_OF and PULLS_OF are the
+# files. project-status.sh puts all pull requests there, not
 # only the open ones, so whoever reads them looks at the state.
-milestones_of() { MILESTONES_OF="$WORK/milestones.$(key "$1")"; [ -f "$MILESTONES_OF" ] || get "$MILESTONES_OF" "repos/$1/milestones?state=all&per_page=100"; }
 branches_of() { BRANCHES_OF="$WORK/branches.$(key "$1")"; [ -f "$BRANCHES_OF" ] || get "$BRANCHES_OF" "repos/$1/branches?per_page=100"; }
 pulls_of() { PULLS_OF="$WORK/pulls.$(key "$1")"; [ -f "$PULLS_OF" ] || get "$PULLS_OF" "repos/$1/pulls?state=open&per_page=100"; }
 
@@ -71,21 +95,21 @@ read_needs() {
   [ -n "$NEEDS" ] || NEEDS_GIVEN=""
 }
 
-# complete <issue file>: the items of the definition of ready (workflow.md) that
-# a script can read from the issue alone. Prints a line for each that holds, and
-# fails at the first that does not, with MISSING saying which.
+# complete <issue file> [<its iteration>]: the items of the definition of ready
+# (workflow.md) that a script can read from the issue and its iteration. Prints a line
+# for each that holds, and fails at the first that does not, with MISSING saying
+# which. Whoever found the issue in an iteration gives the title, and it is not
+# looked up again.
 MISSING=""
 complete() {
-  local labels type milestone docs visual
+  local labels type docs visual
   labels="$(jq -r '.labels[].name' "$1")"
   if grep -qx idea <<<"$labels"; then MISSING="label: it is still an \`idea\`; it has to be refined first"; return 1; fi
   ok "label: no \`idea\`"
   type="$(grep '^type:' <<<"$labels" | tr '\n' ' ')" || { MISSING="type: it has no \`type:\` label"; return 1; }
   ok "type: ${type% }"
-  milestone="$(jq -r '.milestone.title // empty' "$1")"
-  [ -n "$milestone" ] || { MISSING="milestone: it is in none, so nobody has decided that it is ready"; return 1; }
-  [ "$(jq -r .milestone.state "$1")" = "open" ] || { MISSING="milestone: $milestone is closed"; return 1; }
-  ok "milestone: $milestone"
+  if [ -n "${2:-}" ]; then ITS_ITERATION="$2"; else iteration_of "$1" || return 1; fi
+  ok "iteration: $ITS_ITERATION"
   docs="$(line_of Docs "$1")"
   [ -n "$docs" ] || { MISSING="documents: it has no \`Docs:\` line that says which ones it changes, or \`none\`"; return 1; }
   ok "documents: $docs"
@@ -106,21 +130,19 @@ maintainers_step() { jq -e 'any(.labels[]; .name == "maintainer")' "$1" > /dev/n
 # issue that names the reference.
 WHY=""
 need_met() {
-  local ref="$2" repo home name status file code=0
+  local ref="$2" repo name status file code=0
   repo="${ref%#*}"
   repo="${repo:-$1}"
   case "$ref" in ADR-*) file="$WORK/need.$ref" ;; *) file="$WORK/need.$(key "$repo#${ref##*#}")" ;; esac
   if [ ! -f "$file.is" ]; then
     case "$ref" in
       ADR-*)
-        home="$(conf_get home_repo)"
-        home="${home:-$1}"
-        [ -f "$WORK/adrs" ] || get "$WORK/adrs" "repos/$home/contents/docs/adr"
+        [ -f "$WORK/adrs" ] || get "$WORK/adrs" "repos/$HOME_REPO/contents/docs/adr"
         name="$(jq -r --arg n "${ref#ADR-}-" 'first(.[] | .name | select(startswith($n))) // empty' "$WORK/adrs")"
         if [ -z "$name" ]; then
-          echo "not in docs/adr/ of $home" > "$file.is"
+          echo "not in docs/adr/ of $HOME_REPO" > "$file.is"
         else
-          get "$file" "repos/$home/contents/docs/adr/$name"
+          get "$file" "repos/$HOME_REPO/contents/docs/adr/$name"
           status="$(jq -r '.content // "" | gsub("\\s"; "") | @base64d' "$file" \
             | sed -n 's/^[-* ]*Status:[* ]*//p' | head -n 1 | sed 's/[[:space:]]*$//')" || status=""
           echo "${status:-without a status}" > "$file.is"
@@ -151,37 +173,95 @@ pull_for() {
   [ -n "$PULL" ]
 }
 
-# started <owner/repo> <number> [<its checkout>]: succeeds when somebody works on
-# the issue. WHY says how. Without a checkout, local branches are not known.
+# started <owner/repo> <number>: succeeds when somebody works on the issue. WHY
+# says how. Local branches count in the repository's checkout in the project folder,
+# whichever repository this runs in; without one they are not known.
 started() {
-  local n="$2" found
+  local n="$2" found dir
   branches_of "$1"
   found="$(jq -r --arg n "$n" 'first(.[] | .name | select(test("/" + $n + "(-|$)"))) // empty' "$BRANCHES_OF")"
   if [ -n "$found" ]; then WHY="branch $found exists on the remote"; return 0; fi
-  if [ -n "${3:-}" ]; then
-    found="$(git -C "$3" for-each-ref --format='%(refname:short)' refs/heads | { grep -E "/$n(-|\$)" || true; } | head -n 1)"
-    if [ -n "$found" ]; then WHY="branch $found exists in this checkout"; return 0; fi
+  dir="$(checkout_of "$1")"
+  if [ -n "$dir" ]; then
+    found="$(git -C "$dir" for-each-ref --format='%(refname:short)' refs/heads | { grep -E "/$n(-|\$)" || true; } | head -n 1)"
+    if [ -n "$found" ]; then WHY="branch $found exists on this machine"; return 0; fi
   fi
   if pull_for "$1" "$n"; then WHY="pull request #$PULL is open for it"; return 0; fi
   return 1
 }
 
-# first_first: the order in which the issues of a milestone are taken, and the
-# only place that says so. Reads and writes a list of issues.
-first_first() { jq 'map(select(.pull_request == null)) | sort_by(.number)'; }
-
 # By the numbers in a title: 002, 002b, 003, and 0.9.0 before 0.10.0
 BY_TITLE='def by_title: [scan("[0-9]+|[^0-9]+") | (tonumber? // .)];'
 
-# current_milestone <owner/repo>…: sets MILESTONE to the title of the current
-# iteration, the open milestone with the lowest number in any of them, or to
-# nothing; and MILESTONE_CLOSED to how many of its issues are closed.
-MILESTONE=""
-MILESTONE_CLOSED=0
-current_milestone() {
-  local repo
-  local -a files
-  for repo in "$@"; do milestones_of "$repo"; files+=("$MILESTONES_OF"); done
-  MILESTONE="$(jq -rs "$BY_TITLE"'add | map(select(.state == "open") | .title) | unique | sort_by(by_title) | first // empty' "${files[@]}")"
-  MILESTONE_CLOSED="$(jq -s --arg t "$MILESTONE" 'add | map(select(.title == $t) | .closed_issues // 0) | add // 0' "${files[@]}")"
+# --- iterations (iterations.md): issues of the home repository with the label
+# `iteration`. Their sub-issues are the work, in order.
+
+is_iteration() { jq -e 'any(.labels[]; .name == "iteration")' "$1" > /dev/null; }   # <issue file>
+is_retro() { jq -e 'any(.labels[]; .name == "retro")' "$1" > /dev/null; }           # <issue file>
+
+# iterations: sets ITERATIONS to the file with all of them, open and closed
+iterations() {
+  ITERATIONS="$WORK/iterations"
+  [ -f "$ITERATIONS" ] || get "$ITERATIONS" "repos/$HOME_REPO/issues?labels=iteration&state=all&per_page=100"
+}
+
+# current_iteration: sets ITERATION to the title of the current one and
+# ITERATION_NUMBER to its number: open, not an `idea`, the lowest number in the
+# title. Both are empty when there is none.
+ITERATION=""
+ITERATION_NUMBER=""
+current_iteration() {
+  local found
+  iterations
+  found="$(jq -r "$BY_TITLE"'map(select(.pull_request == null and .state == "open" and all(.labels[]; .name != "idea")))
+    | sort_by(.title | by_title) | first | if . == null then empty else "\(.number) \(.title)" end' "$ITERATIONS")"
+  ITERATION_NUMBER="${found%% *}"
+  ITERATION="${found#* }"
+}
+
+# sub_issues <number of an iteration>: sets SUB_ISSUES to the file with its
+# issues, in the order GitHub keeps, which is the order of the work. Each has its
+# repository as .repo. GitHub leaves out what this session may not read, without a
+# word, but counts it: a list that is not complete is no answer.
+sub_issues() {
+  local total count
+  SUB_ISSUES="$WORK/sub-issues.$1"
+  [ ! -f "$SUB_ISSUES" ] || return 0
+  iterations
+  get "$SUB_ISSUES.all" "repos/$HOME_REPO/issues/$1/sub_issues?per_page=100"
+  total="$(jq --argjson n "$1" 'first(.[] | select(.number == $n)) | .sub_issues_summary.total // 0' "$ITERATIONS")"
+  count="$(jq length "$SUB_ISSUES.all")"
+  [ "$total" = "$count" ] || unknown "GitHub counts $total issues in the iteration $(ref "$HOME_REPO" "$1") and lists $count, so this session may not read all of them. It needs every repository of the project: ${REPOS[*]}"
+  # The spelling of .ai-dev-process.conf, so that a repository has one name here.
+  jq --arg repos "${REPOS[*]}" '($repos | split(" ")) as $known
+    | map((.repository_url | sub(".*/repos/"; "")) as $r
+      | . + {repo: (first($known[] | select(ascii_downcase == ($r | ascii_downcase))) // $r)})' "$SUB_ISSUES.all" > "$SUB_ISSUES"
+}
+
+# iteration_of <issue file>: sets ITS_ITERATION and ITS_NUMBER to the planned, open
+# iteration the issue is in. Fails when there is none, with MISSING saying why.
+ITS_ITERATION=""
+ITS_NUMBER=""
+iteration_of() {
+  local url repo title
+  ITS_ITERATION=""
+  # First, because a parent in a repository nobody can read here looks like none.
+  iterations
+  url="$(jq -r '.parent_issue_url // empty' "$1")"
+  [ -n "$url" ] || { MISSING="iteration: it is in none, so nobody has decided that it is ready"; return 1; }
+  ITS_NUMBER="${url##*/}"
+  repo="${url#*/repos/}"
+  repo="${repo%/issues/*}"
+  jq --argjson n "$ITS_NUMBER" 'first(.[] | select(.number == $n)) // empty' "$ITERATIONS" > "$WORK/parent"
+  if [ "$(lower "$repo")" != "$(lower "$HOME_REPO")" ] || [ ! -s "$WORK/parent" ]; then
+    MISSING="iteration: it belongs to $(ref "$repo" "$ITS_NUMBER"), which is no iteration"
+    return 1
+  fi
+  title="$(jq -r .title "$WORK/parent")"
+  [ "$(jq -r .state "$WORK/parent")" = "open" ] || { MISSING="iteration: $title is closed"; return 1; }
+  if jq -e 'any(.labels[]; .name == "idea")' "$WORK/parent" > /dev/null; then
+    MISSING="iteration: $title is still an \`idea\`, so it is not planned"
+    return 1
+  fi
+  ITS_ITERATION="$title"
 }

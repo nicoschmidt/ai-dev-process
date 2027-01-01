@@ -32,22 +32,7 @@ issues_connect >&2 || exit 2
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
 
-repos=()
-while IFS= read -r repo; do repos+=("$repo"); done < <(project_repos)
-HOME_REPO="${repos[0]}"
-
-# ref <owner/repo> <number>: how an issue is named; short in a project of one
-ref() { if [ "${#repos[@]}" -eq 1 ]; then echo "#$2"; else echo "$1#$2"; fi; }
-
-# checkout_of <owner/repo>: its directory in the project folder, or nothing
-checkout_of() {
-  local dir
-  dir="$(dirname "$ROOT")/${1##*/}"
-  if [ "$(lower "$1")" = "$(lower "$GH_REPO")" ]; then dir="$ROOT"; fi
-  [ -e "$dir/.git" ] || return 0
-  [ "$(cd "$dir" && lower "$(repo_from_remote)")" = "$(lower "$1")" ] || return 0
-  echo "$dir"
-}
+project
 
 # together <function> <argument>…: runs it for every argument at the same time
 # and stops when one of them failed, which has said why. What several say alike,
@@ -65,14 +50,16 @@ together() {
 
 # --- what GitHub knows. The names are those issue-state.sh looks for.
 
-read_one() {           # read_one "<what> <owner/repo>"
-  local repo="${1#* }" k
+read_one() {           # read_one "<what> <owner/repo, or the number of an iteration>"
+  local what="${1%% *}" repo="${1#* }" k
   k="$(key "$repo")"
-  case "${1%% *}" in
-    milestones) milestones_of "$repo" ;;
+  case "$what" in
+    iterations) iterations ;;
+    sub-issues) sub_issues "$repo" ;;
     branches) branches_of "$repo" ;;
     pulls) get "$WORK/pulls.$k" "repos/$repo/pulls?state=all&per_page=100" ;;
     open) get "$WORK/open.$k" "repos/$repo/issues?state=open&per_page=100" ;;
+    process) get "$WORK/process.$k" "repos/$repo/issues?labels=process&state=all&since=$START&per_page=100" ;;
     roadmap)           # it may be missing, which is no failure
       if gh api "repos/$repo/contents/docs/roadmap.md" > "$WORK/roadmap" 2> "$WORK/roadmap.err"; then return 0; fi
       grep -q 'HTTP 404' "$WORK/roadmap.err" \
@@ -80,55 +67,57 @@ read_one() {           # read_one "<what> <owner/repo>"
       rm "$WORK/roadmap" ;;
   esac
 }
-wanted=("roadmap $HOME_REPO")
-for repo in "${repos[@]}"; do
-  wanted+=("milestones $repo" "branches $repo" "pulls $repo" "open $repo")
-done
+wanted=("iterations $HOME_REPO" "roadmap $HOME_REPO")
+for repo in "${REPOS[@]}"; do wanted+=("branches $repo" "pulls $repo" "open $repo"); done
 together read_one "${wanted[@]}"
-current_milestone "${repos[@]}"
 
+# What depends on the iterations: the issues of every open one, and what was noted
+# about the process since the current one was created.
+current_iteration
 START=""
-if [ -n "$MILESTONE" ]; then
-  START="$(for repo in "${repos[@]}"; do milestones_of "$repo"; cat "$MILESTONES_OF"; done \
-    | jq -rs --arg t "$MILESTONE" 'add | map(select(.title == $t) | .created_at // empty) | min // empty')"
+wanted=()
+for number in $(jq -r '.[] | select(.state == "open" and .pull_request == null) | .number' "$ITERATIONS"); do wanted+=("sub-issues $number"); done
+if [ -n "$ITERATION" ]; then
+  jq --argjson n "$ITERATION_NUMBER" 'first(.[] | select(.number == $n))' "$ITERATIONS" > "$WORK/iteration"
+  START="$(jq -r '.created_at // empty' "$WORK/iteration")"
+  for repo in "${REPOS[@]}"; do wanted+=("process $repo"); done
 fi
-read_more() {          # what depends on the current milestone
-  local k number
-  k="$(key "$1")"
-  milestones_of "$1"
-  number="$(jq -r --arg t "$MILESTONE" 'first(.[] | select(.state == "open" and .title == $t) | .number) // empty' "$MILESTONES_OF")"
-  echo '[]' > "$WORK/done.$k"
-  echo '[]' > "$WORK/process.$k"
-  [ -z "$number" ] || get "$WORK/done.$k" "repos/$1/issues?milestone=$number&state=closed&per_page=100"
-  [ -z "$START" ] || get "$WORK/process.$k" "repos/$1/issues?labels=process&state=all&since=$START&per_page=100"
-}
-together read_more "${repos[@]}"
+[ "${#wanted[@]}" -eq 0 ] || together read_one "${wanted[@]}"
 
-# --- the open issues of the current iteration, by what holds them up
+# --- the issues of the current iteration, in its order, by what holds them up
 
 mkdir "$WORK/group"
 : > "$WORK/closed"
-open=0
-for repo in "${repos[@]}"; do
-  dir="$(checkout_of "$repo")"
-  jq --arg t "$MILESTONE" 'map(select(.milestone.title == $t))' "$WORK/open.$(key "$repo")" | first_first > "$WORK/mine"
-  for number in $(jq -r '.[].number' "$WORK/mine"); do
-    open=$((open + 1))
-    jq --argjson n "$number" 'first(.[] | select(.number == $n))' "$WORK/mine" > "$WORK/issue"
-    line="- $(ref "$repo" "$number") $(jq -r .title "$WORK/issue")"
-    ! maintainers_step "$WORK/issue" || line="$line (maintainer's step)"
-    if pull_for "$repo" "$number"; then
-      echo "$line — pull request $(ref "$repo" "$PULL")" >> "$WORK/group/1"
-    elif started "$repo" "$number" "$dir"; then
-      echo "$line — $WHY" >> "$WORK/group/2"
-    elif ! complete "$WORK/issue" > /dev/null; then
-      echo "$line — ${MISSING#*: }" >> "$WORK/group/5"
-    else
-      waits=""
-      for need in $NEEDS; do need_met "$repo" "$need" || { waits="$WHY"; break; }; done
-      if [ -n "$waits" ]; then echo "$line — needs $waits" >> "$WORK/group/4"; else echo "$line" >> "$WORK/group/3"; fi
-    fi
-  done
+echo '[]' > "$WORK/work"
+if [ -n "$ITERATION" ]; then sub_issues "$ITERATION_NUMBER"; cp "$SUB_ISSUES" "$WORK/work"; fi
+count() { jq "map(select($1)) | length" "$WORK/work"; }      # count <condition in jq>
+RETRO='any(.labels[]; .name == "retro")'
+open="$(count '.state == "open"')"
+open_work="$(count ".state == \"open\" and ($RETRO | not)")"     # without the retro
+
+for i in $(jq -r 'keys[]' "$WORK/work"); do
+  jq --argjson i "$i" '.[$i]' "$WORK/work" > "$WORK/issue"
+  repo="$(jq -r .repo "$WORK/issue")"
+  number="$(jq -r .number "$WORK/issue")"
+  line="- $(ref "$repo" "$number") $(jq -r .title "$WORK/issue")"
+  if [ "$(jq -r .state "$WORK/issue")" != "open" ]; then
+    echo "$line$(jq -r 'if .state_reason == "not_planned" then " (not planned)" else "" end' "$WORK/issue")" >> "$WORK/closed"
+    continue
+  fi
+  ! maintainers_step "$WORK/issue" || line="$line (maintainer's step)"
+  ! is_retro "$WORK/issue" || line="$line (retro)"
+  if pull_for "$repo" "$number"; then
+    echo "$line — pull request $(ref "$repo" "$PULL")" >> "$WORK/group/1"
+  elif started "$repo" "$number"; then
+    echo "$line — $WHY" >> "$WORK/group/2"
+  elif ! complete "$WORK/issue" "$ITERATION" > /dev/null; then
+    echo "$line — ${MISSING#*: }" >> "$WORK/group/5"
+  else
+    waits=""
+    for need in $NEEDS; do need_met "$repo" "$need" || { waits="$WHY"; break; }; done
+    if [ -z "$waits" ] && [ "$open_work" -gt 0 ] && is_retro "$WORK/issue"; then waits="every other issue to be closed"; fi
+    if [ -n "$waits" ]; then echo "$line — needs $waits" >> "$WORK/group/4"; else echo "$line" >> "$WORK/group/3"; fi
+  fi
 done
 
 # --- the summary
@@ -136,21 +125,17 @@ done
 or_none() { if [ -s "$1" ]; then cat "$1"; else echo "None."; fi; }
 plural() { if [ "$1" -eq 1 ]; then echo "$1 $2"; else echo "$1 $2s"; fi; }
 
+# The goal of an iteration: the first paragraph of its body
+GOAL='def goal: (.body // "") | gsub("\r"; "") | gsub("<!--.*?-->"; ""; "m") | split("\n")
+  | map(if test("^\\s*(#+\\s.*)?$") then "" else . end) | join("\n") | sub("^\n+"; "") | split("\n\n")[0] // "" | sub("\n+$"; "")
+  | if . == "" then "No goal given." else . end;'
+
 iteration() {
   local group
-  echo "## Current iteration: ${MILESTONE:-none}"
+  echo "## Current iteration: ${ITERATION:-none}"
   echo
-  if [ -z "$MILESTONE" ]; then echo "There is no open milestone."; return 0; fi
-  # The home repository comes first, so its description wins.
-  for repo in "${repos[@]}"; do milestones_of "$repo"; cat "$MILESTONES_OF"; done \
-    | jq -rs --arg t "$MILESTONE" 'add | map(select(.title == $t and .state == "open") | .description // "" | select(. != "")) | first // "No goal given."
-      | gsub("\r"; "") | sub("\\s+$"; "") | split("\n") | map("> " + .) | join("\n")'
-  for repo in "${repos[@]}"; do
-    jq -r --arg r "$repo" --argjson single "$([ "${#repos[@]}" -eq 1 ] && echo true || echo false)" \
-      'map(select(.pull_request == null)) | sort_by(.number) | .[]
-      | "- \(if $single then "" else $r end)#\(.number) \(.title)\(if .state_reason == "not_planned" then " (not planned)" else "" end)"' \
-      "$WORK/done.$(key "$repo")" >> "$WORK/closed"
-  done
+  if [ -z "$ITERATION" ]; then echo "There is no open iteration."; return 0; fi
+  jq -r "$GOAL"'goal | split("\n") | map("> " + .) | join("\n")' "$WORK/iteration"
   echo
   echo "$(plural "$(wc -l < "$WORK/closed" | tr -d ' ')" issue) closed, $open open."
   for group in "1 In review" "2 Started, no pull request" "3 Can start" "4 Waits for another" "5 Not ready"; do
@@ -170,14 +155,14 @@ iteration() {
 after_it() {
   echo "## After it"
   echo
-  for repo in "${repos[@]}"; do milestones_of "$repo"; cat "$MILESTONES_OF"; done | jq -s add > "$WORK/all-milestones"
-  jq -r --arg t "$MILESTONE" "$BY_TITLE"'map(select(.state == "open" and .title != $t)) | group_by(.title) | sort_by(.[0].title | by_title) | .[]
-    | "- Milestone \(.[0].title): \(map(.description // "" | select(. != "")) | first // "no goal given" | gsub("\r"; "") | split("\n")[0]) (\(map(.open_issues // 0) | add) open)"' \
-    "$WORK/all-milestones" > "$WORK/after"
+  jq -r --arg n "$ITERATION_NUMBER" "$BY_TITLE$GOAL"'map(select(.state == "open" and .pull_request == null and (.number | tostring) != $n))
+    | sort_by(.title | by_title) | .[] | (.sub_issues_summary | (.total // 0) - (.completed // 0)) as $open
+    | "- Iteration \(.title)\(if any(.labels[]; .name == "idea") then ", still an idea" else "" end): \(goal | gsub("\n"; " ")) (\($open) open)"' \
+    "$ITERATIONS" > "$WORK/after"
   if [ -f "$WORK/roadmap" ]; then
-    # Sections up to "# Done" whose milestone does not exist, and the MVP mark.
-    jq -r --slurpfile milestones "$WORK/all-milestones" '
-      ($milestones[0] | map(.title)) as $titles
+    # Sections up to "# Done" whose iteration does not exist, and the MVP mark.
+    jq -r --slurpfile iterations "$ITERATIONS" '
+      ($iterations[0] | map(.title)) as $titles
       | def text: gsub("\\*\\*"; "") | sub("^\\s+"; "") | sub("\\s+$"; "");
       .content | gsub("\\s"; "") | @base64d | gsub("\r"; "") | gsub("<!--.*?-->"; ""; "m") | split("\n")
       | reduce .[] as $l ({out: [], stop: false};
@@ -195,7 +180,7 @@ after_it() {
           else . end)
       | .out | map(select(has("mvp") or (.title as $t | $titles | index($t) | not)))
       | map(select((.mvp // .title) | test("<") | not))      # a placeholder of the template
-      | .[] | if has("mvp") then "- \(.mvp)" else "- Roadmap, no milestone yet: \(.title)\(if .goal == "" then "" else ": " + .goal end)" end' \
+      | .[] | if has("mvp") then "- \(.mvp)" else "- Roadmap, no iteration yet: \(.title)\(if .goal == "" then "" else ": " + .goal end)" end' \
       "$WORK/roadmap" >> "$WORK/after" || unknown "docs/roadmap.md of $HOME_REPO could not be read"
   fi
   or_none "$WORK/after"
@@ -205,7 +190,7 @@ after_it() {
 pulls_and_branches() {
   local dir branch where state
   : > "$WORK/pr"; : > "$WORK/loose"; : > "$WORK/merged"; : > "$WORK/absent"
-  for repo in "${repos[@]}"; do
+  for repo in "${REPOS[@]}"; do
     pulls_of "$repo"; branches_of "$repo"
     jq -r --arg r "$(ref "$repo" '')" 'map(select(.state == "open")) | sort_by(.number) | .[]
       | (((now - (.created_at | fromdateiso8601)) / 86400) | floor) as $days
@@ -250,15 +235,18 @@ pulls_and_branches() {
 }
 
 inbox() {
-  for repo in "${repos[@]}"; do
-    jq -c --arg r "$(ref "$repo" '')" '.[] | select(.pull_request == null) | . + {ref: "\($r)\(.number)"}' "$WORK/open.$(key "$repo")"
+  for repo in "${REPOS[@]}"; do
+    jq -c --arg repo "$repo" --arg r "$(ref "$repo" '')" '.[] | select(.pull_request == null) | . + {repo: $repo, ref: "\($r)\(.number)"}' "$WORK/open.$(key "$repo")"
   done > "$WORK/all-open"
-  for repo in "${repos[@]}"; do
-    jq -c --arg r "$(ref "$repo" '')" '.[] | select(.pull_request == null) | . + {ref: "\($r)\(.number)"}' "$WORK/process.$(key "$repo")"
-  done > "$WORK/all-process"
+  : > "$WORK/all-process"
+  if [ -n "$ITERATION" ]; then
+    for repo in "${REPOS[@]}"; do
+      jq -c --arg r "$(ref "$repo" '')" '.[] | select(.pull_request == null) | . + {ref: "\($r)\(.number)"}' "$WORK/process.$(key "$repo")"
+    done > "$WORK/all-process"
+  fi
   echo "## Inbox"
   echo
-  jq -rs 'map(select(any(.labels[]; .name == "idea"))) | sort_by(.created_at) | reverse
+  jq -rs 'map(select(any(.labels[]; .name == "idea") and all(.labels[]; .name != "iteration"))) | sort_by(.created_at) | reverse
     | "### Ideas: \(length)\(if length > 10 then ", the newest ten" else "" end)\n",
       (if length == 0 then "None." else .[:10][] | "- \(.ref) \(.title)" end)' "$WORK/all-open"
   echo
@@ -267,26 +255,38 @@ inbox() {
   jq -rs --arg start "$START" 'map(select(.created_at >= $start)) | sort_by(.created_at)
     | if length == 0 then "None." else .[] | "- \(.ref) \(.title): \(.state)" end' "$WORK/all-process"
   echo
-  echo "### Refined, in no milestone"
+  echo "### Refined, in no iteration"
   echo
-  jq -rs 'map(select(.milestone == null and any(.labels[]; .name | startswith("type:")) and all(.labels[]; .name != "idea")))
+  : > "$WORK/planned"
+  for number in $(jq -r '.[] | select(.state == "open" and .pull_request == null) | .number' "$ITERATIONS"); do
+    sub_issues "$number"
+    jq -c '.[] | "\(.repo)#\(.number)"' "$SUB_ISSUES" >> "$WORK/planned"
+  done
+  jq -rs --slurpfile planned "$WORK/planned" 'map(select(("\(.repo)#\(.number)" | IN($planned[]) | not) and all(.labels[]; .name != "iteration") and any(.labels[]; .name | startswith("type:")) and all(.labels[]; .name != "idea")))
     | if length == 0 then "None." else .[] | "- \(.ref) \(.title)" end' "$WORK/all-open"
 }
 
 signals() {
-  local closed merged
+  local closed merged retro
   : > "$WORK/signals"
   closed="$(wc -l < "$WORK/closed" | tr -d ' ')"
   merged="$(wc -l < "$WORK/merged" | tr -d ' ')"
+  retro="$(jq -r "map(select($RETRO)) | if length == 0 then \"none\" elif any(.state == \"open\") then \"open\" else \"closed\" end" "$WORK/work")"
   {
-    if [ -z "$MILESTONE" ]; then echo "- No milestone is open: the next iteration is not planned."
-    elif [ "$open" -eq 0 ] && [ "$closed" -eq 0 ]; then echo "- '$MILESTONE' has no issue yet: it is not planned to the end."
-    elif [ "$open" -eq 0 ]; then echo "- '$MILESTONE' has no open issue left: its retro is due."
+    if [ -z "$ITERATION" ]; then echo "- No iteration is open: the next one is not planned."
+    elif [ "$(count "$RETRO | not")" -eq 0 ]; then echo "- '$ITERATION' has no issue yet: it is not planned to the end."
+    elif [ "$open_work" -eq 0 ]; then
+      case "$retro" in
+        open) echo "- Only the retro of '$ITERATION' is left: it is due." ;;
+        closed) echo "- Every issue of '$ITERATION' is closed, its retro too, but the iteration is open." ;;
+        none) echo "- '$ITERATION' has no open issue left, and no retro among its issues: the retro is due." ;;
+      esac
     else
       [ "$closed" -eq 0 ] || echo "- $closed of $((closed + open)) issues are closed. Is the goal met already? Then the iteration ends, and the rest moves on."
-      [ -s "$WORK/group/3" ] || echo "- No open issue of '$MILESTONE' can start."
+      [ -s "$WORK/group/3" ] || echo "- No open issue of '$ITERATION' can start."
+      [ "$retro" != "none" ] || echo "- '$ITERATION' has no retro among its issues."
     fi
-    [ ! -s "$WORK/group/5" ] || echo "- $(plural "$(wc -l < "$WORK/group/5" | tr -d ' ')" issue) of '$MILESTONE' not ready yet."
+    [ ! -s "$WORK/group/5" ] || echo "- $(plural "$(wc -l < "$WORK/group/5" | tr -d ' ')" issue) of '$ITERATION' not ready yet."
     [ "$merged" -eq 0 ] || echo "- $(if [ "$merged" -eq 1 ]; then echo "1 merged branch is"; else echo "$merged merged branches are"; fi) not cleaned up."
   } >> "$WORK/signals"
   echo "## Signals"
@@ -295,7 +295,7 @@ signals() {
 }
 
 {
-  echo "# Status of $(sed 's/ /, /g' <<<"${repos[*]}")"
+  echo "# Status of $(sed 's/ /, /g' <<<"${REPOS[*]}")"
   echo
   iteration
   echo
