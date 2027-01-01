@@ -50,7 +50,7 @@ same thing in the same place in every project.
   agreement.** A new dependency is named in the plan and added there in the same
   pull request. A choice that is expensive to reverse needs an ADR first
   (`decisions.md`).
-- **The changelog** has a heading per iteration, the milestone's title, and one
+- **The changelog** has a heading per iteration, its title, and one
   line per issue under it, both newest first:
 
   `- 2026-12-28 · #44 · feature · The report can be exported as CSV.`

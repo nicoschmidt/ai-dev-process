@@ -29,7 +29,7 @@ Two kinds of session work in this repository, with different capabilities.
 
 ## What a session can read
 
-| Session | Issues, pull requests, milestones | A project board |
+| Session | Issues, iterations, pull requests | A project board |
 | --- | --- | --- |
 | Claude Code on the maintainer's machine, with their token | yes | yes, with the scope `project` |
 | A chat in the Claude app, or Claude Code in the cloud, **with the project's repositories attached** | yes, private ones too, with `gh api` | no |
@@ -54,9 +54,9 @@ Tested in the Claude app on 2026-12-31.
   machine.
 
 So whatever a session needs in order to work — whether an issue is ready,
-which iteration it belongs to, what comes next — lives in issues and
-milestones. Nothing a session needs lives only on a board. A board may stay
-as the maintainer's view, grouped by milestone.
+which iteration it belongs to, what comes next — lives in issues. Nothing a session
+needs lives only on a board. A board may stay as the maintainer's view, grouped by
+parent issue, which is the iteration.
 
 ## Where the process lives
 

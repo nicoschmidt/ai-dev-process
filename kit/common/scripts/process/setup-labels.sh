@@ -52,6 +52,8 @@ while IFS='|' read -r name color description; do
   fi
 done <<'LABELS'
 idea|FBCA04|Captured in passing; refined before any work starts
+iteration|0052CC|One goal; its sub-issues are the work, in order. Never built itself
+retro|BFDADC|The last issue of an iteration, done when all others are closed
 maintainer|F9D0C4|A step that changes no file; the maintainer does it and closes it
 process|5319E7|About the way of working; read by the retro
 type:feature|0E8A16|A capability the application should have

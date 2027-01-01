@@ -13,7 +13,7 @@ is in `.ai-dev-process.lock`.
 
 - **The home repository** holds what belongs to the whole project: the
   vision, the roadmap, the ADRs, the retros, the project's
-  `CLAUDE.md` with its hard rules and process parameters, and the
+  `CLAUDE.md` with its hard rules and process parameters, the iterations, and the
   issues for work that is not about one repository's contents. In a project
   of one repository, that repository is its own home.
 - **A member repository** holds code or data, its own issues, and a
@@ -24,8 +24,8 @@ is in `.ai-dev-process.lock`.
   may not be able to read the home repository.
 - **Every repository** has its own topic documents with their index,
   `docs/README.md` (`documentation.md`).
-- **An iteration** is a milestone of the same title in every repository with
-  issues in it (`iterations.md`). The title is what ties them together.
+- **An iteration** is one issue in the home repository (`iterations.md`). The issues of
+  all repositories are its sub-issues, in one order, so the plan is in one place.
 
 ## The project folder
 
@@ -45,7 +45,7 @@ folder (`handover.md`).
 - Issue numbers count per repository. A branch carries the number of an issue
   in its own repository. Across repositories, refer to `owner/repo#n`.
 - Work that changes several repositories is one issue per repository, each
-  naming the others, in the same milestone. `link_issues` in
+  naming the others, in the same iteration. `link_issues` in
   `scripts/process/gh-issues.sh` writes that into them, by number only, once
   all of them exist. Each repository gets its own
   pull request; they are merged in dependency order, and the
@@ -60,6 +60,8 @@ Where a project has public and private repositories, content never moves from
 a private one into a public one: not in files, commit messages, branch names,
 issues, pull request bodies or review comments. A public issue may refer to a
 private one by its number, and a public document to an ADR by its number.
+A private issue may be a sub-issue of a public iteration: GitHub shows it only to
+whoever may read it, but the count shows that there is one.
 What holds in the public repository is stated there in its own words — never
 by quoting or summarising the private reasoning, data or plans behind it.
 When unsure whether something is private, treat it as private and ask.
