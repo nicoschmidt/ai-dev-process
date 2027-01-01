@@ -14,7 +14,7 @@ issue and the pull request, which neither of them shows.
   `docs/feature-specs/<iteration>-<issue>-<yyyy-mm-dd>-<short-name>.md`
 
   for example `003-44-2026-12-28-export-csv.md`. The iteration is the number in
-  the milestone's title (`002b` is one), the date the day of the approval.
+  the iteration's title (`002b` is one), the date the day of the approval.
 
 ## Before the approval
 

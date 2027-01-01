@@ -26,12 +26,12 @@ placeholder, or a step that arrives as an instruction, is a defect.
 ## Facts arrive set, on the issue
 
 - An issue arrives with its facts in the same block that creates it: its
-  `type:` label and, once it is refined, its milestone
-  (`gh issue create --label … --milestone …`). Nothing is set on a board.
+  `type:` label and, once it is refined, its iteration and its place in it.
+  Nothing is set on a board.
 - **Readiness is the maintainer's judgement**, and it is made visibly: by
-  assigning the milestone in refinement, in a command the maintainer reads
+  putting the issue into an iteration, in a command the maintainer reads
   before running it. No status is kept by hand, and none is handed over.
-- Milestone titles and labels are read from GitHub at run time, not from
+- Titles of iterations and labels are read from GitHub at run time, not from
   memory and not from an older script. A lookup that fails prints what the
   repository does have.
 - **Commands run in the project folder** (`repositories.md`) and name no
@@ -71,7 +71,7 @@ reusable.
   step that removes it. So what lies in the project folder has not run yet. A
   handover that leaves a file behind without saying so is a defect.
 - **Tooling is committed**, under `scripts/`. It carries no work items — it
-  creates an issue, sets its milestone, tests itself — and it changes in the same
+  creates an issue, sets its iteration, tests itself — and it changes in the same
   reviewed commit as the rules it implements.
 
 ## The one thing the assistant does itself

@@ -90,6 +90,19 @@ said = {name: paragraph(name) for name in ("plan-issue", "refine-backlog", "plan
 for name, text in said.items():
     check(f"{name}: says it", text != "" and text == said["plan-issue"], text or "not there")
 
+print("an iteration is an issue")
+rules = root / "kit/common/.claude/rules/process"
+said = [f"{p.name}:{i}" for p in sorted(rules.glob("*.md")) for i, l in enumerate(p.read_text().splitlines(), 1) if "milestone" in l.lower()]
+check("no rule calls it a milestone", said == [], ", ".join(said))
+
+print("start-issue knows every answer of issue-ready.sh")
+codes = set(re.findall(r"^ *exit ([0-9])$|\|\| exit ([0-9])$", (root / "kit/common/scripts/process/issue-ready.sh").read_text(), re.M))
+codes = {a or b for a, b in codes} | {"1", "2"}        # the two in functions
+text = (plugin_dir / "skills/start-issue/SKILL.md").read_text()
+for code in sorted(codes):
+    check(f"exit code {code}", f"Exit code {code}" in text, "not in start-issue")
+check("there are five besides 0", sorted(codes) == list("12345"), str(sorted(codes)))
+
 print("every /ai-dev-process:<skill> mentioned exists")
 mentioned = set()
 for path in list(root.glob("**/*.md")) + list(root.glob("kit/**/*.md")):

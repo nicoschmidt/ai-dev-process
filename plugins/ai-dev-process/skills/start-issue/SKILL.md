@@ -1,6 +1,6 @@
 ---
 name: start-issue
-description: Take one issue from ready to handed over with one command - check that it may start, read what it touches, plan it in plan mode, and after the approval build, test and hand over the pull request. Without a number it takes the next issue of the current milestone. Use for "starte issue 12", "weiter mit issue 12", "nächstes Issue", "implement issue 12", "plane die Implementierung von 12". Not for working out what an issue should say (plan-issue) or planning an iteration.
+description: Take one issue from ready to handed over with one command - check that it may start, read what it touches, plan it in plan mode, and after the approval build, test and hand over the pull request. Without a number it takes the next issue of the current iteration, also in another repository of the project. Use for "starte issue 12", "weiter mit issue 12", "nächstes Issue", "implement issue 12", "plane die Implementierung von 12". Not for working out what an issue should say (plan-issue) or planning an iteration.
 argument-hint: "[issue-number]"
 ---
 
@@ -19,7 +19,8 @@ to be ready, offer to refine it there (`plan-issue`).
 
 1. **Name the repository and the issue.** The repository is the one of the
    checkout the session works in. In a project of several, ask when the number
-   could mean more than one.
+   could mean more than one. Without a number, the script below finds the next
+   issue of the whole project.
 2. **Check**, in that repository:
 
    ```bash
@@ -27,8 +28,12 @@ to be ready, offer to refine it there (`plan-issue`).
    ```
 
    Exit code 1: stop, and say which item is missing and what supplies it.
-   - *`idea` label, no type, no milestone, no `Needs:`*: it is not refined.
+   - *`idea` label, no type, in no iteration, no `Needs:`*: it is not refined.
      Offer `/ai-dev-process:plan-issue <n>`.
+   - *An iteration*: it is never built itself. Offer its next issue, which the
+     script finds without a number.
+   - *The retro, while other issues are open*: name them, and offer the next one.
+   - *No issue yet, or no open iteration*: `/ai-dev-process:plan-iteration`.
    - *No `Docs:` line*, as in issues refined before 0.5.0: propose the line from
      the index `docs/README.md`. Write the issue's body with it to
      `issue-<n>-body.md` in the project folder, and hand over
@@ -42,9 +47,25 @@ to be ready, offer to refine it there (`plan-issue`).
    no file. Go to *A step of the maintainer*, below. Nothing of what follows here
    applies.
 
-   Exit code 2 is no answer: say what could not be read. If the script is not
+   Exit code 4: **the next issue is in another repository of the project**, and the
+   last line is the command to go on with. Say which repository and which issue, then
+   go on there:
+   - *It is checked out*: change to that directory, read its `CLAUDE.md` and its
+     `docs/README.md`, and run the command. From here on that is the repository of the
+     session: its branch, its tests, its documents.
+   - *It is not*: stop, and hand over the command that clones it, to run in the
+     project folder. Never clone it yourself, nor work on it without a checkout.
+
+   Exit code 5: it has everything it needs, and it is **the retro** of the iteration.
+   Go on with `/ai-dev-process:close-iteration`. Nothing of what follows here
+   applies.
+
+   Exit code 2 is no answer: say what could not be read, and take no other issue
+   instead. When GitHub counts more issues than it lists, this session may not read a
+   repository of the project: name the ones the message names. If the script is not
    there, the project runs a release before 0.5.0: go through the definition of
-   ready by hand.
+   ready by hand. Where the project's own rules still call an iteration a milestone,
+   they win, and its script reads milestones.
 
    **Then judge what no script can**: every criterion can be checked, and the
    issue fits one pull request. If not, stop and say what to change.
@@ -144,4 +165,4 @@ branch, no plan and no pull request.
    `CLAUDE.md`. A test that fails is fixed or reported, never left out.
 10. **Hand over** the pull request and the cleanup for after the merge
     (`handover`). List what only the maintainer can check, and say what to try.
-    Name the issue that comes next; do not start it.
+    Name the issue that comes next, with its repository; do not start it.

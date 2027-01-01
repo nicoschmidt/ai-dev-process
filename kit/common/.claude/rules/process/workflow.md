@@ -58,11 +58,12 @@ goes through all of them. An issue is ready when:
    `documentation.md`
 6. a feature says where its visual reference is
    (`Visual: docs/design/export.png`), or `Visual: none`; see below
-7. it is in a milestone, the iteration it belongs to (`iterations.md`)
+7. it is a sub-issue of an open iteration that is not an `idea` (`iterations.md`)
 
-Every item can be read from the issue itself, by every session that can read
-the repository. Assigning the milestone is the maintainer's judgement that
-the issue is ready, made in refinement; there is no separate click.
+Every item can be read from the issue and its iteration, by every session that can
+read the project's repositories. Putting the issue into the iteration is the
+maintainer's judgement that it is ready, made in refinement; there is no separate
+click.
 
 **A visual reference** is a mockup, a sketch or a screenshot of what the users
 will see. `none` is valid for every feature, also for one that changes what they
@@ -76,7 +77,7 @@ type and spacing.
 **Every step is an issue, whether or not it changes a file.** Editing issues, a
 setting on GitHub, or trying the result with its users is an issue with the label
 **`maintainer`** beside its `type:` label, normally `type:chore`. Written as a
-sentence in a retro or a milestone, it has no state: nothing can wait for it, and
+sentence in a retro or an iteration's goal, it has no state: nothing can wait for it, and
 nobody notices that it is missing.
 
 - It is in the repository whose settings or issues it is about, otherwise in the
@@ -93,16 +94,22 @@ nobody notices that it is missing.
 
 ## Which issue next
 
-The next issue is the one with the lowest number in the current milestone
+The next issue is the first one in the order of the current iteration that is open,
 whose needs are all closed and that nobody has started, unless the maintainer
 names another. An issue is started when it has a branch or an open pull
-request. When the next one is the maintainer's step, it is not passed over: what
-comes after it may build on what it finds out.
+request; the ones that are passed over are named. When the next one is the
+maintainer's step, it is not passed over: what comes after it may build on what it
+finds out. The retro is next only when every other issue is closed.
+
+**It may be in another repository of the project.** Then the session goes on there: it
+names the repository, changes to its checkout in the project folder, reads its
+`CLAUDE.md` and checks the issue in it. Where it is not checked out, the session
+stops and hands over the command that clones it.
 
 **`/ai-dev-process:start-issue [<n>]` is the way to start**: it takes an issue
 from the check to the handover. Before the first edit,
 `scripts/process/issue-ready.sh [<n>]` checks the definition of ready, the
-needs, and that nobody has started it; without a number it finds the next
+needs, and that nobody has started it; without a number it finds the project's next
 issue. The session itself judges items 2 and 3, which no script can. If
 something is missing, the session stops and says which item.
 
@@ -138,7 +145,7 @@ the issue's feature spec; `feature-specs.md` says what it contains.
 - After the merge, `scripts/process/after-merge.sh <branch>` cleans up, or
   `scripts/process/clean-up.sh` for every branch of the project. They delete a
   branch only where it is at the merged pull request's last commit, and say
-  when the milestone of the merged issue has no open issue left.
+  when the iteration of the merged issue has no open issue left.
 - **Never merge your own pull request.** The maintainer reviews and merges.
 - Commits use Conventional Commits: `feat:`, `fix:`, `docs:`, `test:`,
   `refactor:`, `chore:`. The message carries the reasoning — a chat window
