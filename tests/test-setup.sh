@@ -51,7 +51,9 @@ case "$key" in
     n=$(( 17 + $(wc -l < "$S/issues") ))
     echo "$GH_REPO|$n|$(argval --title "$@")|$(argval --milestone "$@")" >> "$S/issues"
     echo "https://github.com/$GH_REPO/issues/$n" ;;
-  "issue edit") ;;
+  "issue edit")
+    awk -F'|' -v OFS='|' -v r="$GH_REPO" -v n="$3" -v m="$(argval --milestone "$@")" '$1 == r && $2 == n { $4 = m } 1' "$S/issues" > "$S/new"
+    mv "$S/new" "$S/issues" ;;
   "pr list") { grep -F -- "|$(argval --head "$@")|" "$S/prs" || true; } | cut -d'|' -f1 ;;
   "pr create") echo "40|$(argval --head "$@")|$(argval --body "$@" | tr '\n' ' ')" >> "$S/prs"; echo "https://github.com/x/y/pull/40" ;;
   *) echo "unexpected gh call: $*" >&2; exit 2 ;;
