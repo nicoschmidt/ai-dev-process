@@ -59,6 +59,20 @@ get() {
   mv "$1.part" "$1"
 }
 
+# together <function> <argument>…: runs it for every argument at the same time
+# and stops when one of them failed, which has said why. What several say alike,
+# such as that a repository is not attached, is printed once.
+together() {
+  local run="$1" arg pid failed=""
+  local -a pids
+  shift
+  : > "$WORK/messages"
+  for arg in "$@"; do ( "$run" "$arg" 2>> "$WORK/messages" ) & pids+=("$!"); done
+  for pid in "${pids[@]}"; do wait "$pid" || failed=1; done
+  awk '!seen[$0]++' "$WORK/messages" >&2
+  [ -z "$failed" ] || exit 2
+}
+
 # The lists of a repository, asked for once: BRANCHES_OF and PULLS_OF are the
 # files. project-status.sh puts all pull requests there, not
 # only the open ones, so whoever reads them looks at the state.
