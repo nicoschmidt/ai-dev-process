@@ -6,14 +6,14 @@
 #
 #   bash scripts/process/iteration-evidence.sh "003 Export" > ../evidence-003.md
 #
-# Per repository: the milestone with its goal; its issues, and which were
-# added after the start; what is still open; the `process` issues and the ideas
-# created since the start; the pull requests merged since the start, each with its
-# commits and their authors, its reviews, and the comments made since the start
-# on its code, on it and on its issue.
+# First the iteration with its goal. Then per repository: its issues in the order of
+# the work, and which were added after the start; what is still open; the `process`
+# issues and the ideas created since the start; the pull requests merged since the
+# start, each with its commits and their authors, its reviews, and the comments made
+# since the start on its code, on it and on its issue.
 #
-# The start is the creation of the milestone, of the earliest one where several
-# repositories have it. Everything since then is shown, so run this when the
+# The start is the creation of the iteration's issue, or, where it was an `idea` first,
+# the moment it was planned. Everything since then is shown, so run this when the
 # iteration ends, not long afterwards.
 #
 # Read-only. Uses `gh api` alone: `gh issue list` and `gh pr list` go through
@@ -29,9 +29,11 @@ HERE="$(cd "$(dirname "$0")" && pwd)"
 cd "$(git -C "$HERE" rev-parse --show-toplevel)"
 # shellcheck source=gh-issues.sh
 source "$HERE/gh-issues.sh"
+# shellcheck source=issue-state.sh
+source "$HERE/issue-state.sh"
 
 if [ "$#" -ne 1 ] || [ -z "$1" ]; then
-  echo "usage: bash scripts/process/$(basename "$0") \"<milestone title>\"" >&2
+  echo "usage: bash scripts/process/$(basename "$0") \"<title of the iteration>\"" >&2
   exit 1
 fi
 TITLE="$1"
@@ -40,17 +42,10 @@ issues_connect >&2 || exit 1
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
 
-# get <file> <path>: every page of a REST list, as one JSON array in the file
-get() {
-  if ! gh api --paginate "$2" > "$WORK/pages" 2> "$WORK/err"; then
-    not_attached "$2" "$WORK/err" >&2 || echo "gh api $2 failed: $(cat "$WORK/err")" >&2
-    exit 1
-  fi
-  if ! jq -s 'if all(.[]; type == "array") then add // [] else error("not a list") end' \
-      < "$WORK/pages" > "$1" 2> "$WORK/err"; then
-    echo "gh api $2 answered something that is not a list: $(cat "$WORK/err")" >&2
-    exit 1
-  fi
+# list <file> <path>: every page of a REST list, as one JSON array in the file
+list() {
+  get "$1" "$2"
+  jq -e 'type == "array"' "$1" > /dev/null || unknown "gh api $2 answered something that is not a list"
 }
 
 # What every rendering below shares. Quoting keeps the headings inside an
@@ -62,66 +57,60 @@ JQ='
   def none: if length == 0 then "None." else .[] end;
 '
 
-# --- the milestone in each repository, and the start
+# --- the iteration, and the start
 
-repos=()
-while IFS= read -r repo; do repos+=("$repo"); done < <(project_repos)
-
-i=0
-for repo in "${repos[@]}"; do
-  mkdir "$WORK/$i"
-  get "$WORK/$i/milestones" "repos/$repo/milestones?state=all&per_page=100"
-  jq --arg t "$TITLE" 'map(select(.title == $t)) | first // empty' "$WORK/$i/milestones" > "$WORK/$i/milestone"
-  i=$((i + 1))
-done
-START="$(cat "$WORK"/*/milestone | jq -rs 'map(.created_at) | min // empty')"
-if [ -z "$START" ]; then
-  echo "No milestone '$TITLE' in ${repos[*]}. The milestones there:" >&2
-  cat "$WORK"/*/milestones | jq -rs 'add | map("    \(.title)") | unique | .[]' >&2
+project
+iterations
+jq --arg t "$TITLE" 'map(select(.title == $t)) | (map(select(.state == "open")) + .) | first // empty' \
+  "$ITERATIONS" > "$WORK/iteration"
+if [ ! -s "$WORK/iteration" ]; then
+  echo "No iteration '$TITLE' in $HOME_REPO. Those there are:" >&2
+  jq -r 'sort_by(.number) | .[] | "    \(.title)"' "$ITERATIONS" >&2
   exit 1
 fi
+NUMBER="$(jq -r .number "$WORK/iteration")"
+list "$WORK/events" "repos/$HOME_REPO/issues/$NUMBER/events?per_page=100"
+sub_issues "$NUMBER"
+START="$(jq -r --slurpfile events "$WORK/events" '
+  [.created_at, ($events[0][] | select(.event == "unlabeled" and .label.name == "idea") | .created_at)] | max' "$WORK/iteration")"
+
+iteration_part() {
+  jq -r "$JQ"' "Issue #\(.number), \(.state), created \(.created_at). Its text, the goal first:\n"
+    + ((.body // "") | if . == "" then "\nNone given." else quote("") end)' "$WORK/iteration"
+  jq -r --arg repos "${REPOS[*]}" '($repos | split(" ")) as $known
+    | map(select(.repo as $r | $known | index($r) | not) | "- \(.repo)#\(.number) \(.title): \(.state)")
+    | if length == 0 then empty else "\nIn a repository that .ai-dev-process.conf does not name:\n\n" + join("\n") end' "$SUB_ISSUES"
+}
 
 # --- one repository
 
-milestone_part() {     # milestone_part <repository> <directory>
-  local repo="$1" dir="$2" number n
-  if [ ! -s "$dir/milestone" ]; then
-    echo "No milestone \"$TITLE\" in this repository."
-    return 0
-  fi
-  jq -r "$JQ"' "Milestone \(.number), \(.state), created \(.created_at). Its goal:\n" + ((.description // "") | if . == "" then "\nNone given." else quote("") end)' "$dir/milestone"
-  number="$(jq -r .number "$dir/milestone")"
-  get "$dir/issues.all" "repos/$repo/issues?milestone=$number&state=all&per_page=100"
-  jq 'map(select(.pull_request == null)) | sort_by(.number)' "$dir/issues.all" > "$dir/issues"
-
+issues_part() {        # issues_part <repository> <directory>
+  jq --arg r "$1" 'map(select(.repo == $r))' "$SUB_ISSUES" > "$2/issues"
+  echo "### Issues of the iteration"
   echo
-  echo "### Issues of the milestone"
-  echo
-  [ "$(jq length "$dir/issues")" -gt 0 ] || echo "None."
-  for n in $(jq -r '.[].number' "$dir/issues"); do
-    get "$dir/events" "repos/$repo/issues/$n/events?per_page=100"
-    # The issue is in this milestone now, so its last `milestoned` is this one.
-    # Planning takes a while: the milestone is created first and the issues are
-    # put into it one by one, so only an hour later counts as added.
-    jq -r --argjson n "$n" --arg start "$START" --slurpfile events "$dir/events" '
-      ([$events[0][] | select(.event == "milestoned") | .created_at] | max) as $since
-      | .[] | select(.number == $n)
-      | "- #\(.number) \(.title): \(.state)"
+  # The issue is in this iteration now, so the last time it was added is this one.
+  # Planning takes a while: the iteration is created first and the issues are
+  # put into it one by one, so only an hour later counts as added.
+  jq -r --arg r "$1" --arg start "$START" --slurpfile events "$WORK/events" "$JQ"'
+    map(.number as $n
+      | ([$events[0][] | select(.event == "sub_issue_added" and .sub_issue.number == $n
+           and (.sub_issue.repository.full_name | ascii_downcase) == ($r | ascii_downcase)) | .created_at] | max) as $since
+      | "- #\($n) \(.title): \(.state)"
         + (if .state_reason == "not_planned" then " as not planned" else "" end)
         + " [" + (.labels | map(.name) | join(", ")) + "]"
-        + (if $since == null then "" else ", in the milestone since \($since)" end)
+        + (if $since == null then "" else ", in the iteration since \($since)" end)
         + (if $since != null and ($since | fromdateiso8601) > ($start | fromdateiso8601) + 3600
-           then ", **added after the start**" else "" end)' "$dir/issues"
-  done
+           then ", **added after the start**" else "" end)) | none' "$2/issues"
 
   echo
   echo "### Still open"
   echo
-  jq -r "$JQ"'map(select(.state == "open") | "- #\(.number) \(.title)") | none' "$dir/issues"
+  jq -r "$JQ"'map(select(.state == "open")
+    | "- #\(.number) \(.title)" + (if any(.labels[]; .name == "retro") then " (the retro itself)" else "" end)) | none' "$2/issues"
 }
 
 process_part() {       # process_part <repository> <directory>
-  get "$2/process" "repos/$1/issues?labels=process&state=all&since=$START&per_page=100"
+  list "$2/process" "repos/$1/issues?labels=process&state=all&since=$START&per_page=100"
   echo
   echo "### Process issues created since the start"
   echo
@@ -132,7 +121,7 @@ process_part() {       # process_part <repository> <directory>
 }
 
 ideas_part() {         # ideas_part <repository> <directory>
-  get "$2/ideas" "repos/$1/issues?labels=idea&state=all&since=$START&per_page=100"
+  list "$2/ideas" "repos/$1/issues?labels=idea&state=all&since=$START&per_page=100"
   echo
   echo "### Ideas captured since the start"
   echo
@@ -145,18 +134,18 @@ ideas_part() {         # ideas_part <repository> <directory>
 
 pulls_part() {         # pulls_part <repository> <directory>
   local repo="$1" dir="$2" n
-  get "$dir/pulls.all" "repos/$repo/pulls?state=closed&per_page=100"
+  list "$dir/pulls.all" "repos/$repo/pulls?state=closed&per_page=100"
   jq --arg start "$START" 'map(select(.merged_at != null and .merged_at >= $start)) | sort_by(.merged_at)' \
     "$dir/pulls.all" > "$dir/pulls"
-  get "$dir/comments" "repos/$repo/issues/comments?since=$START&per_page=100"
-  get "$dir/code-comments" "repos/$repo/pulls/comments?since=$START&per_page=100"
+  list "$dir/comments" "repos/$repo/issues/comments?since=$START&per_page=100"
+  list "$dir/code-comments" "repos/$repo/pulls/comments?since=$START&per_page=100"
 
   echo
   echo "### Pull requests merged since the start"
   [ "$(jq length "$dir/pulls")" -gt 0 ] || { echo; echo "None."; }
   for n in $(jq -r '.[].number' "$dir/pulls"); do
-    get "$dir/commits" "repos/$repo/pulls/$n/commits?per_page=100"
-    get "$dir/reviews" "repos/$repo/pulls/$n/reviews?per_page=100"
+    list "$dir/commits" "repos/$repo/pulls/$n/commits?per_page=100"
+    list "$dir/reviews" "repos/$repo/pulls/$n/reviews?per_page=100"
     echo
     # Its issues are those it closes; without one, the number in the branch.
     jq -r --argjson n "$n" --slurpfile commits "$dir/commits" --slurpfile reviews "$dir/reviews" \
@@ -190,15 +179,20 @@ pulls_part() {         # pulls_part <repository> <directory>
 {
   echo "# Evidence for the retro of $TITLE"
   echo
-  echo "Start: $START, the creation of its first milestone. \"Added after the"
-  echo "start\" means put into the milestone more than an hour later."
+  echo "Start: $START, when the iteration was planned. \"Added after the"
+  echo "start\" means put into it more than an hour later."
+  echo
+  echo "## The iteration"
+  echo
+  iteration_part
   i=0
-  for repo in "${repos[@]}"; do
+  for repo in "${REPOS[@]}"; do
     echo "reading  $repo" >&2
+    mkdir "$WORK/$i"
     echo
     echo "## $repo"
     echo
-    milestone_part "$repo" "$WORK/$i"
+    issues_part "$repo" "$WORK/$i"
     process_part "$repo" "$WORK/$i"
     ideas_part "$repo" "$WORK/$i"
     pulls_part "$repo" "$WORK/$i"
