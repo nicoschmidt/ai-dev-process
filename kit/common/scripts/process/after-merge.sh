@@ -10,7 +10,7 @@
 # pull request; otherwise keeps it and says why (merged-branch.sh). Removes
 # the pull request body ../pr-<issue>-body.md from the project folder, if it
 # is still there. Names what the pull request left open, and closes an iteration
-# whose issues are all closed.
+# whose issues are all closed, and brings the board up to date, where there is one.
 #
 # clean-up.sh does the same for every branch of the whole project.
 
@@ -48,3 +48,4 @@ fi
 
 report_left_open
 close_iterations
+show_on_board

@@ -1,6 +1,6 @@
 ---
 name: clean-up
-description: Clean up a project after merges with one command - delete the merged branches in every repository, bring main up to date, close an iteration whose last issue is done, and remove the handed-over files that are left in the project folder. Runs only when the maintainer asks for it with /ai-dev-process:clean-up.
+description: Clean up a project after merges with one command - delete the merged branches in every repository, bring main up to date, close an iteration whose last issue is done, bring the board up to date, and remove the handed-over files that are left in the project folder. Runs only when the maintainer asks for it with /ai-dev-process:clean-up.
 disable-model-invocation: true
 ---
 
@@ -46,6 +46,11 @@ hands over the one command of step 1 instead, to run in the project folder.
      Do not close the iteration by hand; the retro comes first.
    - *unknown*: say which repository or call it names. The iteration stays open, and
      the next cleanup looks again.
+5. **What it says about the board**, where the project has one: the lines `added` and
+   `set` are what it corrected, and need no action. `stays` names an issue that is *In
+   progress* there while no branch or pull request of it is seen here: the branch may be
+   on another machine. Ask only when nobody knows of one. A failure leaves the board
+   behind, and nothing else; the next run goes on.
 
 If a step fails, the script names it. Show the message, and run it again once
 the cause is gone; it is safe to run twice.

@@ -22,7 +22,8 @@ the repositories in `.ai-dev-process.conf`.
 
 **Every handover removes what it brought**, once it succeeded. A script ends
 with `handover_done <file> …`, which removes the bodies it read and the script
-itself; a block removes a file behind the command that used it (`… && rm …`).
+itself, and brings the project's board up to date where there is one; a block removes
+a file behind the command that used it (`… && rm …`).
 A file that has to stay for a later step is named, with the step that removes
 it. A project on a release before 0.5.0 has no `handover_done`: end the script
 with `rm` of the same files there.
@@ -118,8 +119,12 @@ unknown until it exists, so the body file is named after the issue.
    gh pr create --base main --head feat/44-export-csv \
      --title "feat: export the report as CSV" \
      --body-file "../pr-44-body.md" && rm "../pr-44-body.md"
+   bash scripts/process/sync-board.sh
    cd ..
    ```
+
+   `sync-board.sh` shows the issue as *In review* on the project's board. Leave the line
+   out where `.ai-dev-process.conf` names no board (`board_number`).
 
 4. Tell the maintainer what to look at first — the one place you are least
    sure of.
@@ -170,8 +175,9 @@ It switches to `main` and fast-forwards it, and deletes the branch locally
 and on the remote only where it is at the merged pull request's last commit.
 Whatever it keeps, it says why. It names the boxes and placeholders the
 merged pull request left open, with its link: fill them in there. After the last
-issue of an iteration, its retro, it closes the iteration. It works under every merge method; `git branch -d` does not after a
-rebase or squash merge.
+issue of an iteration, its retro, it closes the iteration. Then it brings the board up
+to date, where there is one. It works under every merge method; `git branch -d` does
+not after a rebase or squash merge.
 
 ## Where a command is impossible
 
