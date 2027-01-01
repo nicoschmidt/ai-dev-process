@@ -39,21 +39,21 @@ so no session that reads issues saw them, and neither did the retro, until
 the board was exported by hand. *Origin: dnd-ai-dungeon-master, iteration
 001 (#4).*
 
-**Ready is read from the issue: labels and milestone.** The `Ready` status on
+**Ready is read from the issue: its labels and its iteration.** The `Ready` status on
 a board was the click that got forgotten: two issues were refined and
 planned, still in Backlog, and work started on them anyway (#14). And the
 board is readable only through GraphQL with the `project` scope, which a chat
 session and a cloud session do not have, so the session that should have
-stopped could not see why. Labels and the milestone are readable by every
-session that can read the repository, and assigning the milestone is a
-deliberate act of the maintainer in refinement. *Origin: schulplaner,
-iteration 001; spike #16.*
+stopped could not see why. Labels and the parent issue are readable by every
+session that can read the project's repositories, and putting an issue into an
+iteration is a deliberate act of the maintainer in refinement. *Origin: schulplaner,
+iteration 001; spikes #16 and #42.*
 
 **A step that changes no file is an issue too.** A retro named a follow-up, four
 issues to be completed before the next iteration, and added that it needed no issue
 because no file changed. None of the four was completed, and the next retro was the
-first to notice. Later a trial with users stood as a sentence between the issues of a
-milestone, and no script could tell whether it had happened. An issue has a state, so
+first to notice. Later a trial with users stood as a sentence between the issues of an
+iteration, and no script could tell whether it had happened. An issue has a state, so
 others can wait for it. The label `maintainer` keeps a session from making a branch
 for it, and the closing comment keeps what came out, which is often the reason for
 the step. *Origin: dnd-ai-dungeon-master, iterations 001b and 002c (#51).*
@@ -160,17 +160,17 @@ bodies was not. "Create an issue" is an instruction, not a deliverable.
 *Origin: dnd-ai-dungeon-master, setup.*
 
 **Facts arrive set, and the judgement is made where it can be seen.** The
-label and the milestone arrive set in the block that creates the issue, so
+label and the iteration arrive set in the block that creates the issue, so
 the maintainer composes nothing. Whether an issue is ready is a judgement;
 it used to be a status click kept apart from every command, so that a
-handover would not make it for the maintainer. It is now the milestone,
-assigned in a refinement command the maintainer reads before running it:
+handover would not make it for the maintainer. It is now the iteration,
+set in a refinement command the maintainer reads before running it:
 still the maintainer's act, and visible to every session afterwards.
 *Origin: spike #16.*
 
 **Names are read at run time.** Two broken handover scripts reached the
-maintainer with board field names from memory. The same holds for milestone
-titles and labels. *Origin: dnd-ai-dungeon-master, iteration 001.*
+maintainer with board field names from memory. The same holds for the titles of
+iterations and for labels. *Origin: dnd-ai-dungeon-master, iteration 001.*
 
 **Scripts that write to GitHub are run against a stand-in first.** A session
 without credentials has otherwise never run the script at all. *Origin:
@@ -328,7 +328,7 @@ saying the old thing, and the options not taken were in the ADR alone. A
 document that becomes true only with the code waits for it, because the
 documents say what holds now. *Origin: the maintainer, 2026-12-28 (#49).*
 
-**Sorting the documents is an issue of its own, in no milestone.** An adoption
+**Sorting the documents is an issue of its own, in no iteration.** An adoption
 or upgrade promises no change in behaviour and is read as such; splitting a
 specification in the same pull request would hide both. The index alone already
 makes everything findable, so sorting is not urgent, and when it is worth an
@@ -340,12 +340,35 @@ four repositories, so it stays whole, and a plan that moves leaves links behind.
 
 ## Iterations
 
-**An iteration is a milestone.** It used to be an option in a board field,
-an epic issue and a planning file, three places to keep in step, and the
-first of them invisible to most sessions. A milestone holds the goal in its
-description and the scope as its issues, readable by every session over
-REST; the file is left with what only a file can hold, the retro. *Origin:
-spike #16.*
+**An iteration is one issue, and its sub-issues are the work.** From 0.3.0 to 0.5.0
+it was a milestone. A milestone belongs to one repository, so in a project of several
+the plan was in as many places, each showing its own part, and they could drift apart.
+It also has no order a script can read, so "the next issue" was the lowest number, or
+a list in a description that nobody kept. An issue can have sub-issues from every
+repository, private ones too, and GitHub keeps their order. *Origin: spike #42 (#81).*
+
+**This is not the epic of before 0.3.0.** That was one of three places to keep in
+step, beside an option in a board field and a planning file. It was dropped because
+there were three, and because a session could not read the board; not because it was an
+issue. Now the issue is the only place: the goal is in its body, the scope and the
+order are its sub-issues, and the file is left with what only a file can hold, the
+retro. *Origin: spikes #16 and #42 (#81).*
+
+**A list that is not complete is no answer.** GitHub leaves out a sub-issue the session
+may not read, without a word, but counts it. Read as complete, the list would name the
+wrong next issue, or call an iteration finished while private work is open. So the
+scripts compare the count with the list. *Origin: spike #42 (#81).*
+
+**The retro comes last, and is found by its label.** It is an issue from the start so
+that it cannot be forgotten, and it is not taken while another is still started or
+waiting, because it would look back at something that is not over. Its label says what
+it is, because a place in a list changes with one wrong drag. *Origin: spike #42 (#81).*
+
+**The next issue may be in another repository, and the session goes there.** With one
+order for the whole project, "the next one of this repository" would jump over what
+comes first. The session reads that repository's `CLAUDE.md` before it goes on, because
+only there are the rules for its code. It does not clone one that is missing: what is on
+the maintainer's machine is the maintainer's choice. *Origin: #81.*
 
 **Scope is the box by default, and iterations are cut small.** In spare-time
 work a time box only produces a recurring sense of having missed it. A scope
@@ -362,13 +385,13 @@ added to running iterations several times, in two projects: once by hand in
 three places, twice inside open pull requests where neither the issue nor
 the iteration showed them. The retro found them only because commit messages
 said so. Adding is allowed because priorities really change; the issue in the
-milestone before the work is what keeps it visible. *Origin:
+iteration before the work is what keeps it visible. *Origin:
 dnd-ai-dungeon-master, iteration 001a; schulplaner, iteration 001 (#9).*
 
 **When the goal is met, the iteration ends.** A goal was reached at the table
 several times while the iteration stayed open, because everyone looked at
 its open issues rather than its done criterion. A point in `discipline.md`
-makes the check happen; an empty milestone is the other signal. *Origin:
+makes the check happen; an iteration with only its retro left is the other signal. *Origin:
 dnd-ai-dungeon-master, iteration 001 (#7).*
 
 **An MVP is a state, not an iteration.** A large iteration that is the MVP
@@ -377,14 +400,13 @@ the aim while small iterations reach it. It used to be a section of the vision,
 but it is a point on the way, not part of the purpose. *Origin: spike #16;
 #55.*
 
-**The roadmap holds goals and order, the milestone scope and status.** A plan
+**The roadmap holds goals and order, the iteration's issue scope and status.** A plan
 further ahead than one iteration is needed to choose the next one, and it had
 no place: one project kept it as a file in the folder for retros, another as a
-chapter of its specification. In a project of several repositories a milestone
-shows only its own part, so nothing showed the order of the whole. A file fits
+chapter of its specification. A file fits
 goals, because it is read as a whole and changed in a reviewed pull request;
 status changes daily and by itself, which fits GitHub. Kept in both, it drifts
-apart, which is why iterations became milestones. *Origin: dnd-ai-dungeon-master
+apart. *Origin: dnd-ai-dungeon-master
 and compliance-traceability (#55).*
 
 **The retro reads evidence.** Memory finds what was annoying last week, not
@@ -404,7 +426,7 @@ belongs. The plan is decided by the maintainer in one table, and "nothing change
 is an answer, because a step that always has to find something soon invents it.
 *Origin: dnd-ai-dungeon-master, iterations 002 to 002b (#58).*
 
-**An iteration that has a milestone keeps its number.** Branches, feature specs,
+**An iteration that has an issue keeps its number.** Branches, feature specs,
 retros and links carry it, so a renumbering would break what is already written.
 A letter leaves room in between. *Origin: dnd-ai-dungeon-master (#58).*
 
@@ -452,8 +474,8 @@ rule that will be forgotten. So `.ai-dev-process.conf`, committed with the
 repository, names the project's repositories. *Origin: the second board, for
 compliance-traceability.*
 
-**What a session needs lives in issues and milestones.** A gate holds only if
-the session that should stop can see it. Issues, pull requests and milestones
+**What a session needs lives in issues.** A gate holds only if
+the session that should stop can see it. Issues, their sub-issues and pull requests
 are readable over REST by every session that can read the repository; a
 board needs the `project` scope, which only a session on the maintainer's machine
 has. A chat is refused it over REST as well. *Origin: spikes #16 and #42.*
@@ -490,7 +512,7 @@ a legitimate place to differ.
 changes the meaning of work already planned under the old one.
 
 **An upgrade is the first issue of the next iteration.** Since every piece
-of work needs an issue in a milestone, an upgrade needed one too, and nothing
+of work needs an issue in an iteration, an upgrade needed one too, and nothing
 said which: one project gave it an iteration of its own, with a retro for a
 version bump. The start of the next iteration is where an upgrade between
 iterations already happens. Its issue is created by the handover, which then
