@@ -16,7 +16,8 @@
 #
 # $GH_STATE/calls gets a line for each call. GH_FAIL="issue create" makes that call
 # fail, and GH_FAIL_ON=<text> only where its arguments contain the text. To see a
-# script stop in the middle, and go on when it is run again.
+# script stop in the middle, and go on when it is run again. GH_LAG=1 leaves the newest
+# iteration out of the list by label, as GitHub does for some seconds after a create.
 
 set -uo pipefail
 S="${GH_STATE:?set GH_STATE to a directory}"
@@ -133,7 +134,8 @@ need() { there "$repo" "$n" || { echo "gh: Not Found (HTTP 404)" >&2; exit 1; };
 
 case "$key" in
   "issue list")
-    jq --arg r "$GH_REPO" 'map(select(.repo == $r) | {number, title, url: "https://github.com/\($r)/issues/\(.number)"})' "$DB" ;;
+    jq --arg r "$GH_REPO" 'map(select(.repo == $r) | {number, title, url: "https://github.com/\($r)/issues/\(.number)",
+      state: (.state | ascii_upcase), labels: (.labels | map({name: .}))})' "$DB" ;;
   "issue create")
     if [ -n "${FIXTURE_ISSUE_URL+set}" ]; then echo "$FIXTURE_ISSUE_URL"; exit 0; fi
     body="$(argval --body "$@")"; file="$(argval --body-file "$@")"
@@ -161,8 +163,9 @@ case "$key" in
   "api issues"|"api iterations")
     label="$(sed -n 's/.*[?&]labels=\([^&]*\).*/\1/p' <<<"$path")"
     state="$(sed -n 's/.*[?&]state=\([^&]*\).*/\1/p' <<<"$path")"
-    jq --arg r "$repo" --arg l "$label" --arg s "${state:-open}" "$ANSWER"'. as $all | map(select(.repo == $r
-      and ($l == "" or (.labels | index($l))) and ($s == "all" or .state == $s)) | answer($all)) | reverse' "$DB" ;;
+    jq --arg r "$repo" --arg l "$label" --arg s "${state:-open}" \
+      --argjson lag "$([ "$key" = "api iterations" ] && echo "${GH_LAG:-0}" || echo 0)" "$ANSWER"'. as $all | map(select(.repo == $r
+      and ($l == "" or (.labels | index($l))) and ($s == "all" or .state == $s)) | answer($all)) | reverse | .[$lag:]' "$DB" ;;
   "api sub_issues")
     need
     jq --argjson c "$(children)" "$ANSWER"'. as $all | [$c[] as $id | $all[] | select(.id == $id) | answer($all)]' "$DB" ;;
