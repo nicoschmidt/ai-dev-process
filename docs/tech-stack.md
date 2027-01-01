@@ -32,7 +32,8 @@ kept short.
 
 ## What We Are Not Using
 
-- **A project board**: a chat or cloud session cannot read it, over GraphQL or REST
-  (`rationale.md`, spikes #16 and #42).
+- **A project board as a source of facts**: a chat or cloud session cannot read it, over
+  GraphQL or REST (`rationale.md`, spikes #16 and #42). `sync-board.sh` only writes to
+  one, over REST, with the scope `project`.
 - **GraphQL in new scripts**, which includes `gh issue list` and `gh pr list`:
   a cloud session is refused it, so they use `gh api` (#44).

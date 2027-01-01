@@ -4,9 +4,9 @@
 
 The maintainer performs every step that reaches GitHub: creating issues,
 pushing, opening pull requests, reviewing, merging, cleaning up. Those steps
-are gates, and they stay manual deliberately. The single exception is a
-dictated `idea` issue (`workflow.md`). Typing `/ai-dev-process:clean-up` is the
-maintainer's own act, like pasting a command.
+are gates, and they stay manual deliberately. There are two exceptions: a
+dictated `idea` issue (`workflow.md`), and the status on the project's board, below.
+Typing `/ai-dev-process:clean-up` is the maintainer's own act, like pasting a command.
 
 ## Manual does not mean unassisted
 
@@ -27,7 +27,7 @@ placeholder, or a step that arrives as an instruction, is a defect.
 
 - An issue arrives with its facts in the same block that creates it: its
   `type:` label and, once it is refined, its iteration and its place in it.
-  Nothing is set on a board. The helpers in `scripts/process/gh-issues.sh` do it:
+  No status on a board is part of it. The helpers in `scripts/process/gh-issues.sh` do it:
   `create_issue` and `set_iteration` put an issue at the end, before the retro, and
   `order_issue` moves it from there. `ensure_iteration` creates an iteration with its
   retro.
@@ -80,8 +80,23 @@ reusable.
   creates an issue, sets its iteration, tests itself — and it changes in the same
   reviewed commit as the rules it implements.
 
-## The one thing the assistant does itself
+## What the assistant does itself
 
-The assistant creates the local branch, because it cannot commit without one.
-A local branch reaches nobody, so it is not a gate — the push is. The
-maintainer is free to rename or discard it.
+**The local branch**, because it cannot commit without one. A local branch reaches
+nobody, so it is not a gate — the push is. The maintainer is free to rename or discard
+it.
+
+**The project's board**, where `.ai-dev-process.conf` names one (`board_owner`,
+`board_number`). A session on the maintainer's machine runs
+`scripts/process/sync-board.sh` itself after it created the branch of an issue. The
+script decides nothing: it writes what the issues say already, and a second run changes
+nothing. So there is nothing for the maintainer to judge. It is the only script that
+may be run this way.
+
+- Everything else that changes a status is the maintainer's step, and brings the board
+  up to date as its last one: `handover_done`, `after-merge.sh` and `clean-up.sh` do so
+  themselves, and the block that opens a pull request has a line for it.
+- A chat cannot reach a board. What it hands over runs on the maintainer's machine and
+  does it there.
+- A board that cannot be reached, or a run that fails, stops no work. It is named once,
+  and the next run puts everything right.

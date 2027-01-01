@@ -31,13 +31,17 @@ session. So capturing it is cheap and refining it is a separate step.
   label `process` as well. The retro reads them; see `iterations.md`.
 - When the maintainer mentions an idea in passing ("we should…", "at some
   point…"), offer to capture it — one sentence, not a discussion.
-- Creating an `idea` issue that the maintainer has dictated is the one
-  GitHub-facing step an assistant with credentials may take directly. An idea
-  commits nobody to anything, and capture must cost seconds. Everything else in
-  `handover.md` still applies.
+- Creating an `idea` issue that the maintainer has dictated is the one step on
+  issues, branches or pull requests on GitHub that an assistant with credentials may
+  take directly. An idea commits nobody to anything, and capture must cost seconds.
+  Everything else in `handover.md` still applies.
 - **Ideas are issues, never draft items on a board.** A draft carries no
   labels and is invisible to every session that reads issues, and so to the
   retro.
+- **A board is a view that a script fills**, where the project has one.
+  `scripts/process/sync-board.sh` calculates every status from the issues, branches and
+  pull requests. Nobody sets one by hand, and no rule, script or session reads one:
+  what stands there can be behind, the issues cannot.
 - **An `idea` issue is never worked on.** It leaves the inbox only through
   refinement (below).
 

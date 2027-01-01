@@ -55,6 +55,18 @@ Before 1.0.0 a MINOR may also break; the entry says so.
 
 ### Added
 
+- **A board can show where every issue stands**, and a script keeps it right:
+  `scripts/process/sync-board.sh` (`workflow.md`, `handover.md`, `environments.md`).
+  It calculates *Backlog, Ready, In progress, In review* and *Done* from the labels,
+  branches and pull requests of every repository, adds issues that are missing, and
+  corrects what is wrong. It runs at the end of each handed-over script, of the block
+  that opens a pull request and of the cleanup, and `start-issue` runs it after creating
+  the branch. Nothing reads the board. The project names it with the new, optional keys
+  `board_owner` and `board_number` in `.ai-dev-process.conf`; without them nothing
+  changes. The token needs the scope `project` (`gh auth refresh -s project`). Why: with
+  several repositories no page showed all issues with their status. Boards were given up
+  in 0.3.0 because a person had to set the status and a session had to read it; now
+  neither is the case (#42, #83).
 - **`scripts/process/stand-in-gh.sh`**, a stand-in for `gh` that keeps issues, iterations
   and their order in a file, so that a handover script can be run before it is handed
   over (`handover.md`). Why: each session wrote its own, and one that only records calls
