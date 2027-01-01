@@ -27,7 +27,7 @@ kit/                      copied on every install; managed, never edited in a pr
     .claude/rules/process/  the binding rules
     .githooks/pre-commit    refuses commits on main
     .github/ISSUE_TEMPLATE/ idea, feature, bug, spike
-    scripts/process/        issue and iteration helpers, the check whether an issue may start, the status of the project, cleanup after a merge and of the whole project, idea capture, labels, managed-file and document checks, their tests
+    scripts/process/        issue and iteration helpers and a stand-in for `gh` to try them with, the check whether an issue may start, the status of the project, cleanup after a merge and of the whole project, idea capture, labels, managed-file and document checks, their tests
     docs/process.md         the process on one page, with a chart and which skill to use where, then in detail
     docs/feature-specs/     the template of a feature spec
   home/                   the home repository (or the single one): ADR and iteration templates
