@@ -16,6 +16,23 @@ Before 1.0.0 a MINOR may also break; the entry says so.
 
 ## Unreleased
 
+### Changed
+
+- **An iteration is one issue in the home repository, and its sub-issues are the work**
+  (breaking; `iterations.md`, `workflow.md`, `repositories.md`). It has the label
+  `iteration`, its sub-issues come from every repository of the project, and their
+  order is the order of the work. Until now it was a milestone of the same title in
+  each repository. An issue is ready when it is a sub-issue of an open iteration that
+  is not an `idea`. The next issue is the first in the order, not the lowest number,
+  and `start-issue` goes on in its repository when it is another one. The last is the
+  retro, with the label `retro`. `issue-ready.sh` has the new exit codes 4, the next
+  issue is in another repository, and 5, it is the retro. It and `project-status.sh`
+  answer `unknown` when GitHub counts more sub-issues than it lists. **On upgrade**,
+  each open milestone becomes an iteration issue (#84), and each repository creates the
+  two labels with `scripts/process/setup-labels.sh`. Why: in a project of several
+  repositories the plan was in several places, none showed the whole, and a milestone
+  has no order a script can read (#42, #81).
+
 ## 0.5.0 — 2026-12-31
 
 Every step from an idea to the end of an iteration has one command:

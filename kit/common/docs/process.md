@@ -20,7 +20,7 @@ flowchart TD
   refine --> iteration["Plan the iteration"]
   iteration --> ready{{"Issue ready?"}}
   ready -- "not yet" --> refine
-  ready -- "yes: it is in the milestone" --> start["Start the issue: read, plan"]
+  ready -- "yes: it is in the iteration" --> start["Start the issue: read, plan"]
   start --> plan{{"Plan approved?"}}
   plan -- no --> start
   plan -- yes --> build["Build, test, hand over"]
@@ -52,12 +52,12 @@ you want, except `clean-up`.
 | Work out one issue | what is wanted, and what is out | `/ai-dev-process:plan-issue 8` | chat, or Claude Code: it is about what and why | a ready issue |
 | Go through all ideas | close, merge, move or work out each | `/ai-dev-process:refine-backlog` | chat, or Claude Code: the same reason | an empty inbox |
 | Decide something hard to reverse | the options, the decision, before the code | `/ai-dev-process:write-adr` | chat, or Claude Code: options are argued there | an accepted ADR |
-| Plan the iteration | the goal from the roadmap, the issues it needs | `/ai-dev-process:plan-iteration` | chat, or Claude Code: goals are what and why | a milestone |
-| Start an issue | check, plan, build, test, documents | `/ai-dev-process:start-issue 12` | Claude Code only: it works on the code | a branch with its feature spec, and the pull request handed over |
+| Plan the iteration | the goal from the roadmap, the issues it needs | `/ai-dev-process:plan-iteration` | chat, or Claude Code: goals are what and why | an iteration: one issue with its sub-issues in order |
+| Start an issue | the next one of the project: check, plan, build, test, documents | `/ai-dev-process:start-issue 12` | Claude Code only: it works on the code | a branch with its feature spec, and the pull request handed over |
 | Hand over other work | the text and the command, ready to run | `/ai-dev-process:handover` | where the work was done, mostly Claude Code | an issue or a pull request |
 | Review and merge | the maintainer alone | — | GitHub | the change on `main` |
 | Clean up | merged branches, files handed over | `/ai-dev-process:clean-up` | Claude Code: it deletes on this machine | nothing left over |
-| Close the iteration | the retro, then whether the roadmap still holds | `/ai-dev-process:close-iteration` | chat, or Claude Code: it is about goals | the retro, the roadmap, a closed milestone |
+| Close the iteration | the retro, then whether the roadmap still holds | `/ai-dev-process:close-iteration` | chat, or Claude Code: it is about goals | the retro, the roadmap, a closed iteration |
 | Pass on a learning | what another project would hit too | `/ai-dev-process:upstream-learning` | either, mostly out of a retro | an issue in the process repository |
 | Adopt or upgrade the process | install a release in every repository | `/ai-dev-process:adopt-process` | Claude Code, or chat: it compares and runs scripts | a pull request in each repository |
 
@@ -69,10 +69,10 @@ where the project stands.
 
 | What the maintainer wants | What to do next |
 | --- | --- |
-| Something matters more right now | Write it as an issue in the current milestone, or in a new milestone before it. It is never built without an issue. |
+| Something matters more right now | Write it as an issue and put it where it belongs in the order of the current iteration, or in a new iteration before it. It is never built without an issue. |
 | Work was prepared in a chat session | Read the local branch diff, push it, open the pull request. |
 | A step changes no file, such as a setting or a trial with users | Write it as an issue too, with the label `maintainer`. As a sentence somewhere it is forgotten. |
-| Something feels too big | Cut it into issues that each fit one pull request, before it enters a milestone. |
+| Something feels too big | Cut it into issues that each fit one pull request, before it enters an iteration. An issue has one parent, the iteration, so the parts stand beside each other in it. |
 | The process itself gets in the way | Capture a `process` idea. The retro will find it. |
 
 For a branch that is behind, a commit on `main` and the like, see
@@ -107,17 +107,25 @@ through the whole inbox. For each open `idea` issue, one outcome:
 - **merge** it into an existing issue, and close it as a duplicate
 - **transfer** it to the process repository when it is clearly generic
 - **refine** it: rewrite it to a template, checkable acceptance criteria, what
-  it needs, and a milestone — until it meets the definition of ready in
+  it needs, and an iteration — until it meets the definition of ready in
   `.claude/rules/process/workflow.md`
 
-Putting an issue in a milestone is the decision that it is ready.
+Putting an issue into an iteration is the decision that it is ready.
+
+## An iteration on GitHub
+
+An iteration is one issue in the home repository, with the label `iteration`, the
+title `NNN <short goal>` and the goal as its first sentence. Open it to see the whole
+plan: its sub-issues are the work of all repositories, in the order in which it is
+done, with a tick at each that is closed. The last one is the retro. To change the
+order on the page, drag a sub-issue to its place.
 
 ## What the maintainer gets handed, and what they do
 
 The maintainer owns every step that reaches GitHub, and composes none of them.
 For each step the assistant hands over the finished artefact and the command:
 the issue text, the pull request body, the exact `git`/`gh` invocation with
-real numbers and paths. Label and milestone arrive set; no status is kept by
+real numbers and paths. Label and iteration arrive set; no status is kept by
 hand.
 
 Drafted bodies live beside the repository, in the project folder
@@ -133,11 +141,12 @@ a command, is a defect — say so.
 
 1. **Issue.** From refinement, or written directly from a template: feature, bug or
    spike. → *Handed over:* the body and a block that creates the issue with its
-   label and milestone.
-2. **Ready.** It is in a milestone, with a `type:` label and no `idea`. → *The
-   maintainer's decision, made by the milestone.* `start-issue` takes it from here
-   to step 5. It checks first and stops if the issue is not ready, waits for another
-   or was started already.
+   label, in its iteration.
+2. **Ready.** It is a sub-issue of an open iteration, with a `type:` label and no
+   `idea`. → *The maintainer's decision, made by putting it there.* `start-issue`
+   takes it from here to step 5. It checks first and stops if the issue is not ready,
+   waits for another or was started already. When the next issue is in another
+   repository, it goes on there, or hands over the command that clones it.
 3. **Plan and branch.** Claude Code plans a feature or bug in plan mode, in the
    form of `docs/feature-specs/TEMPLATE.md`. → *The maintainer's decision:* read
    the plan, change it if needed, approve it. This is the one planned stop; it asks
@@ -168,7 +177,7 @@ a command, is a defect — say so.
 
    Both delete a branch only where it is at the merged pull request's last
    commit, under any merge method, and keep it with the reason otherwise. When
-   the milestone of the merged issue has no open issue left, they say so:
+   the iteration of the merged issue has no open issue left, they say so:
    either the retro is due, or which repositories still have open issues in it.
    They also name what the pull request left open.
    `gh repo edit --delete-branch-on-merge` saves it the remote half.
@@ -189,9 +198,9 @@ says what lives where. In short:
   with their own issues, in the members
 - all repositories are checked out in the project folder; a member's
   `CLAUDE.md` imports the home repository's
-- an iteration is a milestone of the same title in every repository with
-  issues in it; work that spans several repositories is one issue and one
-  pull request per repository, in that milestone
+- an iteration is one issue in the home repository, and the issues of all
+  repositories are its sub-issues; work that spans several repositories is one issue and one
+  pull request per repository, in the same iteration
 - nothing from a private repository reaches a public one
 
 ## When something goes wrong
@@ -217,8 +226,12 @@ git switch <rescue-branch>
 **Two pieces of work want the same file.** Put them on one branch and say so
 in the pull request, or finish the first and rebase the second.
 
-**An iteration keeps growing.** Check that every addition is an issue in the
-milestone. When the goal is met, close the milestone and move the rest on.
+**An iteration keeps growing.** Check that every addition is a sub-issue of it. When
+the goal is met, move the rest on and close it with its retro.
+
+**A script says that GitHub counts more issues than it lists.** The iteration has an
+issue this session may not read, mostly in a private repository. In a chat, attach
+every repository of the project; in the terminal, check `gh auth status`.
 
 **A decision was made without an ADR.** Stop, write it, then continue.
 
