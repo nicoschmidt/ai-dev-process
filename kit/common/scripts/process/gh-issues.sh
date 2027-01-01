@@ -180,14 +180,17 @@ parent_of_issue() { jq -r '.parent_issue_url // "" | sub(".*/repos/"; "") | sub(
 # find_iteration <title>: sets FOUND to the iteration's owner/repo#number,
 # FOUND_STATE to open or closed, and FOUND_ISSUE to what GitHub says; all empty when
 # there is none. FOUND_ALL is the whole list, for a message. Fails only when gh does.
-# One that was just created is remembered: a list can lag behind a create.
+#
+# The list by label lags behind a create by seconds: an iteration made two seconds
+# earlier was not in it, and was created a second time. So one that is not there is
+# looked for by its title as well, as create_issue does, in the list without a filter.
 FOUND=""
 FOUND_TITLE=""
 FOUND_STATE=""
 FOUND_ISSUE=""
 FOUND_ALL="[]"
 find_iteration() {
-  local home
+  local home issues
   home="$(home_repo)"
   if [ "$FOUND_TITLE" = "$1" ] && [ "${FOUND%#*}" = "$home" ] && [ "$FOUND_STATE" = "open" ]; then return 0; fi
   FOUND=""
@@ -200,7 +203,14 @@ find_iteration() {
   FOUND_ALL="$(jq -se 'add | map(select(.pull_request == null))' <<<"$FOUND_ALL" 2>/dev/null)" \
     || { echo "gh api iterations answered something that is not a list, for $home."; return 1; }
   FOUND_ISSUE="$(jq -c --arg t "$1" 'map(select(.title == $t)) | (map(select(.state == "open")) + .) | first // empty' <<<"$FOUND_ALL")"
-  [ -n "$FOUND_ISSUE" ] || return 0
+  if [ -z "$FOUND_ISSUE" ]; then
+    issues="$(GH_REPO="$home" gh issue list --state all --limit 1000 --json number,title,state,labels)" \
+      || { echo "gh issue list failed: could not check whether the iteration '$1' exists."; return 1; }
+    FOUND_ISSUE="$(jq -c --arg t "$1" 'map(select(.title == $t and any(.labels[]; .name == "iteration")) | .state |= ascii_downcase)
+      | (map(select(.state == "open")) + .) | first // empty' <<<"$issues")" \
+      || { echo "gh issue list answered something that is not a list of issues."; return 1; }
+    [ -n "$FOUND_ISSUE" ] || return 0
+  fi
   FOUND="$home#$(jq -r .number <<<"$FOUND_ISSUE")"
   FOUND_TITLE="$1"
   FOUND_STATE="$(jq -r .state <<<"$FOUND_ISSUE")"

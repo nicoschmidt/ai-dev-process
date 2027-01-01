@@ -273,6 +273,20 @@ have $I 41 "Totals" type:feature open $I#12
 out="$(ensure_iteration "003 Export" "The goal.")"; code=$?
 check "one that is still an idea: is planned now" "0 1" "$code $(show | grep -cxF "$I#12 003 Export [iteration]")"
 check "one without a retro: gets it, at the end" "41 42" "$(order)"
+for state in open closed; do
+  reset
+  have $I 12 "003 Export" iteration,idea $state
+  out="$(export GH_LAG=1; ensure_iteration "003 Export" "The goal." 2>&1)"
+  check "one just created ($state), not in the list by label yet: is not created again" "1" "$(show | grep -c '003 Export \[')"
+done
+check "and a closed one is seen as closed" "1" "$(grep -c 'is closed' <<<"$out")"
+start
+out="$(export GH_LAG=1; set_iteration 44 "003 Export")"; code=$?
+check "an issue is put into one that was just created" "0 41 42 44 43" "$code $(order)"
+echo "the second look fails:"
+start
+GH_LAG=1 GH_FAIL="issue list" stops ensure_iteration "003 Export" "D"
+check "creates nothing" "0" "$(writes)"
 reset
 have $I 12 "003 Export" iteration closed
 stops ensure_iteration "003 Export" "D"
