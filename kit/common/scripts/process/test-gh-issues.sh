@@ -421,11 +421,14 @@ out="$(link3)"
 check "run again after a failed write: every issue is linked" "3" "$(jq --arg m "$MARK" 'map(select(.body | contains($m))) | length' "$GH_STATE/issues.json")"
 
 echo "handover_done"
-handover() {           # handover <helper that comes before it>: a script beside a repository, run from elsewhere
+handover() {           # handover <helper that comes before it> [<conf>]: a script beside a repository, run from elsewhere
   rm -rf "$WORK/project"; mkdir -p "$WORK/project"
   git init -q "$WORK/project/app"
   echo "body" > "$WORK/project/issue-x-body.md"
   echo "other" > "$WORK/project/issue-y-body.md"
+  printf '%s\n' "${2:-}" > "$WORK/project/app/.ai-dev-process.conf"
+  mkdir -p "$WORK/project/app/scripts/process"
+  echo 'echo "board ran, files left: $(ls .. | grep -c x)"; exit 2' > "$WORK/project/app/scripts/process/sync-board.sh"
   cat > "$WORK/project/create-x.sh" <<SCRIPT
 set -euo pipefail
 cd "\$(dirname "\$0")/app"
@@ -441,6 +444,15 @@ check "removes the body and the script, and nothing else" "app issue-y-body.md" 
 out="$(handover false)"; code=$?
 check "a script that fails before it: fails" "1" "$code"
 check "a script that fails before it: leaves every file" "app create-x.sh issue-x-body.md issue-y-body.md" "$(ls "$WORK/project" | tr '\n' ' ' | sed 's/ $//')"
+BOARD=$'board_owner=o\nboard_number=7'
+out="$(handover true "$BOARD")"; code=$?
+check "with a board: brings it up to date last, and a failure there stops nothing" "0 board ran, files left: 0" "$code $(tail -n 1 <<<"$out")"
+out="$(handover false "$BOARD")"
+check "with a board, a script that fails before it: does not" "0" "$(grep -c 'board ran' <<<"$out")"
+for conf in "" $'board_owner=\nboard_number=' "board_owner=o" $'board_owner=<owner>\nboard_number=7'; do
+  out="$(handover true "$conf")"; code=$?
+  check "without one (${conf//$'\n'/, }): says nothing about it" "0 0" "$code $(grep -c 'board' <<<"$out")"
+done
 
 rm -rf "$WORK"
 echo

@@ -13,7 +13,8 @@
 # commit of its merged pull request (merged-branch.sh). What stays is named
 # with the reason. A repository with uncommitted changes is named and left
 # alone. What a merged pull request left open is named. Then an iteration whose
-# issues are all closed is closed, which is the case after its retro.
+# issues are all closed is closed, which is the case after its retro. At the end the
+# board is brought up to date, where .ai-dev-process.conf names one.
 #
 # In the project folder: only files with the names handovers use. One that
 # carries the number of an issue or pull request is removed when that is
@@ -127,4 +128,6 @@ done
 if [ "$left" -gt 0 ]; then
   echo "To remove what is left, once you have read the list: run this again with --content."
 fi
+cd "$ROOT"
+show_on_board
 [ "$skipped" -eq 0 ]

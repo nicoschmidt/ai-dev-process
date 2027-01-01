@@ -160,6 +160,13 @@ iteration open
 check "an issue is open: does not" "0 0" "$code $(grep -c '^closed ' <<<"$out")"
 rm -f "$GH_STATE"/*
 
+echo "the board"
+setup board
+printf 'board_owner=o\nboard_number=7\n' > "$REPO/.ai-dev-process.conf"
+echo 'echo "board ran"; exit 2' > "$REPO/scripts/process/sync-board.sh"
+out="$(FIXTURE_PRS="$(merged)" run feat/44-export)"; code=$?
+check "named in the conf: is brought up to date last, and stops nothing" "0 board ran" "$code $(tail -n 1 <<<"$out")"
+
 echo "what the pull request left open"
 # body <case> <text>: merged with this text; sets out, and left to the report
 body() {

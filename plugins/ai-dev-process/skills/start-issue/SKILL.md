@@ -118,6 +118,10 @@ branch, no plan and no pull request.
        gh issue close 44 --repo <owner>/<repo> --comment "$(cat issue-44-result.md)" && rm issue-44-result.md
      fi
      ```
+
+     Where `.ai-dev-process.conf` names a board, a last line follows:
+     `bash <repository>/scripts/process/sync-board.sh`. In a script, `handover_done`
+     does that.
 4. If it turns out that a file has to change, say so: the label goes, and the issue is
    refined and planned like any other.
 5. Name the issue that comes after it, and stop. It may build on what this one finds
@@ -145,8 +149,13 @@ branch, no plan and no pull request.
 
 ## After the approval
 
-7. **Branch and first commit.** Create `<type>/<n>-<slug>` from `main`. For a
-   feature or bug, copy the file plan mode saved the plan in, with today's date:
+7. **Branch and first commit.** Create `<type>/<n>-<slug>` from `main`. Where
+   `.ai-dev-process.conf` names a board (`board_number`), run
+   `bash scripts/process/sync-board.sh`, which shows the issue there as *In progress*.
+   You run it yourself (`handover.md`). Whatever it answers, go on, and name a failure
+   once.
+
+   For a feature or bug, copy the file plan mode saved the plan in, with today's date:
 
    ```bash
    cp "<plan file>" docs/feature-specs/003-44-2026-12-28-export-csv.md

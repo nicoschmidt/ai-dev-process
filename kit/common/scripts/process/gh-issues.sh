@@ -14,7 +14,8 @@
 #   link_issues owner/app#44 owner/data#12 || exit 1
 #   handover_done ../issue-export-body.md
 #
-# Needs gh and jq, and no `project` scope: nothing here touches a board.
+# Needs gh and jq. Only where .ai-dev-process.conf names a board, handover_done brings
+# it up to date, which needs the scope `project` (sync-board.sh).
 # The repository comes from the git remote of the checkout the script runs in,
 # or from GH_REPO=owner/name for one run. The project's repositories come from
 # .ai-dev-process.conf at the top of that checkout (home_repo, member_repos).
@@ -455,10 +456,21 @@ link_issues() {
   done
 }
 
+# show_on_board: brings the project's board up to date, and says nothing where none is
+# configured. A board that is behind stops nothing, so it never fails.
+show_on_board() {
+  local script
+  script="$(git rev-parse --show-toplevel 2>/dev/null)/scripts/process/sync-board.sh"
+  if [ -n "$(conf_get board_owner)" ] && [ -n "$(conf_get board_number)" ] && [ -f "$script" ]; then
+    bash "$script" || true
+  fi
+}
+
 # handover_done <file> ...: the last line of a handover script. Removes the
 # files it read and the script itself from the project folder, so only what
-# has not run yet is left there. Whatever fails before this line leaves
-# everything in place, and the script can be run again.
+# has not run yet is left there. Then it shows on the board what the script did.
+# Whatever fails before this line leaves everything in place, and the script can be
+# run again.
 handover_done() {
   local file root
   for file in "$@"; do
@@ -477,4 +489,5 @@ handover_done() {
     rm "$file" || { echo "rm failed: $file was not removed."; return 1; }
     echo "removed  ${file##*/}"
   fi
+  show_on_board
 }

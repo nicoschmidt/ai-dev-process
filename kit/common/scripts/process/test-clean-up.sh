@@ -165,6 +165,23 @@ for call in "labels=iteration" "/sub_issues" "state=closed"; do
   out="$(run)"; check "$call fails: the next cleanup closes it" "closed" "$(state)"
 done
 
+echo "the board"
+# board <lines of the conf>: a sync-board.sh that only says that it ran, and fails
+board() {
+  printf '%s\n' "$1" >> "$PROJECT/app/.ai-dev-process.conf"
+  printf 'echo "board ran on $(git branch --show-current) in $(basename "$PWD")"; exit 2\n' > "$PROJECT/app/scripts/process/sync-board.sh"
+  git -C "$PROJECT/app" add -A; git -C "$PROJECT/app" commit -q -m board; git -C "$PROJECT/app" push -q origin main 2>/dev/null
+}
+iteration n1 closed closed
+board $'board_owner=o\nboard_number=7'
+branch app docs/45-retro-003 closed "$MERGED"
+out="$(run)"; code=$?
+check "named in the conf: is brought up to date last, and stops nothing" "0 board ran on main in app" "$code $(tail -n 1 <<<"$out")"
+check "after the iteration was closed" "closed" "$(state)"
+setup n2
+board $'board_owner=\nboard_number='
+out="$(run)"; check "none named: says nothing about it" "0 0" "$? $(grep -c 'board ran' <<<"$out")"
+
 echo "uncommitted changes"
 setup b
 branch app feat/1-merged closed "$MERGED"
