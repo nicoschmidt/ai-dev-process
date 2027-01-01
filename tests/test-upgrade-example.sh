@@ -14,40 +14,20 @@ FAILURES=0
 unset GH_REPO
 export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t
 
-# The stand-in: the issues of o/code are the lines of o_code.issue
-# (number|title|milestone) under $GH_STATE; the text of the first is o_code.body,
-# that of a later one o_code.body.<number>. Each repository counts from a number of its own.
+# The issues are kept by the stand-in of the kit (stand-in-gh.sh). Labels and pull
+# requests are files here: o_code.labels and o_code.pr under $GH_STATE. GH_STOP is a
+# call and its repository, such as "pr create o/code", that fails.
 mkdir -p "$WORK/bin"
+export STAND_IN="$SRC/kit/common/scripts/process/stand-in-gh.sh"
 cat > "$WORK/bin/gh" <<'STANDIN'
 #!/usr/bin/env bash
 S="$GH_STATE"
 argval() { local k="$1"; shift; while [ $# -gt 0 ]; do [ "$1" = "$k" ] && { echo "$2"; return; }; shift; done; }
-echo "$1 $2|${GH_REPO:-}|$*" >> "$S/calls"
 f="$S/$(tr / _ <<<"${GH_REPO:-none}")"
-if [ -n "${GH_FAIL:-}" ] && [ "$1 $2 ${GH_REPO:-}" = "$GH_FAIL" ]; then echo "stand-in refused: $*" >&2; exit 1; fi
-if [ "$1" = "api" ]; then
-  for path in "$@"; do case "$path" in repos/*) break ;; esac; done
-  rest="${path#repos/}"; f="$S/$(cut -d/ -f1,2 <<<"$rest" | tr / _)"
-  case "$*" in
-    *"/milestones?"*) echo '[{"title": "004 Session journal", "state": "open"}]' ;;
-    "api -X PATCH repos/"*/issues/*) jq -j .body > "$f.body"; echo "${rest%%/issues*}" >> "$S/linked"; echo '{}' ;;
-    "api repos/"*/issues/*) jq -Rs '{body: .}' "$f.body" ;;
-    *) echo "unexpected gh call: $*" >&2; exit 2 ;;
-  esac
-  exit
-fi
+case "$1" in api|issue) exec bash "$STAND_IN" "$@" ;; esac
+echo "$1 $2|${GH_REPO:-}|$*" >> "$S/calls"
+if [ -n "${GH_STOP:-}" ] && [ "$1 $2 ${GH_REPO:-}" = "$GH_STOP" ]; then echo "stand-in refused: $*" >&2; exit 1; fi
 case "$1 $2" in
-  "issue list")
-    if [ -f "$f.issue" ]; then
-      jq -Rn --arg r "$GH_REPO" '[inputs | split("|") | {number: (.[0] | tonumber), title: .[1], url: "https://github.com/\($r)/issues/\(.[0])"}]' "$f.issue"
-    else echo '[]'; fi ;;
-  "issue create")
-    n="$(cat "$f.next")"
-    if [ -f "$f.issue" ]; then body="$f.body.$n"; else body="$f.body"; fi
-    echo "$n|$(argval --title "$@")|$(argval --milestone "$@")" >> "$f.issue"; argval --body "$@" > "$body"
-    echo "$((n + 1))" > "$f.next"
-    echo "https://github.com/$GH_REPO/issues/$n" ;;
-  "issue edit") ;;
   "label list") if [ -f "$f.labels" ]; then cat "$f.labels"; else echo idea; fi ;;
   "label create") [ -f "$f.labels" ] || echo idea > "$f.labels"; echo "$3" >> "$f.labels" ;;
   "pr list") if [ -f "$f.pr" ]; then echo 40; fi ;;
@@ -69,7 +49,12 @@ check() {              # check <description> <expected> <actual>
   fi
 }
 calls() { grep -c "^$1|" "$GH_STATE/calls"; }
-links() { sed -n '/^<!-- linked issues -->$/,$p' "$GH_STATE/$1.body" | grep '^- ' | tr '\n' ' '; }
+text() { jq -r --arg i "$1" '.[] | select("\(.repo)#\(.number)" == $i) | .body' "$GH_STATE/issues.json"; }
+links() { text "$1" | sed -n '/^<!-- linked issues -->$/,$p' | grep '^- ' | tr '\n' ' '; }
+have() { bash "$STAND_IN" stand-in add "$@"; }
+# The iteration in the first repository, as planned: one issue and the retro. And in
+# each repository an issue before the number the next one gets.
+
 
 # setup <name> <first issue number>:<repo> ...: the project folder, with every
 # repository on the provisional branch, and the script from the skill
@@ -82,7 +67,7 @@ setup() {
   shift
   for pair in "$@"; do
     repo="${pair#*:}"; names="$names $repo"
-    echo "${pair%%:*}" > "$GH_STATE/o_$repo.next"
+    have "o/$repo" "$((${pair%%:*} - 1))" "An earlier one" type:feature closed
     # A push goes to a bare repository, while the remote reads as GitHub's
     git init -q --bare -b main "$GH_STATE/$repo.git"
     git init -q -b main "$PROJECT/$repo"
@@ -93,6 +78,13 @@ setup() {
     mkdir -p "$PROJECT/$repo/scripts/process"
     cp "$SRC/kit/common/scripts/process/gh-issues.sh" "$SRC/kit/common/scripts/process/setup-labels.sh" "$PROJECT/$repo/scripts/process/"
     git -C "$PROJECT/$repo" add -A; git -C "$PROJECT/$repo" commit -q -m "chore: upgrade"
+  done
+  home="o/${names%% *}"; [ "$home" != o/ ] || home="o/$(cut -d' ' -f2 <<<"$names")"
+  have "$home" 2 "004 Session journal" iteration
+  have "$home" 3 "Write the journal" type:feature open "$home#2"
+  have "$home" 4 "004 Session journal: retro" type:chore,retro open "$home#2"
+  for repo in $names; do
+    printf 'home_repo=%s\nmember_repos=%s\n' "$home" "$(for r in $names; do [ "o/$r" = "$home" ] || printf 'o/%s ' "$r"; done)" > "$PROJECT/$repo/.ai-dev-process.conf"
   done
   sed "s/^REPOS=.*/REPOS=\"${names# }\"/" "$WORK/example.sh" > "$PROJECT/upgrade.sh"
   echo "Upgrade." > "$PROJECT/issue-upgrade-$VERSION-body.md"
@@ -111,17 +103,17 @@ VERSION="$(sed -n 's/^VERSION=//p' "$WORK/example.sh")"
 
 echo "three repositories"
 setup three 17:home 5:code 30:data
-out="$(GH_FAIL="pr create o/code" run)"; code=$?
+out="$(GH_STOP="pr create o/code" run)"; code=$?
 check "a failure in the middle: fails" "1" "$code"
 check "a failure in the middle: leaves the script and its files" "3" "$(files)"
 out="$(run)"; code=$?
 check "succeeds" "0" "$code"
 [ "$code" -eq 0 ] || echo "$out"
-check "the home issue names the two others" "- o/code#5 - o/data#30 " "$(links o_home)"
-check "the first member's names the two others" "- o/home#17 - o/data#30 " "$(links o_code)"
-check "the second member's names the two others" "- o/home#17 - o/code#5 " "$(links o_data)"
+check "the home issue names the two others" "- o/code#5 - o/data#30 " "$(links o/home#17)"
+check "the first member's names the two others" "- o/home#17 - o/data#30 " "$(links o/code#5)"
+check "the second member's names the two others" "- o/home#17 - o/code#5 " "$(links o/data#30)"
 check "every issue is linked before the first pull request" "yes" \
-  "$([ "$(grep -n 'api -X PATCH' "$GH_STATE/calls" | tail -1 | cut -d: -f1)" -lt "$(grep -n '^pr create' "$GH_STATE/calls" | head -1 | cut -d: -f1)" ] && echo yes || echo no)"
+  "$([ "$(grep -n '^api edit issue' "$GH_STATE/calls" | tail -1 | cut -d: -f1)" -lt "$(grep -n '^pr create' "$GH_STATE/calls" | head -1 | cut -d: -f1)" ] && echo yes || echo no)"
 for pair in 17:home 5:code 30:data; do
   repo="${pair#*:}"; n="${pair%%:*}"; branch="chore/$n-ai-dev-process-$VERSION"
   check "$repo: the branch carries its own issue's number" "$branch" "$(git -C "$PROJECT/$repo" branch --show-current)"
@@ -132,7 +124,9 @@ check "every repository has the new label, once" "1 1 1" \
   "$(for r in home code data; do grep -cx maintainer "$GH_STATE/o_$r.labels"; done | tr '\n' ' ' | sed 's/ $//')"
 check "a label that was there is left alone" "0" "$(grep -cE '^label (create|edit)[|][^|]*[|]label (create|edit) idea ' "$GH_STATE/calls")"
 check "the second run created no second issue" "3" "$(calls 'issue create')"
-check "the second run wrote no links" "3" "$(wc -l < "$GH_STATE/linked" | tr -d ' ')"
+check "the second run wrote no links" "3" "$(calls 'api edit issue')"
+check "they come first in the iteration, in the order of the repositories, and the retro last" "o/home#17 o/code#5 o/data#30 o/home#3 o/home#4" \
+  "$(bash "$STAND_IN" stand-in show | sed -n 's/^  \([^ ]*\) .*/\1/p' | tr '\n' ' ' | sed 's/ $//')"
 check "the second run opened only the missing pull requests" "1 2 1" \
   "$(for r in home code data; do grep -c "^pr create|o/$r|" "$GH_STATE/calls"; done | tr '\n' ' ' | sed 's/ $//')"
 check "removes the script and its files" "0" "$(files)"
@@ -140,14 +134,14 @@ check "removes the script and its files" "0" "$(files)"
 echo "documents to sort in one of two repositories"
 setup sorting 17:home 5:code
 echo "Sort these." > "$PROJECT/issue-documents-code-body.md"
-out="$(GH_FAIL="pr create o/code" run)"
+out="$(GH_STOP="pr create o/code" run)"
 check "not before the pull requests exist" "2 4" "$(calls 'issue create') $(files)"
 out="$(run)"; code=$?
 check "succeeds" "0" "$code"
 [ "$code" -eq 0 ] || echo "$out"
-check "one issue there, in no milestone" "5|chore: upgrade ai-dev-process to $VERSION|004 Session journal 6|docs: sort the documents| " "$(tr '\n' ' ' < "$GH_STATE/o_code.issue")"
-check "with the drafted body" "Sort these." "$(cat "$GH_STATE/o_code.body.6")"
-check "and none in the other" "1" "$(wc -l < "$GH_STATE/o_home.issue" | tr -d ' ')"
+check "one issue there, in no iteration" "o/code#6 docs: sort the documents [type:chore]" "$(bash "$STAND_IN" stand-in show | grep '^o/code#[^4]')"
+check "with the drafted body" "Sort these." "$(text 'o/code#6')"
+check "and none in the other" "0" "$(bash "$STAND_IN" stand-in show | grep -c '^o/home.*sort the documents')"
 check "removes the script and its files" "0" "$(files)"
 
 echo "one repository"
@@ -155,7 +149,7 @@ setup one 8:app
 out="$(run)"; code=$?
 check "succeeds" "0" "$code"
 [ "$code" -eq 0 ] || echo "$out"
-check "links nothing" "Upgrade." "$(cat "$GH_STATE/o_app.body")"
+check "links nothing" "Upgrade." "$(text 'o/app#8')"
 check "its pull request closes its issue" "chore/8-ai-dev-process-$VERSION Closes #8 " "$(tr '\n' ' ' < "$GH_STATE/o_app.pr" 2>/dev/null)"
 check "removes the script and its files" "0" "$(files)"
 

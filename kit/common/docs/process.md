@@ -117,8 +117,9 @@ Putting an issue into an iteration is the decision that it is ready.
 An iteration is one issue in the home repository, with the label `iteration`, the
 title `NNN <short goal>` and the goal as its first sentence. Open it to see the whole
 plan: its sub-issues are the work of all repositories, in the order in which it is
-done, with a tick at each that is closed. The last one is the retro. To change the
-order on the page, drag a sub-issue to its place.
+done, with a tick at each that is closed. The last one is the retro, and the cleanup
+after its merge closes the iteration. To change the order on the page, drag a sub-issue
+to its place.
 
 ## What the maintainer gets handed, and what they do
 
@@ -176,10 +177,9 @@ a command, is a defect — say so.
    ```
 
    Both delete a branch only where it is at the merged pull request's last
-   commit, under any merge method, and keep it with the reason otherwise. When
-   the iteration of the merged issue has no open issue left, they say so:
-   either the retro is due, or which repositories still have open issues in it.
-   They also name what the pull request left open.
+   commit, under any merge method, and keep it with the reason otherwise. They
+   close an iteration once all its issues are closed, which is after the merge of its
+   retro, and say so when only the retro is left. They also name what the pull request left open.
    `gh repo edit --delete-branch-on-merge` saves it the remote half.
 
 **An issue labelled `maintainer`** is a step that changes no file: a setting, editing

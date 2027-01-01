@@ -1,6 +1,6 @@
 ---
 name: handover
-description: Hand a GitHub-facing step to the maintainer ready to run - a new issue with its label and milestone set, a pull request after work on a branch, or the cleanup after a merge. Use whenever work needs to reach GitHub, before saying "create an issue" or "open a PR", which are never acceptable on their own.
+description: Hand a GitHub-facing step to the maintainer ready to run - a new issue with its label and iteration set, a pull request after work on a branch, or the cleanup after a merge. Use whenever work needs to reach GitHub, before saying "create an issue" or "open a PR", which are never acceptable on their own.
 ---
 
 # Handover
@@ -10,11 +10,15 @@ judges and pastes; the assistant composes everything. A handover is
 **content in a file beside the repository** plus **one copy-paste block with
 real values**. Never an instruction.
 
+**Where the project's rules still call an iteration a milestone**, it runs a release
+before 0.6.0: say so and suggest the upgrade (`adopt-process`). Until then its own rules
+and helpers win over what is written here.
+
 Before writing any command, check the facts it depends on instead of
 remembering them: the remote (`git remote get-url origin`), the current branch,
-the issue number, the milestone titles
-(`gh api "repos/<owner>/<repo>/milestones" --jq '.[].title'`), the
-repositories in `.ai-dev-process.conf`.
+the issue number, the titles of the open iterations
+(`gh api "repos/<home_repo>/issues?labels=iteration&per_page=100" --jq '.[].title'`),
+the repositories in `.ai-dev-process.conf`.
 
 **Every handover removes what it brought**, once it succeeded. A script ends
 with `handover_done <file> …`, which removes the bodies it read and the script
@@ -52,19 +56,25 @@ with `GH_REPO=<owner>/<repo>` in front of the script.
    Several issues go in one script, in dependency order. `create_issue`
    reuses an issue whose title is exactly the same, open or closed, so a
    script that failed halfway is run again as it is.
-   The milestone is checked before anything is created. An idea, or an issue
-   not planned yet, gets `""` instead of a milestone.
-3. Exercise it against a stand-in `gh` (a function recording its arguments;
-   it answers `gh issue list` with `[]` and the milestone lookup with the
-   milestone) and `bash -n` before handing it over.
+   The iteration is checked before anything is created. An idea, or an issue
+   not planned yet, gets `""` instead of an iteration.
+
+   The issue goes to the end of the iteration, before the retro. Where another place
+   is right, a line behind it says so: `order_issue "$LAST_ISSUE_NUMBER" before 41 ||
+   exit 1`, or `after 41`, `first`. An existing issue is put into an iteration, or
+   moved to another one, with `set_iteration 44 "003 Export" || exit 1`; with `""` it
+   is taken out.
+3. Exercise it against the stand-in and with `bash -n` before handing it over:
+   `scripts/process/stand-in-gh.sh` is a `gh` that keeps issues and iterations in a
+   file, and its first lines say how to use it.
 4. Hand over, to run in the project folder:
 
    ```bash
    bash create-export-csv.sh
    ```
 
-The milestone is the maintainer's decision that the issue is ready. Say which
-milestone each issue goes into, so it is read before it is run.
+The iteration is the maintainer's decision that the issue is ready. Say which
+iteration each issue goes into, and where, so it is read before it is run.
 
 ## A pull request
 
@@ -159,7 +169,8 @@ cd ..
 It switches to `main` and fast-forwards it, and deletes the branch locally
 and on the remote only where it is at the merged pull request's last commit.
 Whatever it keeps, it says why. It names the boxes and placeholders the
-merged pull request left open, with its link: fill them in there. It works under every merge method; `git branch -d` does not after a
+merged pull request left open, with its link: fill them in there. After the last
+issue of an iteration, its retro, it closes the iteration. It works under every merge method; `git branch -d` does not after a
 rebase or squash merge.
 
 ## Where a command is impossible

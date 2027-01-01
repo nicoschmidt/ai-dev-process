@@ -1,6 +1,6 @@
 ---
 name: plan-issue
-description: Work out one idea into a ready issue - read it with the documents it touches, say whether it is worth doing, ask what is open in one round, write checkable acceptance criteria, propose a milestone, and hand over one script that updates the issue. Without a number it lists the open ideas. Use for "Issue 8 ausgestalten", "plan issue 8", "Idee ausarbeiten", "refine issue 8", "mach aus der Idee ein Issue". Not for noting an idea in passing (capture-idea), going through all of them (refine-backlog), planning how a ready issue is built (start-issue) or planning an iteration (plan-iteration).
+description: Work out one idea into a ready issue - read it with the documents it touches, say whether it is worth doing, ask what is open in one round, write checkable acceptance criteria, propose its iteration and its place there, and hand over one script that updates the issue. Without a number it lists the open ideas. Use for "Issue 8 ausgestalten", "plan issue 8", "Idee ausarbeiten", "refine issue 8", "mach aus der Idee ein Issue". Not for noting an idea in passing (capture-idea), going through all of them (refine-backlog), planning how a ready issue is built (start-issue) or planning an iteration (plan-iteration).
 argument-hint: "[issue-number or idea]"
 ---
 
@@ -11,6 +11,10 @@ Turns **one** idea into an issue that meets the definition of ready. It settles
 are in `.claude/rules/process/`: `workflow.md` (definition of ready),
 `documentation.md` and `handover.md`; where this skill and a rule disagree, the
 rule wins. It works in a chat session and in Claude Code. Nothing is built here.
+
+**Where the project's rules still call an iteration a milestone**, it runs a release
+before 0.6.0: say so and suggest the upgrade (`adopt-process`). Until then its own rules
+and helpers win over what is written here.
 
 **In a chat, the project's repositories are attached first**, every one in
 `.ai-dev-process.conf`. When GitHub answers "not enabled for this session", offer
@@ -33,7 +37,7 @@ pastes. The web page is no substitute: it leaves out what is private, without a 
     number): say so and stop. A change to work under way is a correction or an
     extension (`workflow.md`).
   - *No `idea` label*: it was refined before. Fill in only what is missing, such
-    as the `Docs:` line or the milestone, and leave the rest as it is. If nothing
+    as the `Docs:` line or the iteration, and leave the rest as it is. If nothing
     is missing, say so and name `/ai-dev-process:start-issue 44`.
 - **No number**: list the open ideas of every repository in
   `.ai-dev-process.conf`, the oldest first, and ask which one:
@@ -122,10 +126,11 @@ costs more than a question.
 ## 6. Check it
 
 Go through the definition of ready in `workflow.md`, item by item, and say what
-holds. Propose the milestone: the current one, a later one, or none yet. Without
-one the issue is refined but not ready, and that is fine.
+holds. Propose the iteration: the current one, a later one, or none yet. Without
+one the issue is refined but not ready, and that is fine. It goes to the end, before
+the retro; propose another place when it matters earlier, and say why.
 
-**Show the finished text in the conversation**, with the title, the milestone and
+**Show the finished text in the conversation**, with the title, the iteration and
 what was decided without asking. Write the script when the maintainer agrees.
 
 ## 7. Hand over one script
@@ -140,11 +145,12 @@ set -euo pipefail
 cd "$(dirname "$0")/<repository>"
 source scripts/process/gh-issues.sh
 issues_connect
-milestone_check "003 Export" || exit 1       # before anything is changed
+iteration_check "003 Export" || exit 1       # before anything is changed
 
 gh issue edit 44 --title "Export the report as CSV" --body-file ../issue-44-body.md \
   --remove-label idea --add-label type:feature
-set_milestone 44 "003 Export" || exit 1
+set_iteration 44 "003 Export" || exit 1
+order_issue 44 before 41 || exit 1           # only where the end is not the place
 
 # the second part of the cut
 create_issue "type:feature" "003 Export" "Choose the columns of the export" \
@@ -157,12 +163,13 @@ create_issue "type:chore,maintainer" "003 Export" "Try the export with two users
 handover_done ../issue-44-body.md ../issue-export-columns-body.md ../issue-try-export-body.md
 ```
 
-- Real numbers and titles, no placeholder. Without a milestone, the lines with
-  `milestone` go, and `create_issue` gets `""`.
+- Real numbers and titles, no placeholder. Without an iteration, the lines with
+  `iteration` and `order_issue` go, and `create_issue` gets `""`.
 - Other labels, such as `process` or `from:…`, stay.
-- Run it once against a stand-in `gh` before handing it over (`handover.md`).
-- The milestone is the maintainer's decision that the issue is ready. Say which
-  one the script sets.
+- Run it once against the stand-in `scripts/process/stand-in-gh.sh` before handing it
+  over (`handover.md`).
+- The iteration is the maintainer's decision that the issue is ready. Say which
+  one the script sets, and the place.
 
 To run in the project folder:
 

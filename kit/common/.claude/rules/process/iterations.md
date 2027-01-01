@@ -17,7 +17,10 @@ and the **iteration box** are process parameters in `CLAUDE.md`.
   can be changed at any time.
 - **The last sub-issue is the retro**, an issue of the home repository with the label
   `retro`, created when the iteration is planned. It is next only when every other
-  one is closed, not while one is still started or waiting.
+  one is closed, not while one is still started or waiting. Nothing comes after it.
+- **The iteration closes with its last issue.** Nobody closes it by hand:
+  `clean-up.sh` and `after-merge.sh` do, when all its sub-issues are closed and a
+  retro is among them. So it closes after the retro's merge, and not without one.
 - The goal names something the project's users can do afterwards that they
   could not do before.
 - Iterations are cut small: one goal, a few issues. The **current iteration**
@@ -65,7 +68,7 @@ and the **iteration box** are process parameters in `CLAUDE.md`.
   no iteration shows.
 - **When the goal is met, the iteration ends**, even with issues still open.
   Each goes where its goal is, which the look at the roadmap decides (below),
-  and the iteration is closed. Small iterations and this move replace a cut order planned ahead.
+  before the retro is merged. Small iterations and this move replace a cut order planned ahead.
 - **When the box is time**: the iteration's issue names the day it ends, in the line
   below the goal. It ends then, and what is open moves on in the same way.
 - **An upgrade of ai-dev-process** happens between iterations, so it is the
@@ -76,7 +79,7 @@ and the **iteration box** are process parameters in `CLAUDE.md`.
 
 The retro is a file in `docs/iterations/` of the home repository,
 `NNN-<short-goal>.md` from `docs/iterations/TEMPLATE.md`, written when the
-iteration closes: what shipped against the goal, what moved on, and the process
+iteration ends, on a branch and in a pull request of the retro's issue: what shipped against the goal, what moved on, and the process
 learnings. The folder holds retros only, no plans. A retro's input is not
 memory; `scripts/process/iteration-evidence.sh "<NNN short goal>"` gathers it:
 
@@ -92,8 +95,9 @@ memory; `scripts/process/iteration-evidence.sh "<NNN short goal>"` gathers it:
 still right, is the order, is something missing or no longer needed, is the MVP
 mark in the right place? The maintainer decides; that nothing changes is a valid
 answer. What changed and why is in the retro, under *Re-planning*, and the roadmap
-changes in the same pull request. After that each open issue goes to the iteration
-whose goal it serves, to none if that is still a section of the roadmap, or is closed.
+changes in the same pull request. After that, and before the merge, each open issue
+goes to the iteration whose goal it serves, to none if that is still a section of the
+roadmap, or is closed. One issue is moved at a time, and the order of the others stays.
 
 **Every follow-up the retro names is an issue**, also one that changes no file
 (`workflow.md`, a step that changes no file). "Needs no issue" is how a follow-up

@@ -228,11 +228,11 @@ change meaning is listed in its body.
 ## An upgrade
 
 Between iterations, and every repository of a project to the same version.
-The upgrade is the first issue of the next iteration's milestone, so that
-milestone exists first. Fetch the new release as in
+The upgrade is the first issue of the next iteration, so that iteration is
+planned first. Fetch the new release as in
 [Once per machine](#once-per-machine-and-account), and read
 `"$AIDP/CHANGELOG.md"` from the project's version (in `.ai-dev-process.lock`)
-to the new one. Then, with an issue in that milestone and its branch in each
+to the new one. Then, with an issue in that iteration and its branch in each
 repository, in the project folder:
 
 ```bash
@@ -241,7 +241,7 @@ bash "$AIDP/install.sh" <repository>
 
 When a session prepares the upgrade, it commits on a provisional branch
 `chore/ai-dev-process-<version>` and hands over one script that creates the
-issue in the milestone, renames the branch to carry its number, pushes it and
+issue in the iteration, renames the branch to carry its number, pushes it and
 opens the pull request, in each repository.
 
 **From before 0.5.0**, the upgrade brings the index and the documents with fixed
