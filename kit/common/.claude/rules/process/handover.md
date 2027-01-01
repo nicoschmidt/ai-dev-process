@@ -27,7 +27,10 @@ placeholder, or a step that arrives as an instruction, is a defect.
 
 - An issue arrives with its facts in the same block that creates it: its
   `type:` label and, once it is refined, its iteration and its place in it.
-  Nothing is set on a board.
+  Nothing is set on a board. The helpers in `scripts/process/gh-issues.sh` do it:
+  `create_issue` and `set_iteration` put an issue at the end, before the retro, and
+  `order_issue` moves it from there. `ensure_iteration` creates an iteration with its
+  retro.
 - **Readiness is the maintainer's judgement**, and it is made visibly: by
   putting the issue into an iteration, in a command the maintainer reads
   before running it. No status is kept by hand, and none is handed over.
@@ -51,7 +54,10 @@ A handover script is exercised against a stand-in for `gh` first, and fails
 loudly rather than reporting a success it did not achieve. An environment
 without credentials has otherwise never run the script at all, and the
 maintainer discovering that by pasting it is not a review, it is a wasted
-evening. The harness is `scripts/process/test-gh-issues.sh`.
+evening. The stand-in is `scripts/process/stand-in-gh.sh`: it keeps issues,
+iterations and their order in a file, and its first lines say how to use it. Run the
+script twice: the second run changes nothing. `test-gh-issues.sh` beside it exercises
+the helpers.
 
 ## Content beside the repository, tooling inside it
 

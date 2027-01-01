@@ -224,8 +224,8 @@ a project to the same version.
 
 1. Fetch the new release (step 1 above), read `"$AIDP/CHANGELOG.md"` between
    the two versions, and say what each change means for this project.
-2. **The milestone**: the upgrade is the first issue of the next iteration's
-   milestone (`iterations.md`). If that milestone is not planned yet, plan it
+2. **The iteration**: the upgrade is the first issue of the next iteration
+   (`iterations.md`). If that one is not planned yet, plan it
    first (`plan-iteration`), or ask the maintainer which one.
 3. **The provisional branch**: the upgrade's issue does not exist yet, so
    commit on `chore/ai-dev-process-<version>` in each repository. Install
@@ -248,11 +248,11 @@ a project to the same version.
    - Issues refined before the upgrade have no `Docs:` line. It is added when
      the issue is started.
 5. **Hand over one script** in the project folder that works in passes
-   (home first in each): it creates the issue in the milestone in every
-   repository and links them to each other, then renames each branch to carry
+   (home first in each): it creates the issue in the iteration in every
+   repository, puts them first and links them to each other, then renames each branch to carry
    its issue's number, pushes it and opens the pull request. An issue can name
    the others only once they all exist. At the end it creates the sorting issues,
-   in no milestone. The helpers come from the branch, which
+   in no iteration. The helpers come from the branch, which
    already holds the new release. Run it against a stand-in first; it must be
    safe to run twice:
 
@@ -261,7 +261,7 @@ a project to the same version.
    set -euo pipefail
    PROJECT="$(cd "$(dirname "$0")" && pwd)"
    VERSION=0.5.0
-   MILESTONE="004 Session journal"
+   ITERATION="004 Session journal"
    REPOS="<home> <member>"
 
    # 1. the issue in every repository, each naming the others
@@ -271,11 +271,16 @@ a project to the same version.
      source scripts/process/gh-issues.sh
      GH_REPO=""; issues_connect
      bash scripts/process/setup-labels.sh || exit 1
-     create_issue "type:chore" "$MILESTONE" "chore: upgrade ai-dev-process to $VERSION" \
+     create_issue "type:chore" "$ITERATION" "chore: upgrade ai-dev-process to $VERSION" \
        < "$PROJECT/issue-upgrade-$VERSION-body.md" || exit 1
      issues+=("$GH_REPO#$LAST_ISSUE_NUMBER")
    done
    if [ "${#issues[@]}" -gt 1 ]; then link_issues "${issues[@]}" || exit 1; fi
+   place=first
+   for issue in "${issues[@]}"; do
+     order_issue "$issue" $place || exit 1
+     place="after $issue"
+   done
 
    # 2. the branch and the pull request in every repository
    i=0

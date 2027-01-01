@@ -1,17 +1,23 @@
 ---
 name: close-iteration
-description: Close an iteration with a retro built from evidence rather than memory - the milestone's issues, the process issues captured during it, the merged pull requests with their reviews and commits, what was added and what is still open - with every learning marked [project] or [generic], a look at whether the roadmap still holds (re-planning) before any open issue moves, the milestone closed and the retro handed over. Use for "Retro", "Iteration abschließen", "close iteration", "re-planning", "stimmt die Roadmap noch", when an iteration's goal is reached, or when its milestone has no open issues left.
+description: Close an iteration with a retro built from evidence rather than memory - its issues, the process issues captured during it, the merged pull requests with their reviews and commits, what was added and what is still open - with every learning marked [project] or [generic], a look at whether the roadmap still holds (re-planning) before any open issue moves, and the retro handed over as the pull request of the iteration's last issue, after which the iteration closes by itself. Use for "Retro", "Iteration abschließen", "close iteration", "re-planning", "stimmt die Roadmap noch", when an iteration's goal is reached, or when only its retro issue is left.
 ---
 
 # Close an iteration
 
 First back, then ahead: the result, the learnings, re-planning, and only then
-moving and closing. An open issue can be sent to the right place only when it is
+moving what is open. An open issue can be sent to the right place only when it is
 clear what the coming iterations are for.
 
-The rules are `.claude/rules/process/iterations.md`. The iteration is a
-milestone; the retro is a file in `docs/iterations/` of the home repository,
-from `TEMPLATE.md`, written now.
+The rules are `.claude/rules/process/iterations.md`. The iteration is an issue in
+the home repository, and the retro is its last sub-issue, with the label `retro`. It is
+worked on like any other issue, with a branch and a pull request; what it makes is a
+file in `docs/iterations/`, from `TEMPLATE.md`. **Nobody closes the iteration**: the
+cleanup after the retro's merge does, once all its issues are closed.
+
+**Where the project's rules still call an iteration a milestone**, it runs a release
+before 0.6.0: say so and suggest the upgrade (`adopt-process`). Until then its own rules
+and helpers win over what is written here.
 
 ## 1. Gather the evidence
 
@@ -20,7 +26,7 @@ repository of the project, and writes one text into the project folder:
 
 ```bash
 cd <home>
-bash scripts/process/iteration-evidence.sh "<NNN title>" > ../evidence-NNN.md
+bash scripts/process/iteration-evidence.sh "<NNN short goal>" > ../evidence-NNN.md
 cd ..
 ```
 
@@ -42,11 +48,14 @@ the retro is merged (step 5). What to look for in it:
   merged pull request with their authors and messages. A correction made in
   review is a commit of its own, often by the maintainer, or one whose
   reasoning says it was asked for in review.
-- **What was added while it ran**: issues put into the milestone after the
+- **What was added while it ran**: issues put into the iteration after the
   start, marked `added after the start`. An issue without the mark can still
   be an addition in an iteration that ran for an evening: its date is there.
-- **What is still open** in the milestone, under *Still open*. Where it goes is
-  decided in step 4.
+- **What is still open**, under *Still open*. Where it goes is decided in step 4. The
+  retro is listed there too, as what it is: its number is the one for step 5. If there
+  is none, hand over a script with
+  `ensure_iteration "<NNN short goal>" "<goal>" || exit 1`, which creates it, and go
+  on meanwhile.
 - **What the maintainer's steps found out**: the closing comment of each issue labelled
   `maintainer`, such as what its users said. The script does not read it:
   `gh api --paginate "repos/<owner>/<repo>/issues/<n>/comments?per_page=100" --jq '.[].body'`
@@ -79,10 +88,10 @@ candidate for removal, and that is a learning too.
 
 ## 4. Look ahead: does the roadmap still hold?
 
-Read `docs/roadmap.md` and `docs/vision.md`, the open milestones with their goals
+Read `docs/roadmap.md` and `docs/vision.md`, the open iterations with their goals
 and issues, the result and the learnings just written, the issues still open, and
 the ideas that could matter for a coming iteration. Without a roadmap, the open
-milestones are the coming iterations; propose to write one.
+iterations are the coming ones; propose to write one.
 
 For each coming iteration ask:
 
@@ -106,61 +115,82 @@ And once for the whole: does the vision or the tech stack need a change?
 One line each, *keep*, *change*, *drop* or *new*, and the new goal under the table
 where it changes. **"Nothing changes" is a valid result**: say it, with the reason,
 instead of looking for a change. An iteration whose goal stays, but whose
-milestone lists needs that are met by now, is a *keep* with that remark.
+text lists needs that are met by now, is a *keep* with that remark.
 
 When the maintainer has decided:
 
-- **Each open issue gets its place**, by the goal it serves: the milestone of that
-  iteration; no milestone, if the iteration is so far only a section of the
+- **Each open issue gets its place**, by the goal it serves: that iteration, and its
+  place there; none, if the iteration is so far only a section of the
   roadmap, since `plan-iteration` looks there; or closed as not planned. "The
   next one" is not a reason.
-- **An iteration that has a milestone keeps its number**, because links, branches
+- **An iteration that has an issue keeps its number**, because links, branches
   and feature specs carry it. A new one in between takes the number before it with
-  the next free letter, `003a`. Sections without a milestone are renumbered freely.
+  the next free letter, `003a`. Sections without an issue are renumbered freely.
 - **The vision** is changed in the retro's pull request. **A change of technology**
   is an issue for an ADR (`write-adr`).
 
 Planning the next iteration in detail is not part of this: `plan-iteration` does
 it afterwards.
 
-## 5. Close it
+## 5. Hand it over
 
 Write `docs/iterations/NNN-<short-goal>.md` from `TEMPLATE.md` and its row in
-the README's table on a local branch `docs/retro-NNN` in the home repository. Its
-section *Re-planning* says what changed and why, or that nothing did. On the same
-branch, in `docs/roadmap.md`:
+the README's table, in the home repository, on the branch
+`docs/<number of the retro's issue>-retro-NNN`. Its section *Re-planning* says what
+changed and why, or that nothing did. On the same branch, in `docs/roadmap.md`:
 
 - the iteration's section becomes a line under *Done*; without a section, only the
   line is added: `- NNN <short goal> — [retro](iterations/NNN-<short-goal>.md)`
 - the sections and the MVP mark change as decided
 
-The retro's issue does not exist yet, so the handover script, in the project
-folder, does the rest in this order:
+One script, `plan-NNN-close.sh` in the project folder, does the rest, **before the
+merge**: the iteration closes only when nothing in it is open any more.
 
-1. `create_issue "type:chore" "<NNN title>" "docs: retro of <NNN title>"`,
-   then rename the branch to `docs/<number>-retro-NNN` with the number it
-   read
-2. the descriptions that no longer hold in iterations that have a milestone, in
-   every repository that has it: the goal, or a line below it about something built
-   or moved since. GitHub replaces the whole description, so the file holds all of
-   it, and every line that still holds stays, such as an order of the issues:
-   `gh api -X PATCH "repos/<owner>/<repo>/milestones/<number>" -F description=@../milestone-NNN-description.md`,
-   and `-f title="<NNN title>"` if the short goal changed. A milestone for a new
-   iteration is created here only when an open issue moves into it
-   (`ensure_milestone`)
-3. each open issue to its place: `set_milestone <n> "<title>"`,
-   `gh issue edit <n> --remove-milestone`, or
-   `gh issue close <n> --reason "not planned" --comment "<why>"`
-4. close the milestone in every repository, and that of a dropped iteration, whose
-   issues have moved by now:
-   `gh api -X PATCH "repos/<owner>/<repo>/milestones/<number>" -f state=closed`
-5. the `[project]` issues and the other follow-ups, those that change no file with
-   `create_issue "type:chore,maintainer" …`, and the upstream transfers or drafts
-6. push the branch and open the pull request, `Closes #<retro issue>`
-7. `handover_done` with every file it read, which removes them and the script
+```bash
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/<home repository>"
+source scripts/process/gh-issues.sh
+issues_connect
+
+# 1. each open issue to its place
+set_iteration 47 "004 Session journal" || exit 1
+order_issue 47 first || exit 1                         # only where the end is not the place
+set_iteration <owner>/<member>#15 "" || exit 1         # into none: so far a section of the roadmap
+gh issue close 48 --reason "not planned" --comment "The export replaced it."
+
+# 2. a coming iteration whose goal no longer holds as it stands there
+gh issue edit 60 --body-file ../issue-60-body.md
+
+# 3. the follow-ups, and the [project] learnings
+create_issue "type:chore" "004 Session journal" "Name the export's columns in CLAUDE.md" \
+  < ../issue-name-columns-body.md || exit 1
+
+# 4. the retro
+git push -u origin docs/45-retro-003
+gh pr create --base main --head docs/45-retro-003 --title "docs: retro of 003 Export" \
+  --body-file ../pr-45-body.md
+
+handover_done ../issue-60-body.md ../issue-name-columns-body.md ../pr-45-body.md
+```
+
+- **The text of an iteration is replaced as a whole**, so the file holds all of it, and
+  every line that still holds stays. A new short goal is `--title "<NNN short goal>"`.
+- **A new iteration in between** is created here only when an open issue moves into it:
+  `ensure_iteration "003a Totals" "<goal>" || exit 1`.
+- **A dropped iteration**: its open issues move first, then its retro and the iteration
+  itself are closed as not planned.
+- **Follow-ups that change no file** have the labels `type:chore,maintainer`. Upstream
+  learnings are transferred or drafted in the same script (`upstream-learning`).
+- The pull request says `Closes #<retro's issue>`.
+
+Exercise it against the stand-in first (`handover.md`). Captured `process` issues that
+became learnings are closed with a link to the retro, or transferred; none stays open
+unanswered.
 
 `evidence-NNN.md` stays until the retro is reviewed. The block for after the
-merge removes it, and it is named there:
+merge removes it, and it is named there. It also closes the iteration, as
+`/ai-dev-process:clean-up` does:
 
 ```bash
 cd <home>
@@ -168,9 +198,8 @@ bash scripts/process/after-merge.sh docs/<number>-retro-NNN && rm ../evidence-NN
 cd ..
 ```
 
-Exercise it against a stand-in first. Captured `process` issues that became
-learnings are closed with a link to the retro, or transferred; none stays open
-unanswered.
+If it does not say `closed`, it says why: an issue that is still open, or a repository
+that could not be read.
 
 The next step, once the retro is merged, is `/ai-dev-process:plan-iteration`, or
-`/ai-dev-process:start-issue` where the next milestone is planned already.
+`/ai-dev-process:start-issue` where the next iteration is planned already.

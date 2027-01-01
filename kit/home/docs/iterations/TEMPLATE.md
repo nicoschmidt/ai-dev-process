@@ -1,14 +1,14 @@
 # NNN — <short goal>
 
 <!-- The retro of one iteration. Copy to docs/iterations/NNN-<short-goal>.md
-     when its milestone closes. The plan was the milestone: its goal in the
-     description, its scope the issues in it. -->
+     when its goal is reached. The plan was the iteration's issue: its goal, and
+     its sub-issues as the scope. This retro is the last of them. -->
 
-Milestone: <link to the milestone, in every repository that had one>
+Iteration: <link to its issue>
 
 ## Goal
 
-<The milestone's goal, one sentence, as it stood at the end.>
+<The iteration's goal, one sentence, as it stood at the end.>
 
 ## Result
 
@@ -17,7 +17,7 @@ CLAUDE.md. What was added while it ran, and why.>
 
 ## Process learnings
 
-<!-- Inputs: issues labelled `process` since the start, the milestone's issues
+<!-- Inputs: issues labelled `process` since the start, the iteration's issues
      and the review corrections in their merged pull requests, what moved on.
      Every follow-up is an issue, also one that changes no file.
      Mark every learning:
@@ -35,4 +35,4 @@ CLAUDE.md. What was added while it ran, and why.>
 
 ## Moved on
 
-- #<n> — <title>: <to which milestone, to none, or closed, and why>
+- #<n> — <title>: <to which iteration, to none, or closed, and why>

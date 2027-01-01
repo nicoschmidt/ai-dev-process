@@ -69,7 +69,6 @@ print("skills read over REST")
 graphql = re.compile(r"gh (?:issue|pr) (?:list|view)\b")
 allowed = {
     ("adopt-process", "gh pr list"): (1, "in the upgrade script, which the maintainer runs"),
-    ("handover", "gh issue list"): (1, "says what a stand-in answers"),
 }
 found = {}
 for skill in skills:
@@ -94,6 +93,13 @@ print("an iteration is an issue")
 rules = root / "kit/common/.claude/rules/process"
 said = [f"{p.name}:{i}" for p in sorted(rules.glob("*.md")) for i, l in enumerate(p.read_text().splitlines(), 1) if "milestone" in l.lower()]
 check("no rule calls it a milestone", said == [], ", ".join(said))
+
+# adopt-process reads and moves the milestones of a project that has them.
+writes = re.compile(r"(?:ensure|set)_milestone|milestone_check|--milestone|-milestone\b|/milestones")
+found = [f"{p.relative_to(root)}:{i}" for top in ("kit", "plugins", "templates") for p in sorted((root / top).rglob("*"))
+         if p.is_file() and "adopt-process" not in p.parts
+         for i, l in enumerate(p.read_text(errors="ignore").splitlines(), 1) if writes.search(l)]
+check("and nothing but the upgrade writes one", found == [], ", ".join(found))
 
 print("start-issue knows every answer of issue-ready.sh")
 codes = set(re.findall(r"^ *exit ([0-9])$|\|\| exit ([0-9])$", (root / "kit/common/scripts/process/issue-ready.sh").read_text(), re.M))

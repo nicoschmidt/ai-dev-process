@@ -10,6 +10,10 @@ Turns every `idea` issue into ready work, or closes it. For one idea there is
 `.claude/rules/process/workflow.md` (definition of ready) and `handover.md`;
 where this skill and a rule disagree, the rule wins.
 
+**Where the project's rules still call an iteration a milestone**, it runs a release
+before 0.6.0: say so and suggest the upgrade (`adopt-process`). Until then its own rules
+and helpers win over what is written here.
+
 ## 1. Get the inbox
 
 Read it (read-only), for every repository named in `.ai-dev-process.conf` — the
@@ -53,7 +57,7 @@ reading, asking, writing and checking. What differs in a session about several:
 
 - The questions about all of them come together, in as few rounds as possible,
   each naming its idea.
-- The bodies and milestones go into the one script below, not one per idea.
+- The bodies and iterations go into the one script below, not one per idea.
 - An idea that needs more than its share of the session is left in the inbox, for
   `/ai-dev-process:plan-issue <n>` on another day.
 
@@ -85,26 +89,26 @@ gh issue transfer 43 nicoschmidt/ai-dev-process
 # refine
 gh issue edit 44 --title "Export the report as CSV" \
   --body-file "../issue-44-body.md" --remove-label idea --add-label type:feature
-set_milestone 44 "003 Export" || exit 1
+set_iteration 44 "003 Export" || exit 1
+order_issue 44 after 30 || exit 1            # only where the end is not the place
 
 handover_done ../issue-44-body.md
 ```
 
-Before handing it over, run it once against a stand-in: a `gh` shell function
-that records its arguments instead of calling GitHub and answers the
-milestone lookup, and `bash -n` on the file. Show the maintainer the recorded calls. Then hand over, to run in the
-project folder:
+Before handing it over, run it once against the stand-in
+`scripts/process/stand-in-gh.sh` (`handover.md`), and `bash -n` on the file. Show the
+maintainer the recorded calls. Then hand over, to run in the project folder:
 
 ```bash
 bash refine-<YYYY-MM-DD>.sh
 ```
 
-The milestones in that script are the maintainer's decision that those issues
+The iterations in that script are the maintainer's decision that those issues
 are ready; the maintainer reads them before running it. Putting several issues
-into a milestone at once is that decision for each of them, under the
-definition of ready as it reads now: list every one with its milestone, and
-check each before it goes in. An order known from elsewhere becomes `Needs:`
-lines.
+into an iteration at once is that decision for each of them, under the
+definition of ready as it reads now: list every one with its iteration and its
+place, and check each before it goes in. An order known from elsewhere becomes the
+order in the iteration, and `Needs:` only where one cannot be built before the other.
 The last line removes the body files and the script: they were content, and
 the issues now hold it. Name every body file there. If the script stops
 before it, everything is still in place.

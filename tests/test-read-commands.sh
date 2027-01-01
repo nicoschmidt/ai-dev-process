@@ -27,10 +27,11 @@ done
 repo="$(cut -d/ -f2,3 <<<"${path%%\?*}" | tr / _)"
 what="$(cut -d/ -f4 <<<"${path%%\?*}")"
 q="&${path#*\?}&"
-jq -c --arg q "$q" --arg what "$what" 'if $what == "milestones" then .milestones else .issues
+[ "$what" = issues ] || { echo "unexpected path: $path" >&2; exit 2; }
+jq -c --arg q "$q" '.
     | map(select(($q | contains("&state=open&") | not) or .state == "open"))
-    | map(select(($q | contains("&milestone=none&") | not) or .milestone == null))
-    | map(select(($q | contains("&labels=idea&") | not) or any(.labels[]; .name == "idea"))) end
+    | map(select(($q | contains("&labels=idea&") | not) or any(.labels[]; .name == "idea")))
+    | map(select(($q | contains("&labels=iteration&") | not) or any(.labels[]; .name == "iteration")))
   | if length == 0 then [] else range(0; length; 2) as $i | .[$i:$i + 2] end' "$STATE/$repo.json" \
   | { if [ -n "$all" ]; then cat; else head -n 1; fi; } | jq -rc "$filter"
 STANDIN
@@ -49,22 +50,23 @@ check() {              # check <description> <expected> <actual>
 }
 
 # project <owner_repo> <first number>: one of each kind; a pull request has labels
-# and a milestone like an issue
+# like an issue. A planned one names its parent, the others have no such field.
 project() {
   jq -n --argjson n "$2" '
-    def issue($i; $t; $labels; $m): {number: ($n + $i), title: $t, body: "Text of \($t).", state: "open",
-      created_at: "2026-03-01T10:00:00Z", labels: ($labels | map({name: .})), milestone: $m};
-    {milestone: {title: "003 Export"}} as {milestone: $m}
-    | {milestones: [{title: "001 First", state: "closed", open_issues: 0, description: "Done."},
-        {title: "002 Import", state: "closed", open_issues: 0, description: "Done."},
-        {title: "003 Export", state: "open", open_issues: 2, description: "The goal."}],
-      issues: [issue(0; "Dark mode"; ["idea"]; null), issue(1; "Blocks too long"; ["idea", "process"]; null),
+    def issue($i; $t; $labels; $parent): {number: ($n + $i), title: $t, body: "Text of \($t).", state: "open",
+      created_at: "2026-03-01T10:00:00Z", labels: ($labels | map({name: .}))}
+      + (if $parent then {parent_issue_url: "https://api.github.com/repos/o/home/issues/3"} else {} end);
+    def iteration($i; $t; $state; $done): issue($i; $t; ["iteration"]; null)
+      + {state: $state, body: "Goal of \($t).\n\nMore.", sub_issues_summary: {total: 4, completed: $done}};
+    "a parent" as $m
+    | [iteration(20; "001 First"; "closed"; 4), iteration(21; "002 Import"; "closed"; 4), iteration(22; "003 Export"; "open"; 1),
+        issue(0; "Dark mode"; ["idea"]; null), issue(1; "Blocks too long"; ["idea", "process"]; null),
         issue(2; "Sort the list"; ["type:feature"]; null), issue(3; "Planned"; ["type:bug"]; $m),
         (issue(4; "feat: pull request"; []; null) | .pull_request = {}),
         (issue(5; "feat: labelled pull request"; ["idea"]; null) | .pull_request = {}),
-        issue(6; "An idea in the milestone"; ["idea"]; $m), issue(7; "Print"; ["type:feature", "process"]; null),
+        issue(6; "An idea in the iteration"; ["idea"]; $m), issue(7; "Print"; ["type:feature", "process"]; null),
         (issue(8; "Closed idea"; ["idea"]; null) | .state = "closed"),
-        (issue(9; "Closed"; ["type:bug"]; null) | .state = "closed")]}' > "$WORK/$1.json"
+        (issue(9; "Closed"; ["type:bug"]; null) | .state = "closed")]' > "$WORK/$1.json"
 }
 project o_home 10
 project o_app 40
@@ -76,13 +78,15 @@ block() {
        on { block = block $0 "\n" }' "$SRC/plugins/ai-dev-process/skills/$1/SKILL.md"
 }
 
-echo "plan-iteration: the refined issues without a milestone"
-block plan-iteration | sed 's|<owner>/<repo>|o/home|g' > "$WORK/plan.sh"
+echo "plan-iteration: the refined issues without an iteration"
+block plan-iteration | sed 's|<owner>/<repo>|o/home|g; s|<home_repo>|o/home|g' > "$WORK/plan.sh"
 out="$(bash "$WORK/plan.sh" 2>&1)"; code=$?
 check "runs with gh api alone" "0" "$code"
-check "names them all, without ideas, pull requests and planned ones" \
+check "names them all, without ideas, pull requests, iterations and planned ones" \
   "#12  Sort the list  [type:feature] #17  Print  [type:feature, process]" "$(grep '^#' <<<"$out" | tr '\n' ' ' | sed 's/ $//')"
-check "and every milestone, on the second page too" "3" "$(grep -cE '^00[123] ' <<<"$out")"
+check "and every iteration with its goal, on the second page too" \
+  "001 First  [closed, 0 open]  Goal of 001 First./002 Import  [closed, 0 open]  Goal of 002 Import./003 Export  [open, 3 open]  Goal of 003 Export./" \
+  "$(grep -E '^00[123] ' <<<"$out" | tr '\n' '/')"
 
 echo "refine-backlog: the ideas of every repository"
 block refine-backlog | sed 's|<home_repo> <member_repos>|o/home o/app|' > "$WORK/refine.sh"

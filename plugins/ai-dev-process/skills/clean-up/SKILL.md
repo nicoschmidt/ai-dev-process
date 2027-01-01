@@ -1,6 +1,6 @@
 ---
 name: clean-up
-description: Clean up a project after merges with one command - delete the merged branches in every repository, bring main up to date, and remove the handed-over files that are left in the project folder. Runs only when the maintainer asks for it with /ai-dev-process:clean-up.
+description: Clean up a project after merges with one command - delete the merged branches in every repository, bring main up to date, close an iteration whose last issue is done, and remove the handed-over files that are left in the project folder. Runs only when the maintainer asks for it with /ai-dev-process:clean-up.
 disable-model-invocation: true
 ---
 
@@ -38,9 +38,14 @@ hands over the one command of step 1 instead, to run in the project folder.
    That removes every file on the list. When some are to stay, remove the
    others by name with `rm` instead.
 
-4. **If it says that a milestone is finished**, the iteration has no open
-   issue left: suggest `/ai-dev-process:close-iteration` as the next step. Do
-   not close the milestone by itself; the retro comes first.
+4. **What it says about an iteration**:
+   - *closed*: all its issues are, the retro among them. Suggest
+     `/ai-dev-process:plan-iteration`, or `/ai-dev-process:start-issue` where the
+     next one is planned already.
+   - *only its retro left*, or *no retro*: suggest `/ai-dev-process:close-iteration`.
+     Do not close the iteration by hand; the retro comes first.
+   - *unknown*: say which repository or call it names. The iteration stays open, and
+     the next cleanup looks again.
 
 If a step fails, the script names it. Show the message, and run it again once
 the cause is gone; it is safe to run twice.
