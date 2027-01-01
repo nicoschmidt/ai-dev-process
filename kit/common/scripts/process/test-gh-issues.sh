@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Managed by ai-dev-process.
 #
-# Exercise gh-issues.sh against a stand-in for gh. Needs no credentials and
-# writes nothing to GitHub: every gh call is answered from files below, and
-# the write calls are recorded instead of sent.
+# Exercise gh-issues.sh against a stand-in for gh (stand-in-gh.sh), which keeps
+# the issues and their order in a file. Needs no credentials and writes nothing to
+# GitHub.
 #
 #   bash scripts/process/test-gh-issues.sh
 #
@@ -13,63 +13,19 @@
 set -uo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 WORK="$(mktemp -d)"
-ISSUES="$WORK/issues"          # number|title|milestone, one per line
-MILESTONES_DB="$WORK/ms"       # repo|title|state, one per line
-CALLS="$WORK/calls"            # key|arguments, one per gh call
-EDITS="$WORK/edits"            # number|milestone, one per gh issue edit
-BODIES="$WORK/bodies"          # the body of o/code#7 in the file o_code_7
+export GH_STATE="$WORK/github"
+CALLS="$GH_STATE/calls"        # key|repository|arguments, one per gh call
 FAILURES=0
+mkdir -p "$WORK/bin"
+cp "$HERE/stand-in-gh.sh" "$WORK/bin/gh"; chmod +x "$WORK/bin/gh"
+export PATH="$WORK/bin:$PATH"
 
-reset() { : > "$ISSUES"; : > "$MILESTONES_DB"; : > "$CALLS"; : > "$EDITS"; rm -rf "$BODIES"; mkdir "$BODIES"; }
-
-argval() {             # argval <flag> <args…>: the value after the flag
-  local flag="$1"; shift
-  while [ "$#" -gt 0 ]; do
-    if [ "$1" = "$flag" ]; then echo "$2"; return 0; fi
-    shift
-  done
+reset() {              # no issues, no calls, and nothing remembered by the helpers
+  rm -rf "$GH_STATE"; mkdir -p "$GH_STATE"; : > "$CALLS"
+  FOUND="" FOUND_TITLE="" FOUND_STATE=""
 }
-
-gh() {
-  local key repo title ms n a
-  if [ "$1" = "api" ]; then
-    if [[ "$*" == *"-X PATCH repos/"*/issues/* ]]; then key="api edit issue"
-    elif [[ "$2" == repos/*/issues/* ]]; then key="api issue"
-    elif [[ " $* " == *" -f "* ]]; then key="api create milestone"; else key="api milestones"; fi
-  else
-    key="$1 $2"
-  fi
-  echo "$key|$*" >> "$CALLS"
-  if [ -n "${GH_FAIL:-}" ] && [ "$key" = "$GH_FAIL" ] && [[ "$*" == *"${GH_FAIL_ON:-}"* ]]; then
-    echo "stand-in refused: $*" >&2
-    return 1
-  fi
-  case "$key" in
-    "issue list")
-      jq -R -s --arg r "$GH_REPO" 'split("\n") | map(select(length > 0) | split("|")
-        | {number: (.[0] | tonumber), title: .[1], url: "https://github.com/\($r)/issues/\(.[0])"})' "$ISSUES" ;;
-    "issue create")
-      if [ -n "${FIXTURE_ISSUE_URL+set}" ]; then echo "$FIXTURE_ISSUE_URL"; return 0; fi
-      title="$(argval --title "$@")"; ms="$(argval --milestone "$@")"
-      n=$(( 17 + $(wc -l < "$ISSUES") ))
-      echo "$n|$title|$ms" >> "$ISSUES"
-      echo "https://github.com/$GH_REPO/issues/$n" ;;
-    "issue edit")
-      echo "$3|$(argval --milestone "$@")" >> "$EDITS" ;;
-    "api milestones")
-      repo="${2#repos/}"; repo="${repo%%/milestones*}"
-      { grep -F -- "$repo|" "$MILESTONES_DB" || true; } | jq -R -s 'split("\n") | map(select(length > 0)
-        | split("|") | {title: .[1], state: .[2]})' ;;
-    "api create milestone")
-      repo="${2#repos/}"; repo="${repo%%/milestones*}"
-      for a in "$@"; do case "$a" in title=*) title="${a#title=}" ;; esac; done
-      echo "$repo|$title|open" >> "$MILESTONES_DB"
-      echo '{"number": 1}' ;;
-    "api issue") jq -Rs '{body: (if . == "" then null else . end)}' "$BODIES/$(body_file "$2")" ;;
-    "api edit issue") jq -j .body > "$BODIES/$(body_file "$4")"; echo '{}' ;;
-    *) echo "unexpected gh call: $*" >&2; return 2 ;;
-  esac
-}
+have() { gh stand-in add "$@"; }       # <owner/repo> <number> <title> <labels> <state> <parent>
+show() { gh stand-in show; }
 
 check() {              # check <description> <expected> <actual>
   if [ "$2" = "$3" ]; then
@@ -82,8 +38,11 @@ check() {              # check <description> <expected> <actual>
   fi
 }
 calls() { grep -c "^$1|" "$CALLS"; }
-body_file() { sed 's|^repos/||; s|/issues/|/|; s|/|_|g' <<<"$1"; }
-body() { cat "$BODIES/$1"; echo .; }          # the dot keeps trailing newlines
+writes() { grep -cE '^(issue (create|edit|close)|api (order|add sub-issue|remove sub-issue|edit issue))[|]' "$CALLS"; }
+put() { jq --arg i "$1" --rawfile b /dev/stdin 'map(if "\(.repo)#\(.number)" == $i then .body = $b else . end)' \
+  "$GH_STATE/issues.json" > "$WORK/db" && mv "$WORK/db" "$GH_STATE/issues.json"; }
+raw() { jq -j --arg i "$1" '.[] | select("\(.repo)#\(.number)" == $i) | .body' "$GH_STATE/issues.json"; }
+body() { raw "$1"; echo .; }           # the dot keeps trailing newlines
 
 export GH_REPO="example-owner/example-repo"
 # shellcheck source=gh-issues.sh
@@ -110,66 +69,97 @@ printf 'home_repo=<owner>/<repository>\nmember_repos=\n' > "$tmp/.ai-dev-process
 check "a placeholder counts as unset" "example-owner/example-repo" "$(cd "$tmp" && project_repos)"
 rm -rf "$tmp"
 
-echo "a new issue into a milestone"
-reset
-echo "example-owner/example-repo|003 Export|open" >> "$MILESTONES_DB"
+I=example-owner/example-repo            # the only repository, so also the home
+start() {              # an iteration with two issues and its retro, and one issue outside
+  reset
+  if [ ! -f "$WORK/start" ]; then
+    have $I 12 "003 Export" iteration
+    have $I 41 "Totals" type:feature open $I#12
+    have $I 42 "Print" type:feature open $I#12
+    have $I 43 "003 Export: retro" type:chore,retro open $I#12
+    have $I 44 "Export as PDF" type:feature
+    cp "$GH_STATE/issues.json" "$WORK/start"
+  fi
+  cp "$WORK/start" "$GH_STATE/issues.json"
+}
+order() {              # order [<iteration>]: the numbers of its issues, in their order
+  jq -r --argjson n "${1:-12}" '. as $all | .[] | select(.number == $n and (.labels | index("iteration"))) | .children
+    | map(. as $c | $all[] | select(.id == $c) | .number) | join(" ")' "$GH_STATE/issues.json"
+}
+stops() {              # stops <helper…>: as a handover calls it; sets out and code
+  out="$({ "$@" <<< "A body" || exit 1; echo "CARRIED ON"; } 2>&1)"; code=$?
+  check "the caller exits non-zero, and does not carry on" "1 0" "$code $(grep -c 'CARRIED ON' <<<"$out")"
+}
+
+echo "the stand-in"
+start
+check "applies --jq to every answer" "41 42 43/open/12" \
+  "$(gh api "repos/$I/issues/12/sub_issues" --jq '[.[].number | tostring] | join(" ")')/$(gh api "repos/$I/issues/41" --jq .state)/$(gh api --paginate "repos/$I/issues?labels=iteration" --jq '.[].number')"
+gh api "repos/$I/issues/99" --jq .state > /dev/null 2>&1; check "fails where GitHub does" "1" "$?"
+gh api "repos/$I/labels" > /dev/null 2>&1; check "refuses what it does not know" "2" "$?"
+
+echo "a new issue into an iteration"
+start
 out="$(create_issue "type:feature" "003 Export" "Export as CSV" <<< "A body"; echo "number=$LAST_ISSUE_NUMBER")"; code=$?
 check "succeeds" "0" "$code"
-check "reports it" "1" "$(grep -c '^created  https://github.com/example-owner/example-repo/issues/17' <<<"$out")"
-check "sets the number" "number=17" "$(grep '^number=' <<<"$out")"
-check "creates it in the milestone" "17|Export as CSV|003 Export" "$(cat "$ISSUES")"
+check "reports it" "1" "$(grep -c "^created  https://github.com/$I/issues/45" <<<"$out")"
+check "sets the number" "number=45" "$(grep '^number=' <<<"$out")"
+check "says which iteration" "1" "$(grep -cx "         $I#45 iteration = 003 Export" <<<"$out")"
+check "creates it with its label" "1" "$(show | grep -cxF "  $I#45 Export as CSV [type:feature]")"
+check "at the end, before the retro" "41 42 45 43" "$(order)"
 
 echo "a new issue with two labels"
-reset
-echo "example-owner/example-repo|003 Export|open" >> "$MILESTONES_DB"
+start
 out="$(create_issue "type:chore,maintainer" "003 Export" "Try it with users" <<< "A body")"; code=$?
 check "both reach gh, separated by a comma as gh expects" "0 1" "$code $(grep -c -- '--label type:chore,maintainer --title' "$CALLS")"
 
-echo "a new issue without a milestone"
+echo "a new issue without an iteration"
 reset
 out="$(create_issue "idea" "" "Just an idea" <<< "A body")"; code=$?
 check "succeeds" "0" "$code"
-check "passes no --milestone" "0" "$(grep '^issue create|' "$CALLS" | grep -c -- '--milestone')"
-check "looks up no milestone" "0" "$(calls 'api milestones')"
+check "asks for no iteration and writes only the issue" "0 1" "$(calls 'api iterations') $(writes)"
 
-echo "a milestone the repository does not have"
-reset
-printf 'example-owner/example-repo|002 Scene|open\nexample-owner/example-repo|001 First|closed\n' >> "$MILESTONES_DB"
-out="$(create_issue "type:feature" "003 Typo" "Export as CSV" <<< "A body")"; code=$?
-check "fails" "1" "$code"
-check "creates nothing" "0" "$(calls 'issue create')"
-check "lists the open milestones" "002 Scene" "$(grep -E '^    ' <<<"$out" | sed 's/^ *//')"
+echo "an iteration that does not exist"
+start
+have $I 11 "002 Scene" iteration closed
+stops create_issue "type:feature" "003 Typo" "Export as CSV"
+check "creates nothing" "0" "$(writes)"
+check "lists the open iterations" "003 Export" "$(grep -E '^    ' <<<"$out" | sed 's/^ *//')"
+check "an issue that only has the title is none" "1" "$(have $I 50 "004 Print" idea; iteration_check "004 Print" > /dev/null; echo $?)"
 
-echo "a closed milestone"
-reset
-echo "example-owner/example-repo|001 First|closed" >> "$MILESTONES_DB"
-out="$(create_issue "type:feature" "001 First" "Export as CSV" <<< "A body")"; code=$?
-check "fails" "1" "$code"
-check "says it is closed" "1" "$(grep -c "is closed" <<<"$out")"
-check "creates nothing" "0" "$(calls 'issue create')"
+echo "a closed iteration"
+start
+have $I 11 "002 Scene" iteration closed
+for helper in "create_issue type:feature" "set_iteration"; do
+  : > "$CALLS"
+  # shellcheck disable=SC2086
+  if [ "$helper" = set_iteration ]; then stops set_iteration 44 "002 Scene"; else stops $helper "002 Scene" "Export as CSV"; fi
+  check "$helper: says it is closed" "1" "$(grep -c "is closed" <<<"$out")"
+  check "$helper: writes nothing" "0" "$(writes)"
+done
 
 echo "an issue with the same title exists"
-reset
-echo "example-owner/example-repo|003 Export|open" >> "$MILESTONES_DB"
-printf '5|Another title|\n9|Export as CSV|\n12|Export as CSV, longer|\n' > "$ISSUES"
-out="$(create_issue "type:feature" "003 Export" "Export as CSV" <<< "A body"; echo "number=$LAST_ISSUE_NUMBER")"; code=$?
+start
+out="$(create_issue "type:feature" "003 Export" "Export as PDF" <<< "A body"; echo "number=$LAST_ISSUE_NUMBER")"; code=$?
 check "succeeds" "0" "$code"
-check "reuses its number" "number=9" "$(grep '^number=' <<<"$out")"
-check "says so" "1" "$(grep -c '^exists .*/issues/9 .*reused' <<<"$out")"
+check "reuses its number" "number=44" "$(grep '^number=' <<<"$out")"
+check "says so" "1" "$(grep -c '^exists .*/issues/44 .*reused' <<<"$out")"
 check "creates nothing" "0" "$(calls 'issue create')"
-check "puts it into the milestone" "9|003 Export" "$(cat "$EDITS")"
+check "puts it into the iteration" "41 42 44 43" "$(order)"
 
 echo "the same title twice, as a handover script run twice"
-reset
+start
 for run in 1 2; do
-  out="$(create_issue "type:bug" "" "Run me twice" <<< "A body" || exit 1)"; code=$?
+  out="$(create_issue "type:bug" "003 Export" "Run me twice" <<< "A body" || exit 1)"; code=$?
   check "run $run succeeds" "0" "$code"
+  [ "$run" = 1 ] && : > "$CALLS"
 done
-check "one issue exists" "1" "$(wc -l < "$ISSUES" | tr -d ' ')"
+check "the second writes nothing" "0" "$(writes)"
+check "one issue exists, in its place" "41 42 45 43" "$(order)"
 
 echo "several issues with that title"
 reset
-printf '30|Twin|\n21|Twin|\n' > "$ISSUES"
+have $I 30 Twin type:bug; have $I 21 Twin type:bug
 out="$(create_issue "type:bug" "" "Twin" <<< "A body"; echo "number=$LAST_ISSUE_NUMBER")"
 check "reuses the oldest" "number=21" "$(grep '^number=' <<<"$out")"
 
@@ -178,112 +168,227 @@ check "reuses the oldest" "number=21" "$(grep '^number=' <<<"$out")"
 # the helper itself. Each case runs the documented form and asserts that the
 # caller stops, and that the message names the step that failed.
 echo "gh failing, called as a handover calls the helpers"
-for step in "api milestones" "issue list" "issue create"; do
-  reset
-  echo "example-owner/example-repo|003 Export|open" >> "$MILESTONES_DB"
-  out="$(GH_FAIL="$step"
-         { create_issue "type:bug" "003 Export" "A title" <<< "A body" || exit 1
-           echo "CARRIED ON"; } 2>&1)"; code=$?
-  check "$step fails: the caller exits non-zero" "1" "$code"
-  check "$step fails: the caller does not carry on" "0" "$(grep -c 'CARRIED ON' <<<"$out")"
-  check "$step fails: the message names it" "1" "$(grep -c "^gh $step failed" <<<"$out")"
+for step in "api iterations" "issue list" "issue create" "api issue" "api sub_issues" "api add sub-issue" "api order"; do
+  start
+  echo "$step fails:"
+  GH_FAIL="$step" stops create_issue "type:bug" "003 Export" "A title"
+  check "the message names it" "1" "$(grep -c "^gh $step failed" <<<"$out")"
+  out="$(create_issue "type:bug" "003 Export" "A title" <<< "A body")"
+  check "run again, it exists once and in its place" "41 42 45 43" "$(order)"
 done
-reset
-echo "example-owner/example-repo|003 Export|open" >> "$MILESTONES_DB"
-echo "9|A title|" > "$ISSUES"
-out="$(GH_FAIL="issue edit"
-       { create_issue "type:bug" "003 Export" "A title" <<< "A body" || exit 1
-         echo "CARRIED ON"; } 2>&1)"; code=$?
-check "issue edit fails: the caller exits non-zero" "1" "$code"
-check "issue edit fails: the caller does not carry on" "0" "$(grep -c 'CARRIED ON' <<<"$out")"
-check "issue edit fails: the message names it" "1" "$(grep -c '^gh issue edit failed' <<<"$out")"
+echo "an answer that is no list:"
+start
+out="$(gh() { echo '{"message": "odd"}'; }; iteration_check "003 Export" 2>&1)"; code=$?
+check "fails, and says so" "1 1" "$code $(grep -c 'not a list' <<<"$out")"
 
 echo "gh answers issue create without an issue url"
 reset
-out="$(FIXTURE_ISSUE_URL=""
-       { create_issue "type:bug" "" "A title" <<< "A body" || exit 1
-         echo "CARRIED ON"; } 2>&1)"; code=$?
-check "the caller exits non-zero" "1" "$code"
-check "the caller does not carry on" "0" "$(grep -c 'CARRIED ON' <<<"$out")"
+FIXTURE_ISSUE_URL="" stops create_issue "type:bug" "" "A title"
 check "nothing is reported as created" "0" "$(grep -c '^created' <<<"$out")"
 
-echo "set_milestone"
-reset
-echo "example-owner/example-repo|003 Export|open" >> "$MILESTONES_DB"
-out="$(set_milestone 44 "003 Export")"; code=$?
+echo "set_iteration"
+start
+out="$(set_iteration 44 "003 Export")"; code=$?
 check "succeeds" "0" "$code"
-check "edits the issue" "44|003 Export" "$(cat "$EDITS")"
-reset
-out="$({ set_milestone "" "003 Export" || exit 1; echo "CARRIED ON"; } 2>&1)"; code=$?
-check "without an issue number: the caller exits non-zero" "1" "$code"
-check "without an issue number: edits nothing" "" "$(cat "$EDITS")"
+check "at the end, before the retro" "41 42 44 43" "$(order)"
+: > "$CALLS"
+out="$(set_iteration 44 "003 Export")"; code=$?
+check "again: succeeds, and writes nothing" "0 0" "$code $(writes)"
+have $I 13 "004 Print" iteration
+have $I 46 "Margins" type:feature open $I#13
+out="$(set_iteration 42 "004 Print")"; code=$?
+check "out of another one: succeeds" "0" "$code"
+check "out of another one: it is in one only, and at the end without a retro" "41 44 43, 46 42" "$(order), $(order 13)"
+check "out of another one: says from where" "1" "$(grep -c "moved from $I#12" <<<"$out")"
+: > "$CALLS"
+out="$(set_iteration 42 "")"; code=$?
+check "into none: succeeds" "0 46" "$code $(order 13)"
+: > "$CALLS"
+out="$(set_iteration 42 "")"; code=$?
+check "into none again: writes nothing" "0 0" "$code $(writes)"
+have $I 47 "another retro" type:chore,retro
+for args in "44" " " "x 003" "app#4 003"; do
+  : > "$CALLS"
+  echo "set_iteration $args:"
+  # shellcheck disable=SC2086
+  stops set_iteration $args
+  check "calls nothing" "" "$(cat "$CALLS")"
+done
+echo "a second retro:"
+stops set_iteration 47 "003 Export"
+check "is not put there" "41 44 43 0" "$(order) $(writes)"
+echo "an iteration into an iteration:"
+stops set_iteration 13 "003 Export"
+check "is not put there" "41 44 43 0" "$(order) $(writes)"
+echo "taking one out fails:"
+GH_FAIL="api remove sub-issue" stops set_iteration 41 ""
+check "the message names it" "1" "$(grep -c '^gh api remove sub-issue failed' <<<"$out")"
 
-echo "ensure_milestone in every repository of the project"
+echo "a project of two repositories, started in the member"
 tmp="$(mktemp -d)"
 git -C "$tmp" init -q
 printf 'home_repo=o/home\nmember_repos=o/code\n' > "$tmp/.ai-dev-process.conf"
+cd "$tmp" || exit 1
 reset
-out="$(cd "$tmp" && ensure_milestone "003 Export" "Users can take the report into a spreadsheet.")"; code=$?
+have o/code 12 "003 Export" type:feature             # the same number and title, and no iteration
+out="$(GH_REPO=o/code ensure_iteration "003 Export" "Users can take the report into a spreadsheet.")"; code=$?
 check "succeeds" "0" "$code"
-check "creates it in both" "o/home|003 Export|open o/code|003 Export|open" "$(tr '\n' ' ' < "$MILESTONES_DB" | sed 's/ $//')"
-check "passes the description" "2" "$(grep '^api create milestone|' "$CALLS" | grep -c 'description=Users can take the report into a spreadsheet.')"
-: > "$CALLS"
-out="$(cd "$tmp" && ensure_milestone "003 Export" "Users can take the report into a spreadsheet.")"; code=$?
-check "run again: succeeds" "0" "$code"
-check "run again: creates nothing" "0" "$(calls 'api create milestone')"
-check "run again: says both exist" "2" "$(grep -c '^exists   milestone' <<<"$out")"
-reset
-echo "o/code|003 Export|closed" >> "$MILESTONES_DB"
-out="$(cd "$tmp" && { ensure_milestone "003 Export" "D" || exit 1; echo "CARRIED ON"; } 2>&1)"; code=$?
-check "a closed one: the caller exits non-zero" "1" "$code"
-check "a closed one: says so" "1" "$(grep -c 'is closed' <<<"$out")"
-reset
-out="$(cd "$tmp" && GH_FAIL="api create milestone" && { ensure_milestone "003 Export" "D" || exit 1; echo "CARRIED ON"; } 2>&1)"; code=$?
-check "create fails: the caller exits non-zero" "1" "$code"
-check "create fails: the message names it" "1" "$(grep -c '^gh api create milestone failed' <<<"$out")"
-check "create fails: stops at the first repository" "1" "$(calls 'api create milestone')"
-reset
-out="$(cd "$tmp" && ensure_milestone "003 Export" "D" o/code)"; code=$?
-check "named repositories only" "o/code|003 Export|open" "$(cat "$MILESTONES_DB")"
+check "the iteration and its retro are in the home repository" \
+  "o/home#17 003 Export [iteration]/  o/home#18 003 Export: retro [type:chore, retro]" \
+  "$(show | grep home | tr '\n' '/' | sed 's/.$//')"
+check "its text is the goal" "Users can take the report into a spreadsheet.." "$(body 'o/home#17')"
+GH_REPO=o/code create_issue "type:feature" "003 Export" "Totals in the data" <<< "A body" > /dev/null
+GH_REPO=o/home create_issue "type:feature" "003 Export" "Export as CSV" <<< "A body" > /dev/null
+check "issues of both repositories, before the retro" "o/code#13 o/home#19 o/home#18" \
+  "$(show | sed -n 's/^  \([^ ]*\) .*/\1/p' | tr '\n' ' ' | sed 's/ $//')"
+have o/code 20 "Later" type:feature
+GH_REPO=o/home set_iteration o/code#20 "003 Export" > /dev/null
+GH_REPO=o/home order_issue 19 before o/code#13 > /dev/null
+GH_REPO=o/code order_issue 20 after o/home#19 > /dev/null
+check "named with their repository, and put in order from either" "o/home#19 o/code#20 o/code#13 o/home#18" \
+  "$(show | sed -n 's/^  \([^ ]*\) .*/\1/p' | tr '\n' ' ' | sed 's/ $//')"
+cd "$HERE" || exit 1
 rm -rf "$tmp"
+
+echo "ensure_iteration"
+reset
+LAST_ISSUE_NUMBER=7
+ensure_iteration "003 Export" "The goal." > "$WORK/out"; code=$?
+check "succeeds" "0" "$code"
+check "leaves the number of the caller's last issue" "7" "$LAST_ISSUE_NUMBER"
+: > "$CALLS"
+create_issue "type:feature" "003 Export" "Export as CSV" <<< "A body" > /dev/null
+check "one just created is not looked up in a list that can lag behind" "0 19 18" "$(calls 'api iterations') $(order 17)"
+raw "$I#18" > "$WORK/retro"
+check "the retro says what it needs and changes, and has criteria" "1 1 3" \
+  "$(grep -c '^Needs: none' "$WORK/retro") $(grep -c '^Docs: .' "$WORK/retro") $(grep -c '^- ' "$WORK/retro")"
+FOUND="" FOUND_TITLE=""
+: > "$CALLS"
+out="$(ensure_iteration "003 Export" "Another goal.")"; code=$?
+check "again: succeeds, and writes nothing" "0 0" "$code $(writes)"
+check "again: says both exist" "2" "$(grep -c '^exists' <<<"$out")"
+reset
+have $I 12 "003 Export" iteration,idea
+have $I 41 "Totals" type:feature open $I#12
+out="$(ensure_iteration "003 Export" "The goal.")"; code=$?
+check "one that is still an idea: is planned now" "0 1" "$code $(show | grep -cxF "$I#12 003 Export [iteration]")"
+check "one without a retro: gets it, at the end" "41 42" "$(order)"
+reset
+have $I 12 "003 Export" iteration closed
+stops ensure_iteration "003 Export" "D"
+check "a closed one: says so, and writes nothing" "1 0" "$(grep -c 'is closed' <<<"$out") $(writes)"
+stops ensure_iteration "003 Export"
+check "without a goal: writes nothing" "0" "$(writes)"
+for step in "issue create" "issue edit" "api sub_issues" "api add sub-issue"; do
+  reset
+  [ "$step" != "issue edit" ] || have $I 17 "003 Export" iteration,idea
+  echo "$step fails:"
+  GH_FAIL="$step" stops ensure_iteration "003 Export" "D"
+  check "the message names it" "1" "$(grep -c "^gh $step failed" <<<"$out")"
+  ensure_iteration "003 Export" "D" > /dev/null
+  check "run again, both are there once" "$I#17 003 Export [iteration]/  $I#18 003 Export: retro [type:chore, retro]/" "$(show | tr '\n' '/')"
+done
+
+echo "order_issue"
+# moves <order afterwards> <calls that write> <arguments…>, from 41 42 44 45 and the retro 43
+moves() {
+  local want="$1" n="$2"; shift 2
+  start; set_iteration 44 "003 Export" > /dev/null; have $I 45 "Margins" type:feature; set_iteration 45 "003 Export" > /dev/null
+  : > "$CALLS"
+  out="$(order_issue "$@")"; code=$?
+  check "$*" "0 $want ($n)" "$code $(order) ($(writes))"
+  order_issue "$@" > /dev/null; code=$?
+  check "$* again: writes nothing" "0 $want ($n)" "$code $(order) ($(writes))"
+}
+moves "41 44 42 45 43" 1 44 before 42
+moves "41 44 45 42 43" 1 42 after 45
+moves "42 41 44 45 43" 1 41 after 42
+moves "42 44 41 45 43" 1 41 before 45
+moves "45 41 42 44 43" 1 45 first
+moves "42 44 45 41 43" 1 41 last
+moves "41 42 44 45 43" 0 41 first
+moves "41 42 44 45 43" 0 45 last
+moves "41 42 44 45 43" 0 44 before 45
+moves "41 42 44 45 43" 0 45 before 43
+moves "41 42 44 45 43" 0 43 last
+moves "41 44 42 45 43" 1 "#44" before "$I#42"
+start
+gh api -X PATCH "repos/$I/issues/12/sub_issues/priority" -F sub_issue_id=700004 -F before_id=700002 > /dev/null
+check "a retro that was moved by hand" "43 41 42" "$(order)"
+order_issue 43 last > /dev/null
+check "is put back" "41 42 43" "$(order)"
+start
+gh api -X DELETE "repos/$I/issues/12/sub_issue" -F sub_issue_id=700004 > /dev/null
+order_issue 41 last > /dev/null
+check "last, without a retro" "42 41" "$(order)"
+start
+have $I 13 "004 Print" iteration; have $I 46 "Margins" type:feature open $I#13
+have $I 11 "002 Scene" iteration closed; have $I 47 "Old" type:feature open $I#11
+have $I 48 "An epic" type:feature; have $I 49 "Its part" type:feature open $I#48
+refused() {            # refused <what the message says> <arguments…>
+  local say="$1"; shift
+  : > "$CALLS"
+  echo "order_issue $*:"
+  stops order_issue "$@"
+  check "says why, and writes nothing" "1 0" "$(grep -c -- "$say" <<<"$out") $(writes)"
+}
+refused "nothing comes after the retro" 41 after 43
+refused "the retro is the last one" 43 first
+refused "the retro is the last one" 43 before 41
+refused "not in the same iteration" 41 before 46
+refused "not in the same iteration" 41 after 44
+refused "before or after itself" 41 before 41
+refused "in no iteration" 44 first
+refused "which is closed" 47 first
+refused "which is no iteration" 49 first
+refused "needs an issue and its place" 41 before
+refused "needs an issue and its place" 41 up
+refused "needs an issue and its place" 41 first 42
+refused "is no issue" 41 before code#3
+refused "gh api issue failed" 41 before 99
+for step in "api issue" "api sub_issues" "api order"; do
+  echo "$step fails:"
+  GH_FAIL="$step" stops order_issue 42 first
+  check "the message names it, and the order is as it was" "1 41 42 43" "$(grep -c "^gh $step failed" <<<"$out") $(order)"
+done
 
 echo "link_issues"
 MARK='<!-- linked issues -->'
 three() {              # three issues in three repositories
   reset
-  printf 'Own text.\n\n- a list' > "$BODIES/o_home_4"
-  printf '' > "$BODIES/o_code_7"
-  printf '### Goal\r\n\r\nSaid "so" & \\n $HOME `x`' > "$BODIES/o_data.set_12"
+  have o/home 4 One; have o/code 7 Two; have o/data.set 12 Three
+  printf 'Own text.\n\n- a list' | put 'o/home#4'
+  printf '### Goal\r\n\r\nSaid "so" & \\n $HOME `x`' | put 'o/data.set#12'
 }
 link3() { link_issues o/home#4 o/code#7 o/data.set#12; }
 three
 out="$(link3)"; code=$?
 check "succeeds" "0" "$code"
 check "the first names the two others, below its own text" \
-  "$(printf 'Own text.\n\n- a list\n\n%s\n## In the other repositories\n\n- o/code#7\n- o/data.set#12.' "$MARK")" "$(body o_home_4)"
+  "$(printf 'Own text.\n\n- a list\n\n%s\n## In the other repositories\n\n- o/code#7\n- o/data.set#12.' "$MARK")" "$(body 'o/home#4')"
 check "an empty body gets the section alone" \
-  "$(printf '%s\n## In the other repositories\n\n- o/home#4\n- o/data.set#12.' "$MARK")" "$(body o_code_7)"
+  "$(printf '%s\n## In the other repositories\n\n- o/home#4\n- o/data.set#12.' "$MARK")" "$(body 'o/code#7')"
 check "other text is kept word for word" \
-  "$(printf '### Goal\r\n\r\nSaid "so" & \\n $HOME `x`\n\n%s\n## In the other repositories\n\n- o/home#4\n- o/code#7.' "$MARK")" "$(body o_data.set_12)"
-cp -R "$BODIES" "$WORK/before"
+  "$(printf '### Goal\r\n\r\nSaid "so" & \\n $HOME `x`\n\n%s\n## In the other repositories\n\n- o/home#4\n- o/code#7.' "$MARK")" "$(body 'o/data.set#12')"
+cp "$GH_STATE/issues.json" "$WORK/before"
 : > "$CALLS"
 out="$(link3)"; code=$?
 check "run again: succeeds" "0" "$code"
 check "run again: writes nothing" "0" "$(calls 'api edit issue')"
-check "run again: the bodies are unchanged" "" "$(diff -r "$WORK/before" "$BODIES")"
-printf '\n\n- o/later#9 matters too\n' >> "$BODIES/o_home_4"
+check "run again: the bodies are unchanged" "" "$(diff "$WORK/before" "$GH_STATE/issues.json")"
+{ raw 'o/home#4'; printf '\n\n- o/later#9 matters too\n'; } > "$WORK/longer"; put 'o/home#4' < "$WORK/longer"
 out="$(link_issues o/home#4 o/new#5 2>/dev/null)"
 check "an issue that cannot be read: nothing is written" "0" "$(calls 'api edit issue')"
-printf 'New.\n' > "$BODIES/o_new_5"
+have o/new 5 New; printf 'New.\n' | put 'o/new#5'
 out="$(link_issues o/home#4 o/new#5)"; code=$?
 check "a changed set: succeeds" "0" "$code"
 check "a changed set: replaces the section, and keeps what stands below it" \
-  "$(printf 'Own text.\n\n- a list\n\n%s\n## In the other repositories\n\n- o/new#5\n\n- o/later#9 matters too\n.' "$MARK")" "$(body o_home_4)"
+  "$(printf 'Own text.\n\n- a list\n\n%s\n## In the other repositories\n\n- o/new#5\n\n- o/later#9 matters too\n.' "$MARK")" "$(body 'o/home#4')"
 three
-sed 's/$/\r/' > "$BODIES/o_home_4" <<<"$(printf 'Edited in the browser.\n\n%s\n## In the other repositories\n\n- o/old#1\n- o/old#2' "$MARK")"
+printf 'Edited in the browser.\r\n\r\n%s\r\n## In the other repositories\r\n\r\n- o/old#1\r\n- o/old#2\r\n' "$MARK" | put 'o/home#4'
 out="$(link3)"
-check "a section with CRLF line ends is replaced too" "1" "$(grep -c 'linked issues' "$BODIES/o_home_4")"
-check "and holds no old number" "0" "$(grep -c 'o/old' "$BODIES/o_home_4")"
+check "a section with CRLF line ends is replaced too" "1" "$(body 'o/home#4' | grep -c 'linked issues')"
+check "and holds no old number" "0" "$(body 'o/home#4' | grep -c 'o/old')"
 for args in "" "o/home#4" "o/home#4 o/home#4" "o/home#4 #7" "o/home#4 code#7" "o/home#4 o/code#x" "o/home#4 https://github.com/o/code/issues/7"; do
   three
   # shellcheck disable=SC2086
@@ -293,13 +398,13 @@ for args in "" "o/home#4" "o/home#4 o/home#4" "o/home#4 #7" "o/home#4 code#7" "o
 done
 for step in "api issue" "api edit issue"; do
   three
-  out="$(GH_FAIL="$step" GH_FAIL_ON=o/code/issues/7
+  out="$(export GH_FAIL="$step" GH_FAIL_ON=o/code/issues/7
          { link3 || exit 1; echo "CARRIED ON"; } 2>&1)"; code=$?
   check "$step fails: the caller exits non-zero" "1" "$code"
   check "$step fails: the message names the issue" "1" "$(grep -c "^gh $step failed: .*o/code#7" <<<"$out")"
 done
 out="$(link3)"
-check "run again after a failed write: every issue is linked" "3" "$(grep -l "$MARK" "$BODIES"/* | wc -l | tr -d ' ')"
+check "run again after a failed write: every issue is linked" "3" "$(jq --arg m "$MARK" 'map(select(.body | contains($m))) | length' "$GH_STATE/issues.json")"
 
 echo "handover_done"
 handover() {           # handover <helper that comes before it>: a script beside a repository, run from elsewhere

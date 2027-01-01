@@ -1,16 +1,16 @@
 #!/usr/bin/env bash
 # Managed by ai-dev-process.
 #
-# Shared helpers for handing over issues with their label and milestone
-# already set, and for creating an iteration's milestone in every repository
-# of the project. Sourced by the one-off create-*.sh scripts that live in the
-# project folder. Not run on its own.
+# Shared helpers for handing over issues with their labels, their iteration and
+# their place in it already set, and for creating an iteration. Sourced by the
+# one-off create-*.sh scripts that live in the project folder. Not run on its own.
 #
 #   source scripts/process/gh-issues.sh
 #   issues_connect
+#   ensure_iteration "003 Export" "Users can take the report into a spreadsheet." || exit 1
 #   create_issue "type:feature" "003 Export" "Export the report as CSV" < ../issue-export-body.md || exit 1
-#   set_milestone 44 "003 Export" || exit 1
-#   ensure_milestone "003 Export" "Users can take the report into a spreadsheet." || exit 1
+#   set_iteration 44 "003 Export" || exit 1        # also out of another one; "" is none
+#   order_issue 44 before 41 || exit 1             # or: after owner/data#15, first, last
 #   link_issues owner/app#44 owner/data#12 || exit 1
 #   handover_done ../issue-export-body.md
 #
@@ -99,66 +99,41 @@ not_attached() {
     "A public one needs push access for that: with read access nothing is attached."
 }
 
-# milestone_state <title> <repo>: sets MILESTONE_STATE to open, closed or
-# nothing, and MILESTONES to the repository's list, for a message. Not a
-# command substitution: that would run it in a subshell and throw both away.
-# Fails only when gh does.
-MILESTONES=""
-MILESTONE_STATE=""
-milestone_state() {
-  MILESTONE_STATE=""
-  MILESTONES="$(gh api "repos/$2/milestones?state=all&per_page=100")" \
-    || { echo "gh api milestones failed for $2."; return 1; }
-  MILESTONE_STATE="$(jq -r --arg t "$1" \
-    'first(.[] | select(.title == $t) | .state) // empty' <<<"$MILESTONES")" \
-    || { echo "gh api milestones answered something that is not a list, for $2."; return 1; }
+# new_issue <owner/repo> <label,…> <title> <body>: sets LAST_ISSUE_URL and
+# LAST_ISSUE_NUMBER to the issue it created.
+new_issue() {
+  local url
+  LAST_ISSUE_URL=""
+  LAST_ISSUE_NUMBER=""
+  url="$(GH_REPO="$1" gh issue create --label "$2" --title "$3" --body "$4")" \
+    || { echo "gh issue create failed: '$3' was not created in $1. Are its labels there (setup-labels.sh)?"; return 1; }
+  if ! [[ "${url##*/}" =~ ^[0-9]+$ ]]; then
+    echo "gh issue create answered '$url', which names no issue; check whether '$3' exists."
+    return 1
+  fi
+  LAST_ISSUE_URL="$url"
+  LAST_ISSUE_NUMBER="${url##*/}"
+  echo "created  $url"
 }
 
-# milestone_check <title>: succeeds if the repository has an open milestone of
-# that title; otherwise says why and lists the open ones it does have.
-milestone_check() {
-  local title="$1"
-  milestone_state "$title" "$GH_REPO" || return 1
-  case "$MILESTONE_STATE" in
-    open) return 0 ;;
-    closed) echo "Milestone '$title' in $GH_REPO is closed." ;;
-    *)
-      echo "No milestone '$title' in $GH_REPO. Its open milestones:"
-      jq -r '.[] | select(.state == "open") | "    \(.title)"' <<<"$MILESTONES"
-      ;;
-  esac
-  return 1
-}
-
-# set_milestone <issue number> <milestone title>: puts an existing issue into
-# a milestone, which is what makes a refined issue ready.
-set_milestone() {
-  local n="$1" milestone="$2"
-  [[ "$n" =~ ^[0-9]+$ ]] || { echo "'$n' is not an issue number; no milestone set."; return 1; }
-  milestone_check "$milestone" || return 1
-  gh issue edit "$n" --milestone "$milestone" >/dev/null \
-    || { echo "gh issue edit failed: #$n was not put into '$milestone'."; return 1; }
-  echo "         #$n milestone = $milestone"
-}
-
-# create_issue <label> <milestone title, or ""> <title>, body on stdin.
+# create_issue <label> <iteration title, or ""> <title>, body on stdin.
 # Several labels are separated by commas: "type:chore,maintainer" is a step that
-# changes no file (workflow.md).
+# changes no file (workflow.md). It goes to the end of the iteration, before the
+# retro; order_issue moves it from there.
 #
 # An issue with exactly this title, open or closed, is reused instead of
-# created again, and put into the milestone. A handover script that failed
+# created again, and put into the iteration. A handover script that failed
 # halfway can then simply be run again; run twice, it once created every
 # issue twice. The lookup lists the issues rather than searching them,
-# because the search index lags behind a create by seconds. The milestone is
+# because the search index lags behind a create by seconds. The iteration is
 # checked before anything is created.
 create_issue() {
-  local label="$1" milestone="$2" title="$3" body issues existing url
-  local -a args
+  local label="$1" iteration="$2" title="$3" body issues existing
   body="$(cat)"
   LAST_ISSUE_URL=""
   LAST_ISSUE_NUMBER=""
-  if [ -n "$milestone" ]; then
-    milestone_check "$milestone" || return 1
+  if [ -n "$iteration" ]; then
+    iteration_check "$iteration" || return 1
   fi
   issues="$(gh issue list --state all --limit 1000 --json number,title,url)" \
     || { echo "gh issue list failed: could not check whether '$title' exists."; return 1; }
@@ -169,55 +144,259 @@ create_issue() {
     LAST_ISSUE_URL="$existing"
     LAST_ISSUE_NUMBER="${existing##*/}"
     echo "exists   $existing   (same title; reused, not created again)"
-    if [ -n "$milestone" ]; then
-      set_milestone "$LAST_ISSUE_NUMBER" "$milestone" || return 1
+  else
+    new_issue "$GH_REPO" "$label" "$title" "$body" || return 1
+  fi
+  if [ -n "$iteration" ]; then set_iteration "$LAST_ISSUE_NUMBER" "$iteration" || return 1; fi
+}
+
+# --- iterations (iterations.md): an issue of the home repository with the label
+# `iteration`. Its sub-issues are the work, in the order GitHub keeps. The home
+# repository's iteration is meant in every helper, also when GH_REPO is a member.
+
+home_repo() { project_repos | sed -n 1p; }
+
+# issue_ref <number or owner/repo#number>: sets REF to owner/repo#number
+REF=""
+issue_ref() {
+  REF="$1"
+  if [[ "$REF" =~ ^#?[0-9]+$ ]]; then REF="$GH_REPO#${REF#\#}"; fi
+  [[ "$REF" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+#[0-9]+$ ]] \
+    || { echo "'$1' is no issue: give its number, or owner/repo#number."; return 1; }
+}
+
+# read_issue <owner/repo#number>: sets ISSUE to what GitHub says about it
+ISSUE=""
+read_issue() {
+  ISSUE="$(gh api "repos/${1%#*}/issues/${1##*#}")" \
+    || { echo "gh api issue failed: $1 could not be read."; return 1; }
+  jq -e '.id' <<<"$ISSUE" >/dev/null 2>&1 \
+    || { echo "gh api issue answered something that is not an issue, for $1."; return 1; }
+}
+has_label() { jq -e --arg l "$1" 'any(.labels[]; .name == $l)' <<<"$ISSUE" >/dev/null; }   # of ISSUE
+# parent_of_issue: owner/repo#number of the issue that ISSUE is a sub-issue of, or nothing
+parent_of_issue() { jq -r '.parent_issue_url // "" | sub(".*/repos/"; "") | sub("/issues/"; "#")' <<<"$ISSUE"; }
+
+# find_iteration <title>: sets FOUND to the iteration's owner/repo#number,
+# FOUND_STATE to open or closed, and FOUND_ISSUE to what GitHub says; all empty when
+# there is none. FOUND_ALL is the whole list, for a message. Fails only when gh does.
+# One that was just created is remembered: a list can lag behind a create.
+FOUND=""
+FOUND_TITLE=""
+FOUND_STATE=""
+FOUND_ISSUE=""
+FOUND_ALL="[]"
+find_iteration() {
+  local home
+  home="$(home_repo)"
+  if [ "$FOUND_TITLE" = "$1" ] && [ "${FOUND%#*}" = "$home" ] && [ "$FOUND_STATE" = "open" ]; then return 0; fi
+  FOUND=""
+  FOUND_TITLE=""
+  FOUND_STATE=""
+  FOUND_ISSUE=""
+  FOUND_ALL="$(gh api --paginate "repos/$home/issues?labels=iteration&state=all&per_page=100")" \
+    || { echo "gh api iterations failed for $home."; return 1; }
+  # Every page of a list is a list. An open one is taken before a closed one.
+  FOUND_ALL="$(jq -se 'add | map(select(.pull_request == null))' <<<"$FOUND_ALL" 2>/dev/null)" \
+    || { echo "gh api iterations answered something that is not a list, for $home."; return 1; }
+  FOUND_ISSUE="$(jq -c --arg t "$1" 'map(select(.title == $t)) | (map(select(.state == "open")) + .) | first // empty' <<<"$FOUND_ALL")"
+  [ -n "$FOUND_ISSUE" ] || return 0
+  FOUND="$home#$(jq -r .number <<<"$FOUND_ISSUE")"
+  FOUND_TITLE="$1"
+  FOUND_STATE="$(jq -r .state <<<"$FOUND_ISSUE")"
+}
+
+# iteration_check <title>: find_iteration, and it has to be open; otherwise says why
+# not and lists the open ones there are.
+iteration_check() {
+  find_iteration "$1" || return 1
+  case "$FOUND_STATE" in
+    open) return 0 ;;
+    closed) echo "The iteration '$1' ($FOUND) is closed." ;;
+    *)
+      echo "No iteration '$1' in $(home_repo). Its open ones:"
+      jq -r '.[] | select(.state == "open") | "    \(.title)"' <<<"$FOUND_ALL"
+      ;;
+  esac
+  return 1
+}
+
+# work_of <owner/repo#number of an iteration>: sets WORK_LIST to its sub-issues in
+# their order
+WORK_LIST=""
+work_of() {
+  WORK_LIST="$(gh api --paginate "repos/${1%#*}/issues/${1##*#}/sub_issues?per_page=100")" \
+    || { echo "gh api sub_issues failed for $1."; return 1; }
+  WORK_LIST="$(jq -se 'add | map({id, retro: any(.labels[]; .name == "retro")})' <<<"$WORK_LIST" 2>/dev/null)" \
+    || { echo "gh api sub_issues answered something that is not a list, for $1."; return 1; }
+}
+
+# move_issue <iteration> <id> <before_id|after_id> <id of the neighbour>
+move_issue() {
+  gh api -X PATCH "repos/${1%#*}/issues/${1##*#}/sub_issues/priority" -F sub_issue_id="$2" -F "$3=$4" >/dev/null \
+    || { echo "gh api order failed: the order in $1 was not changed."; return 1; }
+}
+
+# set_iteration <issue> <iteration title, or "">: puts an existing issue into an
+# iteration, which is what makes a refined issue ready; also out of another one,
+# because an issue has one parent. It goes to the end, before the retro. With ""
+# it is taken out of its iteration. The issue is a number, or owner/repo#number.
+set_iteration() {
+  local ref id parent retro
+  [ "$#" -eq 2 ] || { echo "set_iteration needs an issue and the title of an iteration, or \"\" for none."; return 1; }
+  issue_ref "$1" || return 1
+  ref="$REF"
+  if [ -n "$2" ]; then iteration_check "$2" || return 1; fi
+  read_issue "$ref" || return 1
+  id="$(jq -r .id <<<"$ISSUE")"
+  parent="$(parent_of_issue)"
+
+  if [ -z "$2" ]; then
+    if [ -z "$parent" ]; then echo "exists   $ref is in no iteration"; return 0; fi
+    gh api -X DELETE "repos/${parent%#*}/issues/${parent##*#}/sub_issue" -F sub_issue_id="$id" >/dev/null \
+      || { echo "gh api remove sub-issue failed: $ref is still in $parent."; return 1; }
+    echo "moved    $ref out of $parent, into no iteration"
+    return 0
+  fi
+
+  if has_label iteration; then echo "$ref is an iteration itself, and goes into none."; return 1; fi
+  work_of "$FOUND" || return 1
+  retro="$(jq -r --argjson id "$id" 'first(.[] | select(.retro and .id != $id) | .id) // empty' <<<"$WORK_LIST")"
+  if has_label retro && [ -n "$retro" ]; then echo "'$2' has a retro already; $ref was not put into it."; return 1; fi
+
+  if jq -e --argjson id "$id" 'any(.[]; .id == $id)' <<<"$WORK_LIST" >/dev/null; then
+    # Behind the retro it was left by a run that failed between the two calls below.
+    if [ -n "$retro" ] && jq -e --argjson id "$id" --argjson retro "$retro" \
+        'map(.id) | index($id) > index($retro)' <<<"$WORK_LIST" >/dev/null; then
+      move_issue "$FOUND" "$id" before_id "$retro" || return 1
+      echo "moved    $ref before the retro of '$2'"
+    else
+      echo "exists   $ref in the iteration '$2'"
     fi
     return 0
   fi
-  args=(--label "$label" --title "$title" --body "$body")
-  if [ -n "$milestone" ]; then args+=(--milestone "$milestone"); fi
-  url="$(gh issue create "${args[@]}")" \
-    || { echo "gh issue create failed: '$title' was not created."; return 1; }
-  if ! [[ "${url##*/}" =~ ^[0-9]+$ ]]; then
-    echo "gh issue create answered '$url', which names no issue; check whether '$title' exists."
-    return 1
-  fi
-  LAST_ISSUE_URL="$url"
-  LAST_ISSUE_NUMBER="${url##*/}"
-  echo "created  $url"
-  if [ -n "$milestone" ]; then echo "         milestone = $milestone"; fi
+
+  if [ -n "$parent" ]; then
+    gh api -X POST "repos/${FOUND%#*}/issues/${FOUND##*#}/sub_issues" -F sub_issue_id="$id" -F replace_parent=true >/dev/null
+  else
+    gh api -X POST "repos/${FOUND%#*}/issues/${FOUND##*#}/sub_issues" -F sub_issue_id="$id" >/dev/null
+  fi || { echo "gh api add sub-issue failed: $ref was not put into '$2'."; return 1; }
+  # GitHub puts it at the very end, behind the retro.
+  if [ -n "$retro" ]; then move_issue "$FOUND" "$id" before_id "$retro" || return 1; fi
+  echo "         $ref iteration = $2${parent:+, moved from $parent}"
 }
 
-# ensure_milestone <title> <description> [repo ...]: an open milestone of this
-# title in each repository, created where it is missing. Without repositories:
-# every repository of the project (project_repos). A closed milestone of the
-# same title is an error, not something to reopen silently.
-ensure_milestone() {
-  local title="$1" description="$2" repo
-  local -a repos
-  shift 2
-  if [ "$#" -gt 0 ]; then
-    repos=("$@")
-  else
-    while IFS= read -r repo; do
-      [ -n "$repo" ] && repos+=("$repo")
-    done < <(project_repos)
+# order_issue <issue> before|after <issue>, or first|last: moves one issue to
+# another place in its iteration and touches no other. `last` is before the retro,
+# and nothing can be placed behind the retro.
+order_issue() {
+  local ref neighbour="" iteration id place="${2:-}" move other=null usage
+  usage="order_issue needs an issue and its place: before <issue>, after <issue>, first or last."
+  case "$#:$place" in 3:before|3:after|2:first|2:last) ;; *) echo "$usage"; return 1 ;; esac
+  issue_ref "$1" || return 1
+  ref="$REF"
+  if [ "$#" -eq 3 ]; then
+    issue_ref "$3" || return 1
+    neighbour="$REF"
+    read_issue "$neighbour" || return 1
+    other="$(jq .id <<<"$ISSUE")"
   fi
-  for repo in "${repos[@]}"; do
-    milestone_state "$title" "$repo" || return 1
-    case "$MILESTONE_STATE" in
-      open) echo "exists   milestone '$title' in $repo" ;;
-      closed)
-        echo "Milestone '$title' in $repo is closed: reopen it on GitHub, or choose another title."
-        return 1
-        ;;
-      *)
-        gh api "repos/$repo/milestones" -f title="$title" -f description="$description" >/dev/null \
-          || { echo "gh api create milestone failed: '$title' was not created in $repo."; return 1; }
-        echo "created  milestone '$title' in $repo"
-        ;;
-    esac
-  done
+  read_issue "$ref" || return 1
+  id="$(jq .id <<<"$ISSUE")"
+  iteration="$(parent_of_issue)"
+  [ -n "$iteration" ] || { echo "$ref is in no iteration, so it has no place in one (set_iteration)."; return 1; }
+  read_issue "$iteration" || return 1
+  has_label iteration || { echo "$ref belongs to $iteration, which is no iteration."; return 1; }
+  [ "$(jq -r .state <<<"$ISSUE")" = "open" ] || { echo "$ref is in $iteration, which is closed."; return 1; }
+  work_of "$iteration" || return 1
+
+  # Answers "before_id <id>", "after_id <id>", "exists", or "! <why not>"
+  move="$(jq -r --argjson id "$id" --argjson other "$other" --arg place "$place" '
+    def at($x): map(.id) | index($x);
+    . as $now
+    | map(select(.id != $id)) as $rest
+    | ($rest | map(select(.retro)) | first | .id) as $retro
+    | (any(.[]; .id == $id and .retro)) as $is_retro
+    | if $other == $id then "! an issue has no place before or after itself"
+      elif $other != null and ($rest | at($other)) == null then "! it is not in the same iteration"
+      elif ($rest | length) == 0 then "exists"
+      elif $is_retro and $place != "last" then "! the retro is the last one"
+      elif $retro != null and $place == "after" and ($rest | at($other) >= at($retro)) then "! nothing comes after the retro"
+      elif $retro != null and $place == "before" and ($rest | at($other) > at($retro)) then "! it is behind the retro itself; set_iteration puts it before"
+      else
+        (if $place == "first" then ["before_id", $rest[0].id]
+         elif $place == "last" and $retro != null then ["before_id", $retro]
+         elif $place == "last" then ["after_id", $rest[-1].id]
+         else [$place + "_id", $other] end) as $to
+        | ($rest | at($to[1]) + (if $to[0] == "after_id" then 1 else 0 end)) as $i
+        | if $now | at($id) == $i then "exists" else "\($to[0]) \($to[1])" end
+      end' <<<"$WORK_LIST")" || { echo "jq failed: the order in $iteration was not changed."; return 1; }
+  case "$move" in
+    exists) echo "exists   $ref $place${neighbour:+ $neighbour}" ;;
+    '! '*) echo "$ref was not moved $place${neighbour:+ $neighbour}: ${move#! }."; return 1 ;;
+    *)
+      move_issue "$iteration" "$id" "${move% *}" "${move#* }" || return 1
+      echo "moved    $ref $place${neighbour:+ $neighbour}"
+      ;;
+  esac
+}
+
+# ensure_iteration <title> <text>: an open iteration of this title in the home
+# repository, and its retro as the last issue in it, each created where it is
+# missing. The text starts with the goal, one sentence, and is used only for a new
+# one: an iteration that exists keeps its own. One that is still an `idea` loses that
+# label, because this is the moment it is planned. A closed one of the same title is
+# an error, not something to reopen silently.
+ensure_iteration() {
+  local title="$1" text="${2:-}" home
+  local LAST_ISSUE_URL="" LAST_ISSUE_NUMBER=""   # the caller's stay as they are
+  [ -n "$title" ] && [ -n "$text" ] || { echo "ensure_iteration needs a title and the goal."; return 1; }
+  home="$(home_repo)"
+  find_iteration "$title" || return 1
+  case "$FOUND_STATE" in
+    open)
+      echo "exists   the iteration '$title' ($FOUND)"
+      if jq -e 'any(.labels[]; .name == "idea")' <<<"$FOUND_ISSUE" >/dev/null; then
+        GH_REPO="$home" gh issue edit "${FOUND##*#}" --remove-label idea >/dev/null \
+          || { echo "gh issue edit failed: '$title' is still an \`idea\`."; return 1; }
+        FOUND_ISSUE="$(jq -c '.labels |= map(select(.name != "idea"))' <<<"$FOUND_ISSUE")"
+        echo "         no \`idea\` any more"
+      fi
+      ;;
+    closed)
+      echo "The iteration '$title' ($FOUND) is closed: reopen it on GitHub, or choose another title."
+      return 1
+      ;;
+    *)
+      new_issue "$home" iteration "$title" "$text" || return 1
+      FOUND="$home#$LAST_ISSUE_NUMBER"
+      FOUND_TITLE="$title"
+      FOUND_STATE="open"
+      FOUND_ISSUE='{"labels": []}'
+      ;;
+  esac
+  work_of "$FOUND" || return 1
+  if jq -e 'any(.[]; .retro)' <<<"$WORK_LIST" >/dev/null; then
+    echo "exists   its retro"
+    return 0
+  fi
+  GH_REPO="$home" create_issue "type:chore,retro" "$title" "$title: retro" <<RETRO || return 1
+The last issue of the iteration: what shipped against its goal, what moved on, and
+what the process learns from it. Made with \`/ai-dev-process:close-iteration\`, when
+the goal is reached. The iteration closes after it.
+
+Acceptance criteria:
+
+- The retro is in \`docs/iterations/\`, each learning in it is marked, and every
+  follow-up it names is an issue.
+- \`docs/roadmap.md\` was checked, and the retro says what changed, or that nothing did.
+- No other issue of the iteration is open: each is closed, or went to the iteration
+  whose goal it serves, or to none.
+
+Needs: none.
+
+Docs: a new retro in \`docs/iterations/\` with its row in the README, and \`docs/roadmap.md\`.
+RETRO
 }
 
 # link_issues <owner/repo#n> <owner/repo#n> ...: writes into each of these

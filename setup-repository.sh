@@ -84,10 +84,19 @@ bash "$SRC/kit/common/scripts/process/setup-labels.sh" || die "setup-labels.sh f
 step "3. Milestone '$MILESTONE'"
 # shellcheck source=kit/common/scripts/process/gh-issues.sh
 source "$SRC/kit/common/scripts/process/gh-issues.sh"
-ensure_milestone "$MILESTONE" "$MILESTONE_GOAL" "$FULL" || exit 1
+milestones="$(gh api "repos/$FULL/milestones?state=all&per_page=100")" || die "gh api milestones failed for $FULL."
+case "$(jq -r --arg t "$MILESTONE" 'first(.[] | select(.title == $t) | .state) // empty' <<<"$milestones")" in
+  open) echo "exists   milestone '$MILESTONE' in $FULL" ;;
+  closed) die "Milestone '$MILESTONE' in $FULL is closed: reopen it on GitHub." ;;
+  *)
+    gh api "repos/$FULL/milestones" -f title="$MILESTONE" -f description="$MILESTONE_GOAL" >/dev/null \
+      || die "gh api create milestone failed for $FULL."
+    echo "created  milestone '$MILESTONE' in $FULL"
+    ;;
+esac
 
 step "4. The adoption issue"
-create_issue "type:chore" "$MILESTONE" "chore: adopt ai-dev-process v$VERSION" <<BODY || exit 1
+create_issue "type:chore" "" "chore: adopt ai-dev-process v$VERSION" <<BODY || exit 1
 Install the kit of ai-dev-process v$VERSION with the role \`$ROLE\`, fill in
 \`CLAUDE.md\` and \`.ai-dev-process.conf\`, and set up the ruleset for \`main\`.
 
@@ -100,6 +109,7 @@ Acceptance criteria:
 Needs: none.
 BODY
 ISSUE="$LAST_ISSUE_NUMBER"
+gh issue edit "$ISSUE" --milestone "$MILESTONE" >/dev/null || die "gh issue edit failed: #$ISSUE is not in '$MILESTONE'."
 BRANCH="chore/$ISSUE-ai-dev-process-$VERSION"
 
 step "5. The branch $BRANCH"
