@@ -496,6 +496,26 @@ are readable over REST by every session that can read the repository; a
 board needs the `project` scope, which only a session on the maintainer's machine
 has. A chat is refused it over REST as well. *Origin: spikes #16 and #42.*
 
+**A board returns, as a view that a script calculates.** The one dropped in 0.3.0 was
+where a status was decided: a person had to click it and forgot, and a session had to
+read it and could not. Both are gone. The status follows from what is on GitHub
+anyway, the label, the branch, the pull request and the closing, so nobody sets it, and
+nothing reads it, so a board that is behind misleads no script. What is left is what
+the maintainer missed without it: one page with every issue of all repositories.
+*Origin: the maintainer, spike #42 (#83).*
+
+**The script runs at the end of each step, and nobody starts it.** A command to
+remember would be the forgotten click again. The same functions that check whether an
+issue may start calculate the status, so the two cannot disagree. A session may run it
+without asking, because it decides nothing and can be repeated. It never fails the step
+it belongs to: the step did its work, and the next run catches up.
+*Origin: #83.*
+
+**It looks again after it wrote.** GitHub's own rules for boards write a moment later
+and would win: an issue just added becomes *Backlog*. And it never sets *Done* on an
+open issue, because a rule that is on by default would then close it.
+*Origin: spike #42 (#83).*
+
 **A chat attaches the project's repositories instead of reading the web.** What and
 why is worked out in chat, so its commands have to run there. A new chat has `gh` and
 no repository; the refusal does not say that one can be attached, so a session gave

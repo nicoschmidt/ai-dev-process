@@ -90,7 +90,7 @@ An idea is captured where it occurs, in whichever way is nearest:
 - **A chat session:** say "Idee: …". The assistant writes the title and a
   prefilled link to the Idea form; one tap submits it.
 - **Claude Code:** say "capture: …". It creates the issue directly — the one
-  GitHub step it may take itself.
+  step on issues it may take itself.
 
 Ideas are never worked on as they are. Ideas about the process stay in this
 repository with the `process` label until the retro decides whether they are
@@ -121,13 +121,31 @@ done, with a tick at each that is closed. The last one is the retro, and the cle
 after its merge closes the iteration. To change the order on the page, drag a sub-issue
 to its place.
 
+**On a board**, where the project has one (`board_owner` and `board_number` in
+`.ai-dev-process.conf`), every issue of all repositories stands under its status:
+
+| Status | What it means |
+| --- | --- |
+| Backlog | an idea, not refined yet; also an iteration that is not planned |
+| Ready | it can be started, once what it needs is closed; an iteration that is planned |
+| In progress | it has a branch; an iteration with an issue that is started or closed |
+| In review | its pull request is open |
+| Done | it is closed |
+
+A script calculates this from the issues, at every step that changes something, so there
+is no card to move. One that was moved is put back by the next run, with two exceptions.
+In *Done*, GitHub's own rule closes the issue, and the script does not open it again.
+*In progress* stays when no branch is seen, because the branch may be on another
+machine; the script names such an issue. Nothing reads the board, so one that is behind
+does no harm.
+
 ## What the maintainer gets handed, and what they do
 
 The maintainer owns every step that reaches GitHub, and composes none of them.
 For each step the assistant hands over the finished artefact and the command:
 the issue text, the pull request body, the exact `git`/`gh` invocation with
 real numbers and paths. Label and iteration arrive set; no status is kept by
-hand.
+hand, not on a board either.
 
 Drafted bodies live beside the repository, in the project folder
 (`pr-<n>-body.md`, `create-*.sh`), and are never committed. Every command
@@ -232,6 +250,18 @@ the goal is met, move the rest on and close it with its retro.
 **A script says that GitHub counts more issues than it lists.** The iteration has an
 issue this session may not read, mostly in a private repository. In a chat, attach
 every repository of the project; in the terminal, check `gh auth status`.
+
+**The board is behind**, after an idea from the phone for instance, or a step done on
+GitHub's pages. Bring it up to date in any repository of the project, on your own
+machine; it prints what it changed:
+
+```bash
+bash scripts/process/sync-board.sh
+```
+
+If it says that the board cannot be reached, the token lacks the scope:
+`gh auth refresh -s project`. An issue it names with *stays* is *In progress* there
+without a branch. When nobody works on it, move the card to *Ready* yourself.
 
 **A decision was made without an ADR.** Stop, write it, then continue.
 

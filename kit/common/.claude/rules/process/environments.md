@@ -55,8 +55,13 @@ Tested in the Claude app on 2026-12-31.
 
 So whatever a session needs in order to work — whether an issue is ready,
 which iteration it belongs to, what comes next — lives in issues. Nothing a session
-needs lives only on a board. A board may stay as the maintainer's view, grouped by
-parent issue, which is the iteration.
+needs lives only on a board, and no session reads one.
+
+A project may have a board as the maintainer's view, grouped by parent issue, which is
+the iteration. `scripts/process/sync-board.sh` writes it, never a person: on the
+maintainer's machine, run by Claude Code after it created a branch, and by what the
+maintainer runs (`handover.md`). In a chat or a cloud session it says in one line that the
+board cannot be reached, and that is no failure.
 
 ## Where the process lives
 
