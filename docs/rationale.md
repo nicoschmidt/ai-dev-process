@@ -173,8 +173,10 @@ maintainer with board field names from memory. The same holds for the titles of
 iterations and for labels. *Origin: dnd-ai-dungeon-master, iteration 001.*
 
 **Scripts that write to GitHub are run against a stand-in first.** A session
-without credentials has otherwise never run the script at all. *Origin:
-dnd-ai-dungeon-master, iteration 001.*
+without credentials has otherwise never run the script at all. The stand-in is part of
+the kit and keeps issues and their order, because one that only records calls shows what
+a script asked for, not what it leaves behind or what a second run does. *Origin:
+dnd-ai-dungeon-master, iteration 001; #82.*
 
 **Content beside the repository, tooling inside it.** Bodies inside the
 repository would be a second task list. Tooling outside it drifts from the
@@ -197,12 +199,14 @@ The condition for deleting one stays in a single place that both scripts use.
 The command is typed by the maintainer, never started by a session: it
 deletes branches on GitHub. *Origin: the maintainer, 2026-12-13 (#50).*
 
-**The cleanup says when a milestone is empty.** `discipline.md` names the
-case, and nothing pointed at it: in a member repository a milestone stayed
-open for nine days after its only issue was closed, through five merges. The
-cleanup runs after every merge, which is when a milestone empties. It only
-reports, because closing belongs to `close-iteration`, where the retro comes
-first. *Origin: dnd-ai-dungeon-master (#52).*
+**The cleanup closes a finished iteration.** Nothing pointed at the end of one: in a
+member repository a milestone stayed open for nine days after its only issue was
+closed, through five merges. The cleanup runs after every merge, which is when an
+iteration ends. It used to only report, because the retro comes first; now the retro is
+an issue of the iteration, so when all are closed there is nothing left to wait for. It
+looks at every open iteration and not only at that of the merged branch: the last issue
+may be one without a branch, and when a call fails after the branch is deleted, the next
+cleanup would otherwise never look again. *Origin: dnd-ai-dungeon-master (#52); #82.*
 
 **The cleanup names what a pull request left open.** Three pull requests were
 merged with the place for the maintainer's own result still empty; twice the
@@ -363,6 +367,18 @@ scripts compare the count with the list. *Origin: spike #42 (#81).*
 that it cannot be forgotten, and it is not taken while another is still started or
 waiting, because it would look back at something that is not over. Its label says what
 it is, because a place in a list changes with one wrong drag. *Origin: spike #42 (#81).*
+
+**The retro closes the iteration.** Before, the retro's issue was created while closing,
+by the same script that closed the milestones, so an iteration could be closed without
+one, or stay open because nobody started. Created with the iteration, it is worked on
+like any other issue, and its merge is the end. An iteration without a retro is left
+open, and the cleanup says why. *Origin: the maintainer, spike #42 (#82).*
+
+**An issue is moved alone.** A plan is written in a chat and run later by the
+maintainer. A command that set the whole order would undo what was dragged on the page
+in between, and would have to list every issue to move one. `order_issue` names one
+issue and its neighbour, and a neighbour that is no longer there stops it. *Origin:
+#82.*
 
 **The next issue may be in another repository, and the session goes there.** With one
 order for the whole project, "the next one of this repository" would jump over what

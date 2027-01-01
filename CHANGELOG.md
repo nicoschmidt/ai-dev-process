@@ -32,6 +32,33 @@ Before 1.0.0 a MINOR may also break; the entry says so.
   two labels with `scripts/process/setup-labels.sh`. Why: in a project of several
   repositories the plan was in several places, none showed the whole, and a milestone
   has no order a script can read (#42, #81).
+- **Planning and closing write the iteration issue** (breaking, together with the entry
+  above). In `gh-issues.sh`, `ensure_iteration` creates an iteration in the home
+  repository with its retro as the last issue, `set_iteration` puts an issue into one,
+  moves it from another, or takes it out with `""`, and `order_issue` moves one issue
+  `before` or `after` another, `first` or `last`. `create_issue` takes the title of an
+  iteration as its second argument. `ensure_milestone`, `set_milestone` and
+  `milestone_check` are gone; a handover script that was written before the upgrade and
+  not run yet has to be written again. `plan-iteration`, `plan-issue`, `refine-backlog`
+  and `handover` use them. Why: what a helper cannot do, the maintainer clicks by hand
+  (#82).
+- **An iteration closes by itself after its retro** (`iterations.md`, `close-iteration`,
+  `clean-up`). The retro is an issue from the start, worked on with a branch and a pull
+  request. Before its merge, what is still open moves on. `clean-up.sh` and
+  `after-merge.sh` close an iteration when all its issues are closed, and leave it open
+  with the reason when it has no retro or when its list is not complete. Why: a retro
+  that is an issue cannot be forgotten, and after it there is nothing left to decide
+  (#82).
+- **`iteration-evidence.sh "<title>"` reads the iteration's sub-issues**, each
+  repository's in the order of the work. It fails when GitHub counts more than it lists,
+  and a call that fails now ends it with exit code 2 (#82).
+
+### Added
+
+- **`scripts/process/stand-in-gh.sh`**, a stand-in for `gh` that keeps issues, iterations
+  and their order in a file, so that a handover script can be run before it is handed
+  over (`handover.md`). Why: each session wrote its own, and one that only records calls
+  does not show what a script leaves behind (#82).
 
 ## 0.5.0 — 2026-12-31
 
