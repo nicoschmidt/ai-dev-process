@@ -13,22 +13,27 @@ FAILURES=0
 export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t
 
 # The stand-in: the pull requests of o/app are $GH_STATE/app.pulls, one JSON
-# object per line; the state of its issue 44 is the file $GH_STATE/app.44.
+# object per line; the state of its issue 44 is the file $GH_STATE/app.44. The
+# iterations are kept by stand-in-gh.sh; HIDDEN=1 leaves out the last sub-issue, as
+# GitHub does with one that the session may not read.
 mkdir -p "$WORK/bin"
 cat > "$WORK/bin/gh" <<'STANDIN'
 #!/usr/bin/env bash
 [ "$1" = "api" ] || { echo "unexpected gh call: $*" >&2; exit 2; }
-if [ -n "${GH_FAIL:-}" ] && [[ "$2" == *"$GH_FAIL"* ]]; then echo "gh: Server Error (HTTP 502)" >&2; exit 1; fi
-rest="${2#repos/o/}"; repo="${rest%%/*}"
-case "$2" in
-  repos/o/*/pulls\?*) touch "$GH_STATE/$repo.pulls"; jq -s . "$GH_STATE/$repo.pulls" ;;
-  repos/o/*/milestones\?*) echo "$repo" >> "$GH_STATE/milestone-calls"; cat "$GH_STATE/$repo.milestones" 2>/dev/null || echo '[]' ;;
-  repos/o/*/issues/*) cat "$GH_STATE/$repo.${2##*/}" 2>/dev/null || { echo "gh: Not Found (HTTP 404)" >&2; exit 1; } ;;
+path=""
+for a in "$@"; do case "$a" in repos/*) path="$a" ;; esac; done
+if [ -n "${GH_FAIL:-}" ] && [[ "$*" == *"$GH_FAIL"* ]]; then echo "gh: Server Error (HTTP 502)" >&2; exit 1; fi
+rest="${path#repos/o/}"; repo="${rest%%/*}"
+case "$*" in
+  *"/sub_issues?"*) GH_FAIL="" bash "$STAND_IN" "$@" | if [ -n "${HIDDEN:-}" ]; then jq '.[:-1]'; else cat; fi ;;
+  *"issues?labels=iteration"* | *"-X PATCH"*) GH_FAIL="" bash "$STAND_IN" "$@" ;;
+  *"/pulls?"*) touch "$GH_STATE/$repo.pulls"; jq -s . "$GH_STATE/$repo.pulls" ;;
+  *"/issues/"*) cat "$GH_STATE/$repo.${path##*/}" 2>/dev/null || { echo "gh: Not Found (HTTP 404)" >&2; exit 1; } ;;
   *) echo "unexpected gh call: $*" >&2; exit 2 ;;
 esac
 STANDIN
 chmod +x "$WORK/bin/gh"
-export PATH="$WORK/bin:$PATH"
+export PATH="$WORK/bin:$PATH" STAND_IN="$HERE/stand-in-gh.sh"
 
 check() {              # check <description> <expected> <actual>
   if [ "$2" = "$3" ]; then
@@ -47,7 +52,7 @@ repository() {
   git init -q -b main "$PROJECT/$1"
   git -C "$PROJECT/$1" remote add origin "$GH_STATE/$1.git"
   mkdir -p "$PROJECT/$1/scripts/process"
-  cp "$HERE"/{clean-up,merged-branch,gh-issues}.sh "$PROJECT/$1/scripts/process/"
+  cp "$HERE"/{clean-up,merged-branch,gh-issues,issue-state}.sh "$PROJECT/$1/scripts/process/"
   printf 'home_repo=o/app\nmember_repos=o/data o/elsewhere\n' > "$PROJECT/$1/.ai-dev-process.conf"
   git -C "$PROJECT/$1" add -A; git -C "$PROJECT/$1" commit -q -m init
   git -C "$PROJECT/$1" push -q -u origin main 2>/dev/null
@@ -100,20 +105,65 @@ check "brings main up to date" "merged work" "$(git -C "$PROJECT/data" log -1 --
 check "names a repository that is not checked out" "yes" "$(has 'absent   not checked out')"
 FROM="$PROJECT/app/scripts" out="$(run)"; check "runs from inside a repository, and again" "0" "$?"
 
-echo "three merged branches of one milestone, in two repositories"
+echo "what a pull request left open"
 setup m
-branch app feat/1-merged closed "$MERGED"
-branch app feat/2-merged closed "$MERGED"
 branch data fix/5-merged closed "$MERGED"
 jq -c '. + {body: "- [ ] Played once"}' "$GH_STATE/data.pulls" > "$GH_STATE/tmp" && mv "$GH_STATE/tmp" "$GH_STATE/data.pulls"
-for issue in app.1 app.2 data.5; do echo '{"state": "closed", "milestone": {"title": "003 Export"}}' > "$GH_STATE/$issue"; done
-for repo in app data; do echo '[{"number": 3, "title": "003 Export", "state": "open", "open_issues": 0}]' > "$GH_STATE/$repo.milestones"; done
 out="$(run)"; code=$?
-check "succeeds" "0" "$code"
-check "names what a pull request left open" "1" "$(grep -c '^           \[ \] Played once$' <<<"$out")"
-check "gives one report" "1" "$(grep -c "milestone '003 Export'" <<<"$out")"
-check "the retro is due" "yes" "$(has "finished milestone '003 Export'")"
-check "asks for the milestones once per repository" "app data elsewhere" "$(tr '\n' ' ' < "$GH_STATE/milestone-calls" | sed 's/ $//')"
+check "succeeds, and names it" "0 1" "$code $(grep -c '^           \[ \] Played once$' <<<"$out")"
+
+echo "the iteration, after its last issue"
+have() { bash "$STAND_IN" stand-in add "$@"; }
+iteration() {          # iteration <name> <state of its first issue> <state of the retro, or none> [<state of the iteration>]
+  setup "$1"
+  have o/app 12 "003 Export" iteration "${4:-open}"
+  have o/app 44 "Export" type:feature "$2" o/app#12
+  have o/data 5 "Totals" type:feature closed o/app#12
+  [ "$3" = none ] || have o/app 45 "003 Export: retro" type:chore,retro "$3" o/app#12
+  have o/app 13 "004 Print" iteration,idea         # not planned yet, and never closed by this
+  have o/app 46 "Margins" type:feature closed o/app#13
+  have o/app 14 "005 Import" iteration             # planned, and nothing in it but the retro
+  have o/app 47 "005 Import: retro" type:chore,retro open o/app#14
+  have o/app 48 "In none" type:feature closed
+}
+state() { jq -r --argjson n "${1:-12}" '.[] | select(.repo == "o/app" and .number == $n) | .state' "$GH_STATE/issues.json"; }
+said() { grep -E '^(closed|finished|open|unknown) ' <<<"$out"; }
+NAME="the iteration '003 Export' (o/app#12)"
+iteration i1 closed closed
+branch app docs/45-retro-003 closed "$MERGED"
+out="$(run)"; code=$?
+check "all closed: closes it, and says so" "0 closed   $NAME: all its issues are closed" "$code $(said)"
+check "all closed: on GitHub, as completed" "closed completed" \
+  "$(state) $(jq -r '.[] | select(.number == 12) | .state_reason' "$GH_STATE/issues.json")"
+check "all closed: no other one" "open" "$(state 13)"
+out="$(run)"; check "again: says nothing" "0 " "$? $(said)"
+iteration i2 closed closed
+FROM="$PROJECT/data" out="$(cd "$PROJECT/data" && GH_REPO=o/data bash scripts/process/clean-up.sh 2>&1)"; code=$?
+check "started in a member: closes it as well" "0 closed" "$code $(state)"
+iteration i3 open closed
+out="$(run)"; check "an issue is open: says nothing, and leaves it open" "0  open" "$? $(said) $(state)"
+iteration i4 closed open
+out="$(run)"; check "only the retro is open: it is due" \
+  "0 finished $NAME has only its retro left: /ai-dev-process:close-iteration open" "$? $(said) $(state)"
+iteration i5 closed none
+out="$(run)"; check "no retro: stays open, and says why" \
+  "0 open     $NAME has no open issue left, and no retro, so it stays open: /ai-dev-process:close-iteration open" "$? $(said) $(state)"
+iteration i6 closed closed
+out="$(HIDDEN=1 run)"; code=$?
+check "an incomplete list: succeeds, and leaves it open" "0 open" "$code $(state)"
+check "an incomplete list: says why" "1" "$(said | grep -c '^unknown  GitHub counts 3 issues in the iteration o/app#12 and lists 2')"
+iteration i7 closed closed closed
+out="$(run)"; check "closed already: says nothing" "0 " "$? $(said)"
+for call in "labels=iteration" "/sub_issues" "state=closed"; do
+  iteration "i8${call//[^a-z]/}" closed closed
+  branch app feat/44-export closed "$MERGED"
+  [ "$call" != "state=closed" ] || call="-f state=closed"
+  out="$(GH_FAIL="$call" run)"; code=$?
+  check "$call fails: succeeds, and leaves it open" "0 open" "$code $(state)"
+  check "$call fails: says so" "yes" "$([ "$(said | grep -c '^unknown  gh api')" -ge 1 ] && echo yes)"
+  check "$call fails: the branch is deleted all the same" "main" "$(branches app)"
+  out="$(run)"; check "$call fails: the next cleanup closes it" "closed" "$(state)"
+done
 
 echo "uncommitted changes"
 setup b

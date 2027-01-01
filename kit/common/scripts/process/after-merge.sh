@@ -9,17 +9,19 @@
 # locally and on the remote, only where it is at the last commit of its merged
 # pull request; otherwise keeps it and says why (merged-branch.sh). Removes
 # the pull request body ../pr-<issue>-body.md from the project folder, if it
-# is still there. Names what the pull request left open, and says when the
-# milestone of the branch's issue has no open issue left.
+# is still there. Names what the pull request left open, and closes an iteration
+# whose issues are all closed.
 #
 # clean-up.sh does the same for every branch of the whole project.
 
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 cd "$(git -C "$HERE" rev-parse --show-toplevel)"
-# Both are read before the switch to main, which may change them.
+# They are read before the switch to main, which may change them.
 # shellcheck source=gh-issues.sh
 source "$HERE/gh-issues.sh"
+# shellcheck source=issue-state.sh
+source "$HERE/issue-state.sh"
 # shellcheck source=merged-branch.sh
 source "$HERE/merged-branch.sh"
 
@@ -45,5 +47,4 @@ if [ -n "$issue" ] && [ -f "../pr-$issue-body.md" ]; then
 fi
 
 report_left_open
-note_milestone "$GH_REPO" "$branch"
-report_milestones
+close_iterations
