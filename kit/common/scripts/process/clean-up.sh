@@ -12,8 +12,8 @@
 # every other local branch, and its remote one, only where it is at the last
 # commit of its merged pull request (merged-branch.sh). What stays is named
 # with the reason. A repository with uncommitted changes is named and left
-# alone. What a merged pull request left open is named, and a milestone that
-# has no open issue left after that.
+# alone. What a merged pull request left open is named. Then an iteration whose
+# issues are all closed is closed, which is the case after its retro.
 #
 # In the project folder: only files with the names handovers use. One that
 # carries the number of an issue or pull request is removed when that is
@@ -28,6 +28,8 @@ PROJECT="$(dirname "$ROOT")"
 cd "$ROOT"
 # shellcheck source=gh-issues.sh
 source "$HERE/gh-issues.sh"
+# shellcheck source=issue-state.sh
+source "$HERE/issue-state.sh"
 # shellcheck source=merged-branch.sh
 source "$HERE/merged-branch.sh"
 
@@ -71,13 +73,12 @@ for repo in "${repos[@]}"; do
     clean_branch "$repo" "$branch" || exit 1
     [ -n "$MERGED_PR" ] || continue
     report_left_open
-    note_milestone "$repo" "$branch"
   done
   echo "on main  $(git log -1 --format='%h %s')"
 done
 
 cd "$ROOT"
-report_milestones                      # once per milestone, not per branch
+close_iterations
 
 # --- the files handed over beside the repositories
 
