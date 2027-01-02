@@ -36,4 +36,6 @@ kept short.
   GraphQL or REST (`rationale.md`, spikes #16 and #42). `sync-board.sh` only writes to
   one, over REST, with the scope `project`.
 - **GraphQL in new scripts**, which includes `gh issue list` and `gh pr list`:
-  a cloud session is refused it, so they use `gh api` (#44).
+  a cloud session is refused it, so they use `gh api` (#44). `setup-board.sh` is the
+  exception: only GraphQL creates views, and a board is reached only from the
+  maintainer's machine anyway (#84).

@@ -27,7 +27,7 @@ kit/                      copied on every install; managed, never edited in a pr
     .claude/rules/process/  the binding rules
     .githooks/pre-commit    refuses commits on main
     .github/ISSUE_TEMPLATE/ idea, feature, bug, spike
-    scripts/process/        issue and iteration helpers and a stand-in for `gh` to try them with, the check whether an issue may start, the status of the project, the board that shows it, cleanup after a merge and of the whole project, idea capture, labels, managed-file and document checks, their tests
+    scripts/process/        issue and iteration helpers and a stand-in for `gh` to try them with, the check whether an issue may start, the status of the project, the board that shows it and its setup, cleanup after a merge and of the whole project, idea capture, labels, managed-file and document checks, their tests
     docs/process.md         the process on one page, with a chart and which skill to use where, then in detail
     docs/feature-specs/     the template of a feature spec
   home/                   the home repository (or the single one): ADR and iteration templates
@@ -38,7 +38,9 @@ templates/                copied once, where the repository has no such file; pr
 plugins/ai-dev-process/   the plugin: one skill per procedure
 .claude-plugin/           the marketplace that lists the plugin
 install.sh                install or upgrade a project
-setup-repository.sh       set up a new repository up to the install: labels, milestone, issue, branch
+setup-repository.sh       set up a new repository up to the install: labels, iteration, issue, branch
+milestones-to-iterations.sh
+                          once, in an upgrade from before 0.6.0: milestones become iteration issues
 finish-setup.sh           check, commit, push and open the adoption pull request
 docs/                     the index, adopting, maintaining, rationale, tech stack, claude.ai project instructions
 tests/                    installer and plugin structure tests

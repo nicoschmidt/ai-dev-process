@@ -96,7 +96,7 @@ rewrite them:
    only where there is something to sort. It lists what exists, what it covers and
    what happens to it: stays, is split, moves, or gets the fixed headings. A large
    document whose section numbers are cited may stay whole. The issue is in no
-   milestone; you put it into the iteration where it fits.
+   iteration; you put it into the one where it fits.
 
 ## A project of one repository
 
@@ -113,9 +113,10 @@ rewrite them:
    - **the repository**, cloned into the project folder under its name;
      created with a README first, so `main` has a commit
    - **the labels** the issue forms need; existing labels are left as they are
-   - **the first milestone**, `000 Setting up`, which the adoption issue goes
-     into. Iterations are milestones; there is no board to set up
-   - **the adoption issue**, "chore: adopt ai-dev-process v<version>"
+   - **the first iteration**, `000 Setting up`: an issue whose sub-issues are its work,
+     with its retro as the last one. When the adoption is merged, the retro is next
+     (`/ai-dev-process:close-iteration`), and then `001` is planned
+   - **the adoption issue**, "chore: adopt ai-dev-process v<version>", in it
    - **the branch** `chore/<number>-ai-dev-process-<version>`, with the number
      read from GitHub
    - **the install** of the release
@@ -135,6 +136,9 @@ rewrite them:
 
    It refuses while `CLAUDE.md` or `.ai-dev-process.conf` still holds a `<…>`
    placeholder.
+
+   Whoever wants [a board](#a-board) sets it up before this step, because its number
+   is in `.ai-dev-process.conf`.
 
 4. **Repository settings**, once CI has run on the pull request:
    - `gh repo edit <owner>/<repo> --delete-branch-on-merge`
@@ -178,9 +182,11 @@ The same steps, with these differences:
 
 - **Check them out in the project folder**, under their repository names. A
   member's `CLAUDE.md` imports `../<home>/CLAUDE.md`.
-- **Per repository**, one run of each script, with its role. Each
-  repository gets the milestone `000 Setting up` with the same title, its own
-  adoption issue and branch, its pull request and its ruleset.
+- **Per repository**, one run of each script, with its role, the home repository
+  first. The iteration `000 Setting up` is there; each repository gets its own
+  adoption issue in it, its branch, its pull request and its ruleset. For a
+  repository that joins later, when that iteration is over, the script says that you
+  choose the iteration.
 
   ```bash
   bash "$AIDP/setup-repository.sh" --role home   <owner>/<home>
@@ -191,7 +197,7 @@ The same steps, with these differences:
   every repository has its settings. It covers all of them, and a deviation
   for any of them is recorded in the home repository's `CLAUDE.md`.
 - **`.ai-dev-process.conf` is identical** in every repository: `home_repo`,
-  `member_repos`.
+  `member_repos`, and the two keys of a board.
 - **The home repository** gets the project's `CLAUDE.md`, vision, roadmap, ADRs
   and iterations. Its ADR-0002 records the repository layout: which repository
   holds what, which are public, and what may never move from private to public.
@@ -206,6 +212,47 @@ The same steps, with these differences:
 A home repository may be created only for that purpose — a private one, for
 instance, when the project's decisions and plans touch material the public
 repositories must not show.
+
+## A board
+
+One page on GitHub that shows every issue of all repositories under its status:
+*Backlog, Ready, In progress, In review, Done*. A project does not need one. A script
+calculates every status and nothing reads them, so there is nothing to keep up
+(`docs/process.md`, *An iteration on GitHub*). One per project, and private.
+
+1. **Once per machine**: `gh auth refresh -s project`.
+2. **A new board**, in the project folder, when the release is installed:
+
+   ```bash
+   cd <home>
+   bash scripts/process/setup-board.sh --create "<project>"
+   cd ..
+   ```
+
+   A board you have already does as well, also one that nobody kept up: no card is lost,
+   and every status is corrected.
+3. **Its owner and number**, which the script prints, go into `.ai-dev-process.conf` in
+   every repository, as `board_owner` and `board_number`. The number of a board you have is in
+   its address.
+4. **Bring it into shape and fill it**:
+
+   ```bash
+   cd <home>
+   bash scripts/process/setup-board.sh
+   cd ..
+   ```
+
+   It adds the statuses that are missing and the views *By iteration* and *Iterations*,
+   and puts every open issue on the board.
+5. **What only the page can do** is listed at the end, with the address for each:
+   - group *By iteration* by *Parent issue*. Then the iterations are headings, and what
+     is in none stands under *No Parent issue*
+   - the rule *Pull request linked to issue*, if it is on, sets *In review*. GitHub's rules
+     write a moment after the script, and it has to correct another value each time
+   - a rule *Auto-add to project* for each repository, as many as your plan allows. Then an
+     idea noted on the phone arrives by itself; without it, with the next step of the work
+
+   Run the script again to see what is left.
 
 ## An existing repository
 
@@ -252,9 +299,14 @@ in `docs/feature-specs/`; earlier ones get none. The pull request template is th
 project's own, so the comments, the line `Feature spec:`, the section *Documents*
 and the item about `docs/changelog.md` are copied into it from the release's.
 
+**From before 0.6.0**, the open milestones become iteration issues: see
+[From milestones](#from-milestones-to-060-or-later). A board is possible again, and is
+set up as in [A board](#a-board), on the upgrade's branch.
+
 **The labels** a release adds are created in each repository, in its folder:
 `bash scripts/process/setup-labels.sh`. Labels that exist are left as they are.
-0.5.0 adds `maintainer`, for steps that change no file.
+0.5.0 adds `maintainer`, for steps that change no file; 0.6.0 adds `iteration` and
+`retro`.
 
 **The instructions of the claude.ai project** belong to the release too, and no pull
 request reaches them. After the merge, renew them from the release's
@@ -272,35 +324,67 @@ installer refuses if a managed file was edited in the repository. That edit is
 either a generic learning (→ upstream issue) or a project matter
 (→ *Process deviations* in `CLAUDE.md`); restore the file, then re-run.
 
-### From a board, to 0.3.0 or later
+### From milestones, to 0.6.0 or later
 
-Since 0.3.0 an iteration is a milestone, and nothing a session needs is kept
-on a project board. A project whose `.ai-dev-process.conf` still names
-`board_number` carries the board over before it installs; in a session,
+Until 0.5.0 an iteration was a milestone of the same title in each repository. Now it is
+one issue in the home repository, and the issues of all repositories are its sub-issues.
+A script of the release carries the plan over. In a session it is part of the upgrade's
+one script; by hand, in the project folder, when the release is installed on the
+upgrade's branch of the home repository:
+
+```bash
+bash "$AIDP/milestones-to-iterations.sh" --show <home>      # says what it would do
+bash "$AIDP/milestones-to-iterations.sh" <home>
+```
+
+For each title that is open somewhere it creates the iteration with the milestone's text,
+puts the issues in, closed ones too, adds the retro, and closes the milestones with a link.
+It can be run again after a failure.
+
+- **The order** is what the lines of a list in the milestone's text begin with: `1. #44,
+  after #41` is #44. What is not named follows by number. The bare list goes from the text,
+  because the sub-issues are the list now; lines that say more stay as remarks.
+- **An iteration that is over**, with its retro written, is given with `--over "<title>"`:
+  its milestones are only closed. Otherwise one without an open issue gets a retro that is
+  due.
+- **A milestone without an issue** becomes an iteration that is still an `idea`.
+- **A milestone that only a private repository has** stays open when the home repository
+  is public, since its title and goal would be read by everybody. Create the iteration
+  with words that may be public, then run the script again.
+- **Milestones that are closed already stay as they are.** They are the history, and
+  nothing reads them.
+
+Merge the upgrade soon after: until then the scripts on `main` look for milestones and find
+none. Files of the project that still call an iteration a milestone are corrected in the
+same pull request (`git grep -n -i milestone`).
+
+### From a board of before 0.3.0
+
+Before 0.3.0 the board held the plan. The version in `.ai-dev-process.lock` says whether
+that is the case, not `board_number` in the conf, which names a view since 0.6.0. Such a
+project carries its board over in the upgrade, straight to iteration issues; in a session,
 `/ai-dev-process:adopt-process` in upgrade mode walks through it.
 
 1. **Read the board's open items** once, in the project folder:
 
    ```bash
-   gh auth refresh -s read:project       # reading a board needs it, once
+   gh auth refresh -s project            # a board needs it, once
    gh project item-list <board_number> --owner <board_owner> --format json --limit 500 \
      --jq '.items[] | select(.status != "Done") | [.content.repository // "-", (.content.number // "draft" | tostring), .status // "-", .iteration // "-", .title] | @tsv' \
      > board-open-items.tsv
    ```
 
-2. **Each iteration with open items becomes a milestone** of the same title,
-   in every repository with items in it, its goal in the description. Its
-   open issues go into it; its epic is closed with a link to the milestone.
-3. **Items without an iteration get no milestone**: refined but not ready,
+2. **Each iteration with open items becomes an iteration issue** of the same title, its
+   goal as the text. Its open issues go into it; its epic is closed with a link to it.
+3. **Items without an iteration go into none**: refined but not ready,
    or still ideas. Draft items become `idea` issues or are dropped.
 4. **An MVP epic** becomes the MVP mark in `docs/roadmap.md` and is closed.
-5. **In the upgrade's pull request**, in every repository: `board_owner` and
-   `board_number` leave `.ai-dev-process.conf`, the board fields row leaves
+5. **In the upgrade's pull request**, in every repository: the board fields row leaves
    the process parameters in `CLAUDE.md`, and so does any deviation about the
    board. In the claude.ai project instructions, `.ai-dev-process.conf` is
    "the repositories", no longer "the board and the repositories".
-6. **The board** may stay as your view, grouped by milestone, or be closed.
-   No session relies on it.
+6. **The old board** can go on as the view: keep both keys and go through
+   [A board](#a-board). Otherwise they leave `.ai-dev-process.conf`, and you close the board.
 
-Steps 2 to 4 are one handover script, idempotent and rehearsed against a
+Steps 2 to 4 are part of the upgrade's script, idempotent and rehearsed against a
 stand-in before it reaches you.

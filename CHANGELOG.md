@@ -16,6 +16,19 @@ Before 1.0.0 a MINOR may also break; the entry says so.
 
 ## Unreleased
 
+**On upgrade**, in this order; `adopt-process` walks through it, and `docs/adopting.md` has
+it in full:
+
+1. Look at what becomes of the open milestones:
+   `bash "$AIDP/milestones-to-iterations.sh" --show <home>`.
+2. Install the release on the upgrade's branch in every repository, and correct the
+   project's own files that call an iteration a milestone.
+3. The upgrade's script creates the labels `iteration` and `retro`, turns the milestones
+   into iteration issues, and opens the pull requests. Merge them soon after: until then the
+   scripts on `main` find no iteration.
+4. Whoever wants a board: `scripts/process/setup-board.sh`, and its two keys in
+   `.ai-dev-process.conf`.
+
 ### Changed
 
 - **An iteration is one issue in the home repository, and its sub-issues are the work**
@@ -28,8 +41,8 @@ Before 1.0.0 a MINOR may also break; the entry says so.
   retro, with the label `retro`. `issue-ready.sh` has the new exit codes 4, the next
   issue is in another repository, and 5, it is the retro. It and `project-status.sh`
   answer `unknown` when GitHub counts more sub-issues than it lists. **On upgrade**,
-  each open milestone becomes an iteration issue (#84), and each repository creates the
-  two labels with `scripts/process/setup-labels.sh`. Why: in a project of several
+  each open milestone becomes an iteration issue, by the script below, and each repository
+  creates the two labels with `scripts/process/setup-labels.sh`. Why: in a project of several
   repositories the plan was in several places, none showed the whole, and a milestone
   has no order a script can read (#42, #81).
 - **Planning and closing write the iteration issue** (breaking, together with the entry
@@ -53,8 +66,27 @@ Before 1.0.0 a MINOR may also break; the entry says so.
   repository's in the order of the work. It fails when GitHub counts more than it lists,
   and a call that fails now ends it with exit code 2 (#82).
 
+- **A new project starts with an iteration issue** (`setup-repository.sh`,
+  `finish-setup.sh`, the templates). `000 Setting up` is created in the home repository with
+  its retro, and the adoption issue of each repository goes into it. So the home repository
+  is set up first; a member finds it in the project folder. Why: the first iteration was the
+  last one that still was a milestone (#84).
+- **A project from before 0.3.0 goes straight to iteration issues** (`adopt-process`,
+  `docs/adopting.md`). It is known by the version in its lock and no longer by
+  `board_number`, which names a view now. Its old board can go on as that view (#84).
+
 ### Added
 
+- **`milestones-to-iterations.sh`**, at the top of the release, carries the open milestones of
+  a project over: the iteration issue with the milestone's text, the issues of all
+  repositories in the order of its list, the retro, and a link in the closed milestones.
+  `--show` says what it would do. What only a private repository has is not copied into a
+  public one. Closed milestones stay as they are. Why: a project under way must not lose its
+  plan, and closed iterations are history that nothing reads (#84).
+- **`scripts/process/setup-board.sh`** creates a private board or takes one that is there,
+  adds the statuses that are missing and two views, puts every issue on it, and lists the few
+  settings that only GitHub's page has. Why: a guide with every setting is followed once and
+  then not again (#84).
 - **A board can show where every issue stands**, and a script keeps it right:
   `scripts/process/sync-board.sh` (`workflow.md`, `handover.md`, `environments.md`).
   It calculates *Backlog, Ready, In progress, In review* and *Done* from the labels,

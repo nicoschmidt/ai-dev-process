@@ -374,6 +374,15 @@ one, or stay open because nobody started. Created with the iteration, it is work
 like any other issue, and its merge is the end. An iteration without a retro is left
 open, and the cleanup says why. *Origin: the maintainer, spike #42 (#82).*
 
+**Milestones are carried over by a script, and closed ones are left alone.** A running
+project must not lose its plan in an upgrade, and an order typed again by hand is an order
+with mistakes. Only what is open is plan. Finished iterations are history that nothing
+reads; made into issues they would fill every list with work that is done, and their retros
+link to the milestones. The script reads the order only from what a list line begins with,
+because the real lists name other issues in their remarks ("merged after #175"). It asks
+where no script can know: whether an iteration without an open issue is over. *Origin: the
+open milestones of two projects, looked at before writing it (#84).*
+
 **An issue is moved alone.** A plan is written in a chat and run later by the
 maintainer. A command that set the whole order would undo what was dragged on the page
 in between, and would have to list every issue to move one. `order_issue` names one
@@ -510,6 +519,12 @@ issue may start calculate the status, so the two cannot disagree. A session may 
 without asking, because it decides nothing and can be repeated. It never fails the step
 it belongs to: the step did its work, and the next run catches up.
 *Origin: #83.*
+
+**A script sets the board up, and lists the clicks that are left.** A board that lacks a
+status or is grouped by something else shows nonsense, and a guide with every setting is
+followed once and then not again. The script can be run at any time and names only what is
+still to do. Statuses keep their identity, so a board that somebody has used already loses
+nothing. *Origin: spike #42 (#84).*
 
 **It looks again after it wrote.** GitHub's own rules for boards write a moment later
 and would win: an issue just added becomes *Backlog*. They also add the sub-issues of
