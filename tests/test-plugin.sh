@@ -94,10 +94,11 @@ rules = root / "kit/common/.claude/rules/process"
 said = [f"{p.name}:{i}" for p in sorted(rules.glob("*.md")) for i, l in enumerate(p.read_text().splitlines(), 1) if "milestone" in l.lower()]
 check("no rule calls it a milestone", said == [], ", ".join(said))
 
-# adopt-process reads and moves the milestones of a project that has them.
-writes = re.compile(r"(?:ensure|set)_milestone|milestone_check|--milestone|-milestone\b|/milestones")
+# milestones-to-iterations.sh, which is no part of what a project gets, is the only one.
+# The stand-in answers for it.
+writes = re.compile(r"(?:ensure|set)_milestone|milestone_check|--milestone|-milestone\b|/milestones(?!-to-iterations)")
 found = [f"{p.relative_to(root)}:{i}" for top in ("kit", "plugins", "templates") for p in sorted((root / top).rglob("*"))
-         if p.is_file() and "adopt-process" not in p.parts
+         if p.is_file() and p.name != "stand-in-gh.sh"
          for i, l in enumerate(p.read_text(errors="ignore").splitlines(), 1) if writes.search(l)]
 check("and nothing but the upgrade writes one", found == [], ", ".join(found))
 

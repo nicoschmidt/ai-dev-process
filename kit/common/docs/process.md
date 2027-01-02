@@ -139,6 +139,10 @@ In *Done*, GitHub's own rule closes the issue, and the script does not open it a
 machine; the script names such an issue. Nothing reads the board, so one that is behind
 does no harm.
 
+To get one, now or later: `bash scripts/process/setup-board.sh --create "<project>"` on your
+own machine. It says what goes into `.ai-dev-process.conf`, and what is left to set on the
+page.
+
 ## What the maintainer gets handed, and what they do
 
 The maintainer owns every step that reaches GitHub, and composes none of them.

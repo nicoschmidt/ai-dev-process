@@ -1,6 +1,6 @@
 ---
 name: adopt-process
-description: Install ai-dev-process in a new or existing project of one or several repositories, or upgrade a project to a newer release - roles, issue, branch, install.sh, process parameters, .ai-dev-process.conf, labels, the first milestone, ruleset and claude.ai project instructions. Use for "neues Projekt aufsetzen", "Prozess übernehmen", "adopt the process", "upgrade ai-dev-process".
+description: Install ai-dev-process in a new or existing project of one or several repositories, or upgrade a project to a newer release - roles, issue, branch, install.sh, process parameters, .ai-dev-process.conf, labels, the first iteration, the board, ruleset and claude.ai project instructions. Use for "neues Projekt aufsetzen", "Prozess übernehmen", "adopt the process", "upgrade ai-dev-process".
 ---
 
 # Adopt or upgrade ai-dev-process
@@ -52,8 +52,11 @@ each repository.
 
    Add `--create public` or `--create private` for a repository that does not
    exist yet. The script clones the repository into the project folder, creates
-   the labels, the milestone `000 Setting up`, the adoption issue in it and
-   the branch carrying the issue's number, and installs the release. Every
+   the labels, the iteration `000 Setting up` with its retro in the home repository, the
+   adoption issue in it and the branch carrying the issue's number, and installs the
+   release. A member finds the home repository in the project folder, so home comes first.
+   When it joins after that iteration is over, its issue is in none: ask which iteration it
+   belongs to, and add `set_iteration` for it (`handover`). Every
    step checks what exists, so a failed run is run again. It stops before any
    commit and lists the placeholders left. Do not compose these steps by hand;
    the script is tested, and `docs/adopting.md` explains what it does.
@@ -88,6 +91,8 @@ With the maintainer — ask, do not guess:
   `docs/architecture.md` says what is decided so far, which may be one sentence.
 - **Date ADR-0001.** ADR-0002 records the repository layout when there are
   several.
+- **A board**, if the maintainer wants one: *The board*, below. Ask once; a project works
+  the same without it.
 
 Then hand over, per repository, in the project folder:
 
@@ -168,8 +173,8 @@ rewrite any. In each repository:
    document, the MVP section of `docs/vision.md`. A plan becomes a section of a
    few sentences; its issue lists and open questions become issues, or are in
    issues already. Finished iterations become lines under *Done*. An iteration
-   that has a milestone already, running or not, gets its section with the
-   milestone's title and goal. Show the maintainer the roadmap before committing
+   that exists on GitHub already, running or not, gets its section with the same
+   title and goal. Show the maintainer the roadmap before committing
    it. What the plans leave behind:
    - A plan's file is removed. Find what links to it
      (`git grep -n "<file name>"`, in every repository) and point it to the
@@ -214,7 +219,7 @@ rewrite any. In each repository:
    - Look for citations before proposing to split:
      `git grep -nE "§ ?[0-9]|[Ss]ection [0-9]"` in each of the project's
      repositories, not only in the one that holds the document.
-   - It goes into no milestone. Which iteration it belongs to is the maintainer's
+   - It goes into no iteration. Which one it belongs to is the maintainer's
      decision, and it is cut then if it is too large for one pull request.
 
 ## upgrade
@@ -226,7 +231,10 @@ a project to the same version.
    the two versions, and say what each change means for this project.
 2. **The iteration**: the upgrade is the first issue of the next iteration
    (`iterations.md`). If that one is not planned yet, plan it
-   first (`plan-iteration`), or ask the maintainer which one.
+   first (`plan-iteration`), or ask the maintainer which one. In a project from before
+   0.6.0 the rules in place would plan a milestone: there the script of step 5 creates
+   the iteration, with a line `ensure_iteration "<NNN short goal>" "<goal>" || exit 1`
+   before the first issue, title and goal from the first open section of the roadmap.
 3. **The provisional branch**: the upgrade's issue does not exist yet, so
    commit on `chore/ai-dev-process-<version>` in each repository. Install
    there; the role comes from the lock. The installer refuses if a managed
@@ -244,7 +252,13 @@ a project to the same version.
      that was approved.
    - **New labels**: after the installation, the script of the next step runs
      `bash scripts/process/setup-labels.sh` in each repository, before it creates an
-     issue. Labels that exist stay as they are. 0.5.0 adds `maintainer`.
+     issue. Labels that exist stay as they are. 0.5.0 adds `maintainer`, 0.6.0
+     `iteration` and `retro`.
+   - **From before 0.6.0, the milestones** become iteration issues: *From milestones*,
+     below.
+   - **From before 0.6.0, a board**, if the maintainer wants one: *The board*, below. Add
+     `board_owner` and `board_number` to `.ai-dev-process.conf`; the installer keeps the
+     project's own file, so the new keys are not in it.
    - Issues refined before the upgrade have no `Docs:` line. It is added when
      the issue is started.
 5. **Hand over one script** in the project folder that works in passes
@@ -260,9 +274,17 @@ a project to the same version.
    #!/usr/bin/env bash
    set -euo pipefail
    PROJECT="$(cd "$(dirname "$0")" && pwd)"
-   VERSION=0.5.0
+   VERSION=0.6.0
    ITERATION="004 Session journal"
    REPOS="<home> <member>"
+
+   # 0. from before 0.6.0: every open milestone becomes an iteration issue
+   bodies=()
+   if [ -f "$PROJECT/milestones-to-iterations.sh" ]; then
+     cd "$PROJECT"
+     bash milestones-to-iterations.sh "${REPOS%% *}" || exit 1
+     bodies+=("$PROJECT/milestones-to-iterations.sh")
+   fi
 
    # 1. the issue in every repository, each naming the others
    issues=()
@@ -302,7 +324,7 @@ a project to the same version.
    done
 
    # 3. the issue that sorts the documents, where a body was drafted for it
-   bodies=("$PROJECT/issue-upgrade-$VERSION-body.md" "$PROJECT/pr-upgrade-$VERSION-body.md")
+   bodies+=("$PROJECT/issue-upgrade-$VERSION-body.md" "$PROJECT/pr-upgrade-$VERSION-body.md")
    for repo in $REPOS; do
      body="$PROJECT/issue-documents-$repo-body.md"
      [ -f "$body" ] || continue
@@ -320,23 +342,60 @@ a project to the same version.
    a setup (*Fill in*, above): hand it over with the script, to run after it
    in the home repository, whose checkout is then on the upgrade's branch. A
    deviation it prints is committed on that branch, before the merge.
+   From the script to the merge, the scripts on `main` of a project from before 0.6.0
+   find no iteration, because its milestones are closed. So nothing else is started in
+   between; say so.
 7. **After the merge, the claude.ai project's instructions.** When the template
    changed between the two versions, as it did in 0.5.0, hand over the new text, as
    in *The claude.ai project*, below, in a file in the project folder that the
    maintainer pastes and then removes. Ask for the present text first and keep what
    the project added. No pull request reaches it, so a chat would go on with the old one.
 
-### From a board (a lock before 0.3.0, `board_number` in the conf)
+### From milestones (a lock before 0.6.0)
 
-Since 0.3.0 an iteration is a milestone and nothing a session needs is kept
-on a board. Before installing, carry what the board holds over:
+Until 0.5.0 an iteration was a milestone of the same title in each repository. Now it is
+one issue in the home repository, and its sub-issues are the work. A script of the
+release carries the plan over; nothing is deleted.
 
-1. **Read the board once**, on the maintainer's machine, the only place with
-   GraphQL. Hand over, in the project folder, with the values from
+1. **Look at what would become of it**, once the release is installed on the provisional
+   branch. This only reads, so run it yourself, in the project folder:
+
+   ```bash
+   bash "$AIDP/milestones-to-iterations.sh" --show <home>
+   ```
+
+   Show the maintainer each title with its issues in order, and ask in one round what
+   the script cannot know:
+   - *Every issue is closed*: is the iteration over, with its retro written? Then it gets
+     `--over "<title>"`, which only closes its milestones. Otherwise it becomes an
+     iteration whose retro is due.
+   - *Named in the order, but in no milestone of this title*: it is not added. If it
+     belongs there, a `set_iteration` in the script does it.
+   - *Only in a private repository, and the home repository is public*: it stays open.
+     Propose a title and a goal that may be public, and add `ensure_iteration` with the
+     same title before the script runs; with another title, `set_iteration` for its issues.
+   - *A sub-issue of another issue now*: it moves to the iteration, because an issue has one
+     parent.
+2. **Copy the script** beside the upgrade's (step 5), which runs it first and removes it:
+   `cp "$AIDP/milestones-to-iterations.sh" .` Add the options the answers need.
+3. **The project's own files** that call an iteration a milestone are corrected on the same
+   branch: `git grep -n -i milestone`, in every repository. Mostly `CLAUDE.md`,
+   `docs/roadmap.md`, `docs/iterations/README.md` and a comment in `docs/changelog.md`; the
+   release's `templates/` have the new words. Finished retros stay as they are.
+
+### From a board of before 0.3.0
+
+Go by the version in the lock. `board_number` in the conf says nothing: since 0.6.0 a
+project may have a board again, as a view that a script fills. In a project from before
+0.3.0 the board holds the plan, so carry it over before anything else. It goes straight to
+iteration issues; there are no milestones in between.
+
+1. **Read the board once**, on the maintainer's machine, the only place where it can be
+   reached. Hand over, in the project folder, with the values from
    `.ai-dev-process.conf`:
 
    ```bash
-   gh auth refresh -s read:project       # reading a board needs it, once
+   gh auth refresh -s project            # a board needs it, once
    gh project item-list <board_number> --owner <board_owner> --format json --limit 500 \
      --jq '.items[] | select(.status != "Done") | [.content.repository // "-", (.content.number // "draft" | tostring), .status // "-", .iteration // "-", .title] | @tsv' \
      > board-open-items.tsv
@@ -344,32 +403,54 @@ on a board. Before installing, carry what the board holds over:
 
    Ask the maintainer to paste the file, or read it from the project folder.
 2. **Propose the mapping**, one line per item, and let the maintainer decide:
-   - each iteration with open items becomes a milestone of the same title, in
-     every repository with items in it; its description is the goal sentence
-     from the iteration's epic or iteration file
-   - its open issues go into it; an epic is closed with a link to the
-     milestone instead
-   - items without an iteration get no milestone, which now means refined but
+   - each iteration with open items becomes an iteration issue of the same title; its text
+     is the goal sentence from the iteration's epic or iteration file
+   - its open issues go into it, in the order of the board; an epic is closed with a link
+     to the iteration
+   - items without an iteration go into none, which now means refined but
      not ready, or still an idea
    - an MVP epic becomes the MVP mark in `docs/roadmap.md`, in the upgrade's
      pull request, and is closed with a link to it
    - a draft item becomes an `idea` issue, or is dropped
-3. **Hand over one script** in the project folder that applies it with the
-   new release's helpers (`source "$AIDP/kit/common/scripts/process/gh-issues.sh"`):
-   `ensure_milestone`, `set_milestone`, `gh issue close <epic> --comment …`,
-   and `handover_done board-open-items.tsv`, with every other file it read, as
-   its last line, run in one of the repositories.
-   Exercise it against a stand-in first; it must be safe to run twice.
-4. **In the upgrade's pull request**, in every repository: remove
-   `board_owner` and `board_number` from `.ai-dev-process.conf`, the board
-   fields row from the process parameters in `CLAUDE.md`, and any deviation
-   that names the board. An iteration file written as a plan moves into
-   `docs/roadmap.md`, as above.
-5. **The board** may stay as the maintainer's view, grouped by milestone, or
-   be closed (`gh project close <number> --owner <owner>`). The maintainer
-   decides; no session relies on it.
+3. **Put it into the upgrade's script**, before its first issue, with the helpers it
+   sources: `ensure_iteration`, `set_iteration`, `gh issue close <epic> --comment …`, and
+   `board-open-items.tsv` among the files that `handover_done` removes. Exercise it
+   against the stand-in; it must be safe to run twice.
+4. **In the upgrade's pull request**: remove the board fields row from the process
+   parameters in `CLAUDE.md`, and any deviation that names the board. An iteration file
+   written as a plan moves into `docs/roadmap.md`, as above.
+5. **The old board** can go on as the view: `board_owner` and `board_number` stay in the
+   conf, and *The board*, below, brings it into shape. Otherwise both keys leave the conf,
+   and the maintainer closes the board (`gh project close <number> --owner <owner>`).
 6. The claude.ai project instructions name `.ai-dev-process.conf` as "the
    board and the repositories": update that line to "the repositories".
+
+## The board
+
+For a maintainer who wants one page with every issue of all repositories under its
+status. It is a view: a script fills it, and nothing reads it (`workflow.md`). One per
+project, private. Everything here runs on the maintainer's machine.
+
+1. **A new one, or one that is there.** Ask. For a new one hand over, in the project folder,
+   once the release is installed:
+
+   ```bash
+   gh auth refresh -s project            # a board needs it, once
+   cd <home>
+   bash scripts/process/setup-board.sh --create "<project>"
+   cd ..
+   ```
+
+   It prints the board's number.
+2. **Write `board_owner` and `board_number`** into `.ai-dev-process.conf`, the same in every
+   repository, on the branch of the setup or the upgrade.
+3. **Bring it into shape and fill it**: hand over the same block with
+   `bash scripts/process/setup-board.sh`, without an option. In an upgrade it runs after the
+   script of step 5, which makes the iterations.
+4. **Go through what it lists**: the few settings that only GitHub's page has, each with its
+   address. It names only what is still to do, so it is run again to check.
+
+From then on nobody has to think of it (`handover.md`).
 
 ## The claude.ai project
 

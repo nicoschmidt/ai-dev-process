@@ -51,7 +51,7 @@ add() {
   NEW="$2"
   [ -n "$NEW" ] || NEW="$(jq --arg r "$1" '[.[] | select(.repo == $r) | .number] | (max // 16) + 1' "$DB")"
   change --arg r "$1" --argjson n "$NEW" --arg t "$3" --arg l "$4" --arg s "$5" --arg b "$6" '
-    . + [{id: (700001 + length), repo: $r, number: $n, title: $t, body: $b, state: $s, state_reason: null,
+    . + [{id: ((map(.id) | max // 700000) + 1), repo: $r, number: $n, title: $t, body: $b, state: $s, state_reason: null,
           labels: ($l | split(",")), children: []}]'
 }
 

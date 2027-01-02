@@ -144,6 +144,25 @@ check "with the drafted body" "Sort these." "$(text 'o/code#6')"
 check "and none in the other" "0" "$(bash "$STAND_IN" stand-in show | grep -c '^o/home.*sort the documents')"
 check "removes the script and its files" "0" "$(files)"
 
+echo "from before 0.6.0, with milestones"
+setup milestones 17:home 5:code
+# The plan as it was: milestones, and no iteration issue
+jq 'map(select(.number != 2 and .number != 4)) | map(.children = [])' "$GH_STATE/issues.json" > "$GH_STATE/new" && mv "$GH_STATE/new" "$GH_STATE/issues.json"
+have o/code 2 "Show the journal" type:feature
+bash "$STAND_IN" stand-in milestone o/home 1 "004 Session journal" open $'A journal is kept.\n\n- o/code#2\n- #3' 3
+bash "$STAND_IN" stand-in milestone o/code 1 "004 Session journal" open "" 2
+cp "$SRC/milestones-to-iterations.sh" "$PROJECT/"
+out="$(GH_STOP="pr create o/code" run)"
+check "a failure behind it: leaves everything in place" "4" "$(files)"
+out="$(run)"; code=$?
+check "succeeds" "0" "$code"
+[ "$code" -eq 0 ] || echo "$out"
+check "one iteration, the upgrade first, then the order of before, the retro last" \
+  "004 Session journal: upgrade upgrade o/code#2 o/home#3 retro" \
+  "$(bash "$STAND_IN" stand-in show | sed -n 's/^o\/home#[0-9]* \(004 Session journal\) .*/\1:/p; s/^  .* chore: upgrade .*/upgrade/p; s/^  .*: retro .*/retro/p; s/^  \(o[^ ]*\) [SW].*/\1/p' | tr '\n' ' ' | sed 's/ $//')"
+check "both milestones are closed" "2" "$(bash "$STAND_IN" stand-in show | grep -c '^milestone .* closed$')"
+check "removes the scripts and their files" "0" "$(files)"
+
 echo "one repository"
 setup one 8:app
 out="$(run)"; code=$?
