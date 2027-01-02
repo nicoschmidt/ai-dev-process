@@ -512,9 +512,11 @@ it belongs to: the step did its work, and the next run catches up.
 *Origin: #83.*
 
 **It looks again after it wrote.** GitHub's own rules for boards write a moment later
-and would win: an issue just added becomes *Backlog*. And it never sets *Done* on an
+and would win: an issue just added becomes *Backlog*. They also add the sub-issues of
+an iteration while the script does, so "already there" is no failure; the trial on a
+real board stopped at that. And it never sets *Done* on an
 open issue, because a rule that is on by default would then close it.
-*Origin: spike #42 (#83).*
+*Origin: spike #42 and the trial of #83.*
 
 **A chat attaches the project's repositories instead of reading the web.** What and
 why is worked out in chat, so its commands have to run there. A new chat has `gh` and

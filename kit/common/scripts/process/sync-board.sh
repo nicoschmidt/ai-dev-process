@@ -22,8 +22,9 @@
 # pull requests, drafts and archived items on the board are left alone.
 #
 # GitHub's own rules write to the board as well, a moment later: an issue that was added
-# becomes Backlog, for instance. So after it wrote something the script waits and looks
-# again, until nothing is wrong. Run a second time, it changes nothing.
+# becomes Backlog, and an iteration brings its sub-issues along. What is new also takes
+# some seconds to show up in the list. So after it wrote something the script waits and
+# looks again, until nothing is wrong. Run a second time, it changes nothing.
 #
 # It prints what it changed. Without a board in the conf (board_owner, board_number), or
 # where the board cannot be reached, as in a chat, it says so in one line and succeeds.
@@ -47,7 +48,7 @@ if [ -z "$OWNER" ] || [ -z "$NUMBER" ]; then
 fi
 issues_connect > /dev/null || { issues_connect; exit 2; }
 
-WAIT="${BOARD_WAIT:-5}"                # seconds GitHub's own rules get before the next look
+WAIT="${BOARD_WAIT:-8}"                # seconds GitHub's own rules get before the next look; they took up to 6
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
 
@@ -172,7 +173,7 @@ set_status() {         # set_status <item> <status>
 say() { grep -qxF -- "$1" "$WORK/said" || { echo "$1" | tee -a "$WORK/said"; }; }    # what comes again is said once
 
 settled=""
-for round in 1 2 3 4; do
+for round in 1 2 3 4 5 6; do
   [ "$round" -eq 1 ] || sleep "$WAIT"
   todo
   wrote=""
@@ -180,9 +181,13 @@ for round in 1 2 3 4; do
     case "$what" in
       stays) say "stays    $name: $now on the board, and nothing started is seen here"; continue ;;
       add)
-        gh api "$BOARD/items" -f type=Issue -F id="$id" > "$WORK/added" 2> "$WORK/err" \
-          || unknown "gh api $BOARD/items failed, so $name is not on the board: $(tail -n 1 "$WORK/err")"
-        item="$(jq -r '.id // empty' "$WORK/added")"
+        if gh api "$BOARD/items" -f type=Issue -F id="$id" > "$WORK/added" 2> "$WORK/err"; then
+          item="$(jq -r '.id // empty' "$WORK/added")"
+        elif grep -qi "already exists" "$WORK/err"; then
+          item=""                      # a rule of GitHub's was faster; the next look finds it
+        else
+          unknown "gh api $BOARD/items failed, so $name is not on the board: $(tail -n 1 "$WORK/err")"
+        fi
         say "added    $name: $status"
         [ -z "$item" ] || set_status "$item" "$status" "$name"
         ;;
