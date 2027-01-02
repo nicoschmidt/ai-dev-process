@@ -17,8 +17,9 @@ export STAND_IN="$HERE/stand-in-gh.sh" BOARD_WAIT=0
 # The stand-in: issues are kept by stand-in-gh.sh. The board is $GH_STATE/board, a list
 # of {item, id of the issue, status, archived}; $GH_STATE/extra are items that are no
 # issues of the project. $GH_STATE/<repository>.branches and .pulls are lists. RULE is
-# what GitHub's own rule sets on an issue that was added, seen at the next look. A call
-# whose arguments contain GH_FAIL fails.
+# what GitHub's own rule sets on an issue that was added, seen at the next look. With
+# AUTO=1 an issue brings its sub-issues along, as GitHub's rule does. LAG is how many
+# looks leave out an item that is new. A call whose arguments contain GH_FAIL fails.
 mkdir -p "$WORK/bin"
 cat > "$WORK/bin/gh" <<'STANDIN'
 #!/usr/bin/env bash
@@ -38,15 +39,21 @@ case "$*" in
       {id: 9, name: "Status", data_type: "single_select", options: ($names | split(",") | map({id: "opt-\(.)", name: {raw: ., html: .}}))}]' ;;
   "api --paginate $base/items?"*"fields=9"*)
     change 'map(if .rule then .status = .rule | del(.rule) else . end)'
-    jq --slurpfile board "$S/board" --slurpfile extra "$S/extra" '. as $all | [$board[0][] | . as $b | $all[] | select(.id == $b.id)
+    cp "$S/board" "$S/board.seen"; change 'map(if (.hidden // 0) > 0 then .hidden -= 1 else . end)'
+    jq --slurpfile board "$S/board.seen" --slurpfile extra "$S/extra" '. as $all | [$board[0][] | select((.hidden // 0) == 0) | . as $b | $all[] | select(.id == $b.id)
       | {id: $b.item, content_type: "Issue", archived_at: (if $b.archived then "2026-11-01T10:00:00Z" else null end),
          content: {id, number, title, state, repository_url: "https://api.github.com/repos/\(.repo)"},
          fields: [{id: 9, name: "Status", data_type: "single_select", value: (if $b.status then {name: {raw: $b.status}} else null end)}]}]
       + $extra[0]' "$S/issues.json" ;;
   "api $base/items -f type=Issue -F id="*)
     id="${a##*id=}"
-    change --argjson id "$id" --arg rule "${RULE:-}" 'if any(.[]; .id == $id) then . else . + [{item: ($id + 5000), id: $id, status: null}
-      + (if $rule == "" then {} else {rule: $rule} end)] end'
+    if jq -e --argjson id "$id" 'any(.[]; .id == $id)' "$S/board" > /dev/null; then
+      echo "gh: Content already exists in this project (HTTP 422)" >&2; exit 1
+    fi
+    change --argjson id "$id" --arg rule "${RULE:-}" --arg auto "${AUTO:-}" --argjson lag "${LAG:-0}" --slurpfile issues "$S/issues.json" '
+      map(.id) as $there | . + [($id, (select($auto != "") | $issues[0][] | select(.id == $id) | .children[]))
+        | select(. as $i | $there | index($i) | not) | {item: (. + 5000), id: ., status: null, hidden: $lag}
+        + (if $rule == "" then {} else {rule: $rule} end)]'
     echo "{\"id\": $((id + 5000))}" ;;
   "api -X PATCH $base/items/"*)
     item="${4##*/}"; body="$(cat)"
@@ -184,6 +191,13 @@ project e
 out="$(RULE=Backlog run)"; code=$?
 check "what is Ready does not end in Backlog" "0 Ready Ready In review" "$code $(board o/home#11) $(board o/home#2) $(board o/home#10)"
 check "and is named once, not for each correction" "10 0" "$(grep -c '^added ' <<<"$out") $(grep -c '^set ' <<<"$out")"
+for lag in 0 1 2; do
+  project "auto$lag"
+  out="$(AUTO=1 RULE=Backlog LAG=$lag run)"; code=$?
+  check "it adds the sub-issues of an iteration meanwhile, seen $lag looks later: no failure, and all are right" \
+    "0 In Progress Ready Ready In review In Progress" "$code $(board o/home#1) $(board o/home#11) $(board o/home#12) $(board o/home#10) $(board o/code#10)"
+  check "seen $lag looks later: each is named once, as added" "10 0" "$(grep -c '^added ' <<<"$out") $(grep -c '^set ' <<<"$out")"
+done
 project f
 out="$(STUBBORN=Done run)"; code=$?
 check "a rule that writes again each time: gives up, and says so" "2 1" "$code $(grep -c '^unknown  the board ann/7 was changed again' <<<"$out")"
