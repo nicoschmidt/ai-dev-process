@@ -15,19 +15,21 @@
 #   1. the repository, cloned into the project folder under its name;
 #      created on GitHub first only with --create
 #   2. the labels the issue forms need (existing ones are left alone)
-#   3. the milestone "000 Setting up"
-#   4. the adoption issue in that milestone
+#   3. the iteration "000 Setting up" in the home repository, an issue with its retro
+#   4. the adoption issue, in that iteration
 #   5. the branch chore/<issue>-ai-dev-process-<version>, with the number
 #      read from GitHub
 #   6. the install, with the role
+#
+# The home repository comes first: a member finds it in the project folder by its lock.
 #
 # It stops before anything is committed. Fill in the project files, then run
 # finish-setup.sh. A run that failed halfway is simply run again.
 
 set -euo pipefail
 SRC="$(cd "$(dirname "$0")" && pwd -P)"
-MILESTONE="000 Setting up"
-MILESTONE_GOAL="The process runs end to end, and the first iteration can be planned."
+ITERATION="000 Setting up"
+ITERATION_GOAL="The process runs end to end, and the first iteration can be planned."
 
 die() { echo "setup: $*" >&2; exit 1; }
 step() { echo; echo "== $*"; }
@@ -78,22 +80,33 @@ git -C "$NAME" rev-parse -q --verify HEAD >/dev/null \
 
 export GH_REPO="$FULL"
 
+HOME_REPO="$FULL"
+if [ "$ROLE" = "member" ]; then
+  # shellcheck source=kit/common/scripts/process/gh-issues.sh
+  HOME_REPO="$(source "$SRC/kit/common/scripts/process/gh-issues.sh"
+    for lock in */.ai-dev-process.lock; do
+      if [ -f "$lock" ] && grep -qx 'role home' "$lock"; then cd "${lock%/*}" && repo_from_remote; break; fi
+    done)" || true
+  [ -n "$HOME_REPO" ] || die "the home repository is not in this folder yet. Set it up first, with --role home."
+fi
+
 step "2. Labels"
 bash "$SRC/kit/common/scripts/process/setup-labels.sh" || die "setup-labels.sh failed for $FULL."
 
-step "3. Milestone '$MILESTONE'"
+step "3. The iteration '$ITERATION' in $HOME_REPO"
 # shellcheck source=kit/common/scripts/process/gh-issues.sh
 source "$SRC/kit/common/scripts/process/gh-issues.sh"
-milestones="$(gh api "repos/$FULL/milestones?state=all&per_page=100")" || die "gh api milestones failed for $FULL."
-case "$(jq -r --arg t "$MILESTONE" 'first(.[] | select(.title == $t) | .state) // empty' <<<"$milestones")" in
-  open) echo "exists   milestone '$MILESTONE' in $FULL" ;;
-  closed) die "Milestone '$MILESTONE' in $FULL is closed: reopen it on GitHub." ;;
-  *)
-    gh api "repos/$FULL/milestones" -f title="$MILESTONE" -f description="$MILESTONE_GOAL" >/dev/null \
-      || die "gh api create milestone failed for $FULL."
-    echo "created  milestone '$MILESTONE' in $FULL"
-    ;;
-esac
+if [ "$ROLE" = "member" ]; then
+  GH_REPO="$HOME_REPO" find_iteration "$ITERATION" || exit 1
+  if [ "$FOUND_STATE" = "open" ]; then echo "exists   $FOUND"
+  else
+    echo "none     it is over, or was never there. The adoption issue goes into no iteration;"
+    echo "         put it into the one where it belongs (set_iteration)."
+    ITERATION=""
+  fi
+else
+  GH_REPO="$HOME_REPO" ensure_iteration "$ITERATION" "$ITERATION_GOAL" || exit 1
+fi
 
 step "4. The adoption issue"
 create_issue "type:chore" "" "chore: adopt ai-dev-process v$VERSION" <<BODY || exit 1
@@ -108,9 +121,11 @@ Acceptance criteria:
 
 Needs: none.
 BODY
-ISSUE="$LAST_ISSUE_NUMBER"
-gh issue edit "$ISSUE" --milestone "$MILESTONE" >/dev/null || die "gh issue edit failed: #$ISSUE is not in '$MILESTONE'."
-BRANCH="chore/$ISSUE-ai-dev-process-$VERSION"
+NUMBER="$LAST_ISSUE_NUMBER"          # not ISSUE, which the helpers use
+if [ -n "$ITERATION" ]; then
+  GH_REPO="$HOME_REPO" set_iteration "$FULL#$NUMBER" "$ITERATION" || exit 1
+fi
+BRANCH="chore/$NUMBER-ai-dev-process-$VERSION"
 
 step "5. The branch $BRANCH"
 current="$(git -C "$NAME" symbolic-ref --short -q HEAD || true)"

@@ -1,12 +1,12 @@
 # Roadmap
 
 The goals of the coming iterations and their order, and nothing else. Issues
-and their status are in the milestone. It changes when an iteration is planned
+and their status are in the iteration's issue. It changes when an iteration is planned
 and when one closes. The rules are in `.claude/rules/process/iterations.md`.
 
 <!-- A section is a sentence or two each: no issue numbers, no checkboxes, no
-     status. The milestone `001 <short goal>` is made from the first section
-     that has none, with its title and goal word for word. Keep the empty line above each
+     status. The iteration `001 <short goal>` is made from the first section
+     that has no issue, with its title and goal word for word. Keep the empty line above each
      `---`: without it, Markdown makes the text above a heading. -->
 
 ## Iteration 001 — <short goal>
