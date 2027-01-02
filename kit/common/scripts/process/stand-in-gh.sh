@@ -14,6 +14,11 @@
 #   bash create-export.sh
 #   gh stand-in show                                             # what is there now
 #
+# A project from before 0.6.0 has milestones, and a repository can be private:
+#
+#   gh stand-in milestone owner/app 3 "003 Export" open "Its text" 44 45   # with its issues
+#   gh stand-in private owner/data
+#
 # $GH_STATE/calls gets a line for each call. GH_FAIL="issue create" makes that call
 # fail, and GH_FAIL_ON=<text> only where its arguments contain the text. To see a
 # script stop in the middle, and go on when it is run again. GH_LAG=1 leaves the newest
@@ -22,7 +27,9 @@
 set -uo pipefail
 S="${GH_STATE:?set GH_STATE to a directory}"
 DB="$S/issues.json"
+MS="$S/milestones.json"
 [ -s "$DB" ] || echo '[]' > "$DB"
+[ -s "$MS" ] || echo '[]' > "$MS"
 
 refuse() { echo "stand-in refused: $*" >&2; exit 1; }
 argval() {             # argval <flag> <args…>: the value after the flag
@@ -65,12 +72,23 @@ if [ "${1:-}" = "stand-in" ]; then
       add "$3" "$4" "$5" "${6:-}" "${7:-open}" ""
       [ -z "${8:-}" ] || change --arg r "${8%#*}" --argjson p "${8##*#}" '
         last.id as $id | map(if .repo == $r and .number == $p then .children += [$id] else . end)' ;;
+    milestone)
+      r="$3" n="$4"
+      jq --arg r "$r" --argjson n "$n" --arg t "$5" --arg s "${6:-open}" --arg d "${7:-}" \
+        '. + [{repo: $r, number: $n, title: $t, state: $s, description: $d}]' "$MS" > "$MS.new" && mv "$MS.new" "$MS"
+      shift "$(( $# < 7 ? $# : 7 ))"
+      for i in "$@"; do
+        there "$r" "$i" || { echo "stand-in: there is no $r#$i to put into the milestone" >&2; exit 2; }
+        change --arg r "$r" --argjson i "$i" --argjson n "$n" 'map(if .repo == $r and .number == $i then .milestone = $n else . end)'
+      done ;;
+    private) echo "$3" >> "$S/private" ;;
     show)
+      jq -r '.[] | "milestone \(.repo) \(.title)\(if .state == "open" then "" else " closed" end)"' "$MS"
       jq -r '. as $all
         | def line: "\(.repo)#\(.number) \(.title) [\(.labels | join(", "))]" + (if .state == "open" then "" else " \(.state)" end);
         .[] | select(.id as $id | all($all[]; .children | index($id) | not))
         | line, (.children[] as $c | $all[] | select(.id == $c) | "  " + line)' "$DB" ;;
-    *) echo "usage: gh stand-in add <owner/repo> <number> <title> [<labels>] [<state>] [<parent>] | show" >&2; exit 2 ;;
+    *) echo "usage: gh stand-in add <owner/repo> <number> <title> [<labels>] [<state>] [<parent>] | milestone … | private <owner/repo> | show" >&2; exit 2 ;;
   esac
   exit 0
 fi
@@ -118,6 +136,9 @@ if [ "$1" = "api" ]; then
     "GET issues/"*"/sub_issues") key="api sub_issues" ;;
     "PATCH issues/"*) key="api edit issue" ;;
     "GET issues/"*) key="api issue" ;;
+    "GET milestones") key="api milestones" ;;
+    "PATCH milestones/"*) key="api edit milestone" ;;
+    "GET $path") key="api repository" ;;
     "GET issues") key="api issues"; case "$path" in *labels=iteration*) key="api iterations" ;; esac ;;
     *) key="api $method $rest" ;;
   esac
@@ -163,9 +184,21 @@ case "$key" in
   "api issues"|"api iterations")
     label="$(sed -n 's/.*[?&]labels=\([^&]*\).*/\1/p' <<<"$path")"
     state="$(sed -n 's/.*[?&]state=\([^&]*\).*/\1/p' <<<"$path")"
-    jq --arg r "$repo" --arg l "$label" --arg s "${state:-open}" \
+    of="$(sed -n 's/.*[?&]milestone=\([0-9]*\).*/\1/p' <<<"$path")"
+    jq --arg r "$repo" --arg l "$label" --arg s "${state:-open}" --argjson m "${of:-null}" \
       --argjson lag "$([ "$key" = "api iterations" ] && echo "${GH_LAG:-0}" || echo 0)" "$ANSWER"'. as $all | map(select(.repo == $r
-      and ($l == "" or (.labels | index($l))) and ($s == "all" or .state == $s)) | answer($all)) | reverse | .[$lag:]' "$DB" ;;
+      and ($l == "" or (.labels | index($l))) and ($m == null or .milestone == $m) and ($s == "all" or .state == $s)) | answer($all)) | reverse | .[$lag:]' "$DB" ;;
+  "api milestones")
+    state="$(sed -n 's/.*[?&]state=\([^&]*\).*/\1/p' <<<"$path")"
+    jq --arg r "$repo" --arg s "${state:-open}" 'map(select(.repo == $r and ($s == "all" or .state == $s)) | del(.repo))' "$MS" ;;
+  "api edit milestone")
+    jq -e --arg r "$repo" --argjson n "$n" 'any(.[]; .repo == $r and .number == $n)' "$MS" > /dev/null || refuse "$* (HTTP 404)"
+    jq --arg r "$repo" --argjson n "$n" --argjson f "$fields" '
+      map(if .repo == $r and .number == $n then . + ($f | {state, title, description} | with_entries(select(.value != null))) else . end)' \
+      "$MS" > "$MS.new" && mv "$MS.new" "$MS"
+    echo '{}' ;;
+  "api repository")
+    jq -n --arg r "$repo" --argjson p "$(grep -qxF -- "$repo" "$S/private" 2>/dev/null && echo true || echo false)" '{full_name: $r, private: $p}' ;;
   "api sub_issues")
     need
     jq --argjson c "$(children)" "$ANSWER"'. as $all | [$c[] as $id | $all[] | select(.id == $id) | answer($all)]' "$DB" ;;
