@@ -357,6 +357,11 @@ Until 0.5.0 an iteration was a milestone of the same title in each repository. N
 one issue in the home repository, and its sub-issues are the work. A script of the
 release carries the plan over; nothing is deleted.
 
+**First, the handover scripts still in the project folder**, which have not run
+(`handover.md`): name them, and have them run before the upgrade. They call helpers for
+milestones that are gone with the release. One that should not run yet is written again
+after the merge.
+
 1. **Look at what would become of it**, once the release is installed on the provisional
    branch. This only reads, so run it yourself, in the project folder:
 
