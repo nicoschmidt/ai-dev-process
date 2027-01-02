@@ -16,10 +16,21 @@ Before 1.0.0 a MINOR may also break; the entry says so.
 
 ## Unreleased
 
-**On upgrade**, in this order; `adopt-process` walks through it, and `docs/adopting.md` has
-it in full:
+## 0.6.0 — 2027-01-02
 
-1. Look at what becomes of the open milestones:
+An iteration is planned in one place for all repositories of a project: it is one issue
+in the home repository, and its sub-issues, from every repository, are the work in
+order. Planning and closing write it, and it closes by itself after its retro. Whoever
+wants to see where every issue stands gets a board, on which a script calculates each
+status.
+
+**Breaking:** iterations are no longer milestones, and the helpers that wrote those are
+gone. An upgrade from 0.5.0 does the following, in this order; `adopt-process` in upgrade
+mode walks through it, and `docs/adopting.md` has it in full (*From milestones*). From an
+older version, the steps of the releases in between come as well, in the same upgrade.
+
+1. Before anything else, run the handover scripts that are still in the project folder, or
+   have them written again after the upgrade. Then look at what becomes of the open milestones:
    `bash "$AIDP/milestones-to-iterations.sh" --show <home>`.
 2. Install the release on the upgrade's branch in every repository, and correct the
    project's own files that call an iteration a milestone.
@@ -65,7 +76,6 @@ it in full:
 - **`iteration-evidence.sh "<title>"` reads the iteration's sub-issues**, each
   repository's in the order of the work. It fails when GitHub counts more than it lists,
   and a call that fails now ends it with exit code 2 (#82).
-
 - **A new project starts with an iteration issue** (`setup-repository.sh`,
   `finish-setup.sh`, the templates). `000 Setting up` is created in the home repository with
   its retro, and the adoption issue of each repository goes into it. So the home repository
