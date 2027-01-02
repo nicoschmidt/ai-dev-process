@@ -19,6 +19,7 @@ FAILURES=0
 mkdir -p "$WORK/bin"
 cp "$HERE/stand-in-gh.sh" "$WORK/bin/gh"; chmod +x "$WORK/bin/gh"
 export PATH="$WORK/bin:$PATH"
+cd "$WORK"                     # in no repository, whose .ai-dev-process.conf would count
 
 reset() {              # no issues, no calls, and nothing remembered by the helpers
   rm -rf "$GH_STATE"; mkdir -p "$GH_STATE"; : > "$CALLS"
@@ -247,7 +248,7 @@ GH_REPO=o/home order_issue 19 before o/code#13 > /dev/null
 GH_REPO=o/code order_issue 20 after o/home#19 > /dev/null
 check "named with their repository, and put in order from either" "o/home#19 o/code#20 o/code#13 o/home#18" \
   "$(show | sed -n 's/^  \([^ ]*\) .*/\1/p' | tr '\n' ' ' | sed 's/ $//')"
-cd "$HERE" || exit 1
+cd "$WORK" || exit 1
 rm -rf "$tmp"
 
 echo "ensure_iteration"

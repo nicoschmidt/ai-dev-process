@@ -40,6 +40,10 @@ A skill never contradicts a rule. It may say *how*; the rule says *what*.
 
 ## A release
 
+The iteration is an issue titled with the version, and the release is its last
+sub-issue, labelled `retro` (`CLAUDE.md`, process deviations). The cleanup after its merge
+closes the iteration. Releases up to 0.5.0 were milestones.
+
 When `Unreleased` holds something a project should have:
 
 1. Decide the version by the rules at the top of `CHANGELOG.md`.

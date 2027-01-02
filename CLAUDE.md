@@ -68,7 +68,7 @@ projects and the sessions working in them.
   learnings issues it leaves, not a file in `docs/iterations/`, which this
   repository does not have. So the last sub-issue, labelled `retro`, is the release
   itself, made as `docs/maintaining.md` says and not with `close-iteration`.
-  Iterations up to 0.5.0 were milestones. The name of a feature spec starts with the version
+  Releases up to 0.5.0 were milestones, which stay as they are. The name of a feature spec starts with the version
   (`0.5.0-47-2026-12-28-start-issue.md`). Its template is read from
   `kit/common/docs/feature-specs/`; `docs/feature-specs/` and its row in the
   index come with the first one.
@@ -81,7 +81,9 @@ projects and the sessions working in them.
   `docs/changelog.md`. Its readers are upgrading projects, which need the
   reason and the origin of a change, not one line per issue.
 - **`check-kit.sh` does not apply here.** The kit's files are the source, so
-  there is no lock to check them against.
+  there is no lock to check them against. `scripts` is a link to
+  `kit/common/scripts`, so the commands in the rules and skills work here as they
+  stand in a project.
 
 ## Commands
 
