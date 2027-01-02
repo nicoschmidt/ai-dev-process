@@ -43,8 +43,8 @@ mechanism that enforces it. Delete this section if there are none.>
 | Process repository | nicoschmidt/ai-dev-process |
 
 The home repository and the member repositories are in
-`.ai-dev-process.conf`, where the scripts read them. Iterations are
-milestones (`.claude/rules/process/iterations.md`).
+`.ai-dev-process.conf`, where the scripts read them. An iteration is an issue in
+the home repository (`.claude/rules/process/iterations.md`).
 
 ## Definition of done additions
 

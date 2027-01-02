@@ -54,7 +54,7 @@ open="$(gh pr list --head "$BRANCH" --state open --json number --jq '.[].number'
 if [ -n "$open" ]; then
   echo "exists   pull request #$open"
 else
-  gh pr create --head "$BRANCH" --milestone "000 Setting up" \
+  gh pr create --head "$BRANCH" \
     --title "chore: adopt ai-dev-process $VERSION" \
     --body "Installs ai-dev-process $VERSION and fills in the project files. No change in behaviour of the product.
 
