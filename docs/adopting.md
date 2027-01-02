@@ -354,6 +354,10 @@ It can be run again after a failure.
 - **Milestones that are closed already stay as they are.** They are the history, and
   nothing reads them.
 
+**Before the upgrade, run the handover scripts that are still in the project folder.** They
+call helpers for milestones that the release no longer has. One that should not run yet is
+written again afterwards.
+
 Merge the upgrade soon after: until then the scripts on `main` look for milestones and find
 none. Files of the project that still call an iteration a milestone are corrected in the
 same pull request (`git grep -n -i milestone`).
